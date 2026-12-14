@@ -145,7 +145,7 @@ At 50M tokens the dense model scores **4.4555**. Each conversion starts from tha
 
 <p align="center"><img src="figures/02_seam.png" width="100%" alt="Two panels. Left: validation loss in the first 400 optimizer steps after each conversion, on a log step axis. Right: the loss jump at the conversion before any update; dense continued, the 8x1024 copy and the slice conversion are exact, slice without the scaling factor jumps by 4.04."></p>
 <p align="center"><sub><i>Validation loss in the first 400 optimizer steps after each conversion. Source: <code>logs/full</code>.</i></sub></p>
-<p align="center"><img src="figures/02_curves.png" width="100%" alt="Validation loss for every conversion on one token clock, from the seam at 50M to 100M tokens."></p>
+<p align="center"><img src="figures/02_curves.png" width="100%" alt="Two panels: validation loss on one token clock from 0 to 100M with the dense run up to 50M and every conversion after it, and the same curves zoomed from 50M to 100M, with the LR-decay window shaded."></p>
 <p align="center"><sub><i>Validation loss for every conversion on one token clock, from the seam at 50M to 100M tokens. Source: <code>logs/full</code>.</i></sub></p>
 
 **Answer.** Every conversion kept training, and every one reduced the loss: from 4.4555 at the seam to between **4.0365 and 4.1404** at 100M. The conversions that broke the function healed fast: drop-upcycling was back to 4.58 after 100 steps, the no-scale slice from 8.50 to 4.54.

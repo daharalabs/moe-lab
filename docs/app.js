@@ -148,7 +148,7 @@ function lineChart(host, series, o = {}) {
     }
     // hover
     const tip = document.createElement('div'); tip.className = 'tip'; host.appendChild(tip);
-    const cur = el('line', { y1: m.t, y2: H - m.b, stroke: css('--muted'), 'stroke-width': 1, opacity: 0 }, svg);
+    const cur = el('line', { y1: m.t, y2: H - m.b, stroke: css('--muted'), 'stroke-width': 1, opacity: 0, class: 'tipcur' }, svg);
     const move = ev => {
       const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
       const xv = lx ? Math.exp(Math.log(x0) + (px - m.l) / (W - m.l - m.r) * (Math.log(x1) - Math.log(x0))) : x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0);
@@ -170,7 +170,14 @@ function lineChart(host, series, o = {}) {
     };
     /* pointer events, so a tap on a phone shows the values as the mouse does on a desktop */
     svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
-    svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); cur.setAttribute('opacity', 0); });
+    /* a finger lifting is not "leaving": on touch the tooltip stays until the next tap elsewhere */
+    svg.addEventListener('pointerleave', ev => { if (ev.pointerType === 'touch') return; tip.classList.remove('on'); cur.setAttribute('opacity', 0); });
+    if (!window.__tipDismiss) {
+      window.__tipDismiss = true;
+      document.addEventListener('pointerdown', ev => document.querySelectorAll('.tip.on').forEach(t => {
+        const h = t.parentElement; if (h && !h.querySelector('svg').contains(ev.target)) { t.classList.remove('on'); const c = h.querySelector('.tipcur'); if (c) c.setAttribute('opacity', 0); }
+      }));
+    }
   }
   st.draw = draw;
   st.toggle = name => { st.hidden.has(name) ? st.hidden.delete(name) : st.hidden.add(name); draw(); };

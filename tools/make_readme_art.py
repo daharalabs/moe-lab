@@ -1,6 +1,6 @@
 """README art: masthead, headline-numbers strip and chapter divider, each in a light and a dark variant.
 
-    python tools/make_readme_art.py [--date YYYY-MM-DD | --date git]
+    python tools/make_readme_art.py [--date YYYY-MM-DD | --date git] [--check]
 
 GitHub renders README images from <img>/<picture> only (no custom CSS, no web fonts), so the type is a system serif
 stack and everything is plain SVG; the README picks the variant with <picture><source media="(prefers-color-scheme: dark)">.
@@ -121,13 +121,20 @@ def main():
         date = sys.argv[sys.argv.index('--date') + 1]
         if date == 'git':
             date = subprocess.run(['git', 'log', '-1', '--format=%cs'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    OUT.mkdir(parents=True, exist_ok=True)
+    files = {}
     for th, c in PAL.items():
-        (OUT / f'masthead-{th}.svg').write_text(masthead(c, date), encoding='utf-8')
-        (OUT / f'stats-{th}.svg').write_text(stats(c), encoding='utf-8')
-        (OUT / f'masthead-narrow-{th}.svg').write_text(masthead_narrow(c, date), encoding='utf-8')
-        (OUT / f'stats-narrow-{th}.svg').write_text(stats_narrow(c), encoding='utf-8')
-        (OUT / f'divider-{th}.svg').write_text(divider(c), encoding='utf-8')
+        files[f'masthead-{th}.svg'] = masthead(c, date)
+        files[f'stats-{th}.svg'] = stats(c)
+        files[f'masthead-narrow-{th}.svg'] = masthead_narrow(c, date)
+        files[f'stats-narrow-{th}.svg'] = stats_narrow(c)
+        files[f'divider-{th}.svg'] = divider(c)
+    if '--check' in sys.argv:   # exit 1 if a committed file differs from what the generator writes
+        stale = [n for n, t in files.items() if not (OUT / n).exists() or (OUT / n).read_text(encoding='utf-8') != t]
+        print('stale: ' + ', '.join(stale) if stale else 'art ok')
+        sys.exit(1 if stale else 0)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for n, t in files.items():
+        (OUT / n).write_text(t, encoding='utf-8')
 
 
 if __name__ == '__main__':

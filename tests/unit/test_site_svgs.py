@@ -31,3 +31,13 @@ def test_readme_art_references_exist():
     refs = set(re.findall(r'(?:src|srcset)="((?:docs|figures)/[^"]+)"', text))
     assert refs
     assert not [r for r in refs if not (ROOT / r).exists()]
+
+
+def test_touch_tooltip_and_explainer_scroll_wiring():
+    """Static guards for two behaviours checked in a browser (emulated touchscreen tap, caption not faded):
+    a lifted finger must not hide the chart tooltip, and the explainer scrolls inside its own wrapper."""
+    app = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
+    assert "ev.pointerType === 'touch'" in app and "pointerleave" in app
+    js = (ROOT / "docs" / "editorial.js").read_text(encoding="utf-8")
+    css = (ROOT / "docs" / "editorial.css").read_text(encoding="utf-8")
+    assert "'.tbl, .xpf-scroll," in js and ".xpf-scroll{" in css.replace(",.xpf-scroll{", ".xpf-scroll{")

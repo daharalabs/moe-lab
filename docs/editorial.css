@@ -246,7 +246,7 @@ footer a{color:var(--ink)}
 .btn{white-space:nowrap}
 .p2-dt{max-width:100%; overflow-x:auto}
 @media (max-width:520px){ .kpi .v{font-size:1.5rem} .kpi .l{font-size:.76rem} .stat{padding-right:var(--s2)} }
-@media (max-width:700px){ .xpf{overflow-x:auto} .xpf svg{min-width:600px} }
+@media (max-width:700px){ .xpf:not(.wrapped),.xpf-scroll{overflow-x:auto} .xpf svg{min-width:600px} }
 @media (max-width:700px){ .chart,.p2-chart{overflow-x:auto} .chart svg,.p2-chart svg{min-width:640px} }
 
 /* ---------- running header: brand and theme toggle stay put at every width; only the chapter links scroll ---------- */
