@@ -18,7 +18,7 @@
 <text x="105" y="256" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">output = 1 x expert(x)</text>
 <line x1="105" y1="228" x2="105" y2="240" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
 <text x="202" y="130" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">router gradient</text>
-<text x="202" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" fill="#1c1a16">6.5e-26</text>
+<text x="202" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" fill="#1c1a16">&lt; 1e-20</text>
 <text x="202" y="176" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">zero (rounding)</text>
 <text x="326" y="84" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#1c1a16">raw gate  w = s (Switch)</text>
 <rect x="326" y="96" width="170" height="22" rx="3" fill="#faf6ee" stroke="#cfc6b3" stroke-width="1"/>
@@ -36,7 +36,7 @@
 <text x="411" y="256" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">output = s x expert(x)</text>
 <line x1="411" y1="228" x2="411" y2="240" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
 <text x="508" y="130" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">router gradient</text>
-<text x="508" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" fill="#1c1a16">2.7e-09</text>
+<text x="508" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" fill="#1c1a16">~1e-9</text>
 <text x="508" y="176" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">learns</text>
 <text x="20" y="300" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">In the runs: up-copy router gradient 1.10e-04 vs 1.26e-01 for up-copy-switch,</text>
 <text x="20" y="320" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">about 1,152 times smaller (mean of the logged windows, results/full).</text>

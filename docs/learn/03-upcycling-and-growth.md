@@ -51,7 +51,7 @@ Switch Transformer does not renormalise: the top-1 weight is the raw softmax sco
 
 With $`k=1`$ and renormalisation the chosen weight is $`s/s=1`$ *whatever the score is*. The output does not depend on the router's score at all, so the language loss has no path to the router: only a balance loss can move it. With the raw gate the output is $`s\,E(x)`$ and the router learns.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="figures/top1-gate-paths-dark.svg"><img src="figures/top1-gate-paths-light.svg" alt="With a renormalised top-1 gate the weight is exactly 1 and the router gradient is zero up to rounding; with the raw gate the router gradient is about three in a billion in the toy and the router learns." width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="figures/top1-gate-paths-dark.svg"><img src="figures/top1-gate-paths-light.svg" alt="With a renormalised top-1 gate the weight is exactly 1 and the router gradient is zero up to rounding; with the raw gate the router gradient is about a billionth in the toy and the router learns." width="100%"></picture>
 
 ### Growth: cloning 16 experts into 64
 
@@ -97,23 +97,23 @@ All numbers come from [`tools/learn_examples.py`](../../tools/learn_examples.py)
 
 | conversion (toy) | output / dense | largest gap |
 |---|---|---|
-| copy, $`k=1`$, renormalised | 1.0000, 1.0000 | $`1\times10^{-16}`$ |
-| copy, $`k=2`$, random router | 1.0000, 1.0000 | $`1\times10^{-16}`$ |
-| copy, raw softmax gate, $`\gamma=2`$, zero router | 1.0000, 1.0000 | $`1\times10^{-16}`$ |
+| copy, $`k=1`$, renormalised | 1.0000, 1.0000 | below $`10^{-12}`$ |
+| copy, $`k=2`$, random router | 1.0000, 1.0000 | below $`10^{-12}`$ |
+| copy, raw softmax gate, $`\gamma=2`$, zero router | 1.0000, 1.0000 | below $`10^{-12}`$ |
 | copy, raw softmax gate, $`\gamma=2`$, random router (std 0.5) | 1.5423, 1.5423 | 2.99 |
-| slice, $`\gamma=2`$ | 1.0000, 1.0000 | $`1\times10^{-16}`$ |
+| slice, $`\gamma=2`$ | 1.0000, 1.0000 | below $`10^{-12}`$ |
 | slice, $`\gamma=1`$ (no scale) | 0.5000, 0.5000 | 2.76 |
 | drop, $`r=0.5`$ | -91.8, 2.52 | 10.8 |
 
 The slice layout at step 0: experts 0 and 1 are clone 0 of slices 0 and 1, experts 2 and 3 their clones with bias $`-10^{-6}`$; the zero router gives every expert the score 0.5, so the two chosen experts are 0 and 1, each with weight 1.0 (0.5 after renormalisation, times $`\gamma=2`$).
 
-**C. Exact only on average.** Partition: all 6 ways to pick 2 of the 4 units, each expert multiplied by $`\gamma=H/h=2`$. The mean over the 6 subsets is $`[-0.1165,5.5157]`$, the dense output (gap $`9\times10^{-16}`$), but a *single* subset can be far off (worst: 9.04 away, in a layer whose output is 5.5 large). Shared: always-on units {0, 1} plus one of units {2, 3} times 2: mean $`[-0.1165,5.5157]`$ (gap $`1\times10^{-16}`$).
+**C. Exact only on average.** Partition: all 6 ways to pick 2 of the 4 units, each expert multiplied by $`\gamma=H/h=2`$. The mean over the 6 subsets is $`[-0.1165,5.5157]`$, the dense output (gap below $`10^{-12}`$), but a *single* subset can be far off (worst: 9.04 away, in a layer whose output is 5.5 large). Shared: always-on units {0, 1} plus one of units {2, 3} times 2: mean $`[-0.1165,5.5157]`$ (gap below $`10^{-12}`$).
 
 **D. Raw against renormalised.** Eight experts, logits $`[0.2,-0.1,0,0.3,-0.2,0.1,0.05,-0.05]`$. The top softmax score is 0.1606. Renormalised top-1 weight: exactly 1. Raw gate times 8: 1.2852 (from the unrounded score), so the layer is 29% too big even though the router is nearly flat.
 
-**E. Starvation.** A 4-expert layer, one batch, top-1, loss $`\sum y^2`$. Largest router gradient: $`6.5\times10^{-26}`$ with the renormalised weight (zero up to rounding), $`2.7\times10^{-9}`$ with the raw gate (the expert weights still get gradients of order $`10^{-7}`$ in both: $`3.7\times10^{-7}`$ and $`1.6\times10^{-7}`$).
+**E. Starvation.** A 4-expert layer, one batch, top-1, loss $`\sum y^2`$. Largest router gradient: below $`10^{-20}`$ with the renormalised weight (zero in exact arithmetic; what is left is floating-point rounding, whose exact value differs between platforms), about $`10^{-9}`$ with the raw gate (the expert weights still get gradients of order $`10^{-7}`$ in both).
 
-**F. Growth on a tiny layer** (16 experts, top-8, grown to 64 experts by 4 clones): over 64 random tokens the grown top-8 layer sees **2.00** distinct families per token, and its output differs from the 16-expert layer by up to $`8\times10^{-4}`$; the grown top-32 layer sees exactly **8.00** families and matches to $`2\times10^{-19}`$. (The real run measured 2.01, not 2.00: consistent with a few tokens whose second- and third-best families sit closer together than the $`10^{-4}`$ noise that breaks ties between clones, which I did not isolate.)
+**F. Growth on a tiny layer** (16 experts, top-8, grown to 64 experts by 4 clones): over 64 random tokens the grown top-8 layer sees about **2** distinct families per token (2.00 on the machine that wrote this page), and its output differs from the 16-expert layer by about $`10^{-3}`$ (order of magnitude); the grown top-32 layer sees exactly **8.00** families and matches to below $`10^{-12}`$. (The real run measured 2.01, not 2.00: consistent with a few tokens whose second- and third-best families sit closer together than the $`10^{-4}`$ noise that breaks ties between clones, which I did not isolate.)
 
 ## What we measured here
 

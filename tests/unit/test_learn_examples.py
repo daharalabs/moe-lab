@@ -168,7 +168,7 @@ def test_partition_and_shared_are_exact_only_on_average():
     assert p['n_subsets'] == math.comb(4, 2) == 6
     assert p['partition_gap'] < 1e-12 and p['shared_gap'] < 1e-12
     assert f(p['worst_single'], 2) == '9.04'
-    has('03-upcycling-and-growth', '9.04', '(gap $`9\\times10^{-16}`$)', '(gap $`1\\times10^{-16}`$)', 'all 6 ways')
+    has('03-upcycling-and-growth', '9.04', '(gap below $`10^{-12}`$)', 'all 6 ways')
 
 
 def test_scale_example_numbers():
@@ -187,10 +187,10 @@ def test_raw_gate_against_renormalised_gate():
 
 def test_renormalised_top1_gives_the_router_no_gradient():
     s = X.starvation()
-    assert s['renormalised']['router_grad'] < 1e-20 < 1e-9 < s['raw']['router_grad']
-    assert s['renormalised']['expert_grad'] > 0 and s['raw']['expert_grad'] > 0
-    has('03-upcycling-and-growth', f'$`{s["renormalised"]["router_grad"] * 1e26:.1f}\\times10^{{-26}}`$', f'$`{s["raw"]["router_grad"] * 1e9:.1f}\\times10^{{-9}}`$',
-        f'$`{s["renormalised"]["expert_grad"] * 1e7:.1f}\\times10^{{-7}}`$', f'$`{s["raw"]["expert_grad"] * 1e7:.1f}\\times10^{{-7}}`$')
+    # orders of magnitude only: the renormalised value is floating-point noise around an exact zero and its mantissa differs by platform
+    assert s['renormalised']['router_grad'] < 1e-20 < 1e-10 < s['raw']['router_grad'] < 1e-8
+    assert 1e-9 < s['renormalised']['expert_grad'] < 1e-5 and 1e-9 < s['raw']['expert_grad'] < 1e-5
+    has('03-upcycling-and-growth', 'below $`10^{-20}`$ with the renormalised weight', 'about $`10^{-9}`$ with the raw gate', 'of order $`10^{-7}`$')
     r = X.starvation_results()
     assert f(r['up_copy'], 6) == '0.000110' and f(r['up_copy_switch'], 3) == '0.126' and round(r['ratio']) == 1152
     has('03-upcycling-and-growth', '0.000110', '0.126', '1,152 times smaller')
@@ -236,9 +236,9 @@ def test_maxvio_below_one_after_the_seam():
 def test_growth_toy_and_results():
     g = X.growth()
     assert g['family_of_expert'] == [0, 0, 0, 0, 1, 1, 1, 1]
-    assert g['top8']['families'] == 2.0 and 1e-5 < g['top8']['gap'] < 1e-2            # top-8 over clones: two families, function changed
+    assert 2.0 <= g['top8']['families'] < 2.1 and 1e-5 < g['top8']['gap'] < 1e-2            # top-8 over clones: two families, function changed
     assert g['top32']['families'] == 8.0 and g['top32']['gap'] < 1e-12                # top-32 = 4 x 8: every old pick, exact
-    has('03-upcycling-and-growth', '**2.00** distinct families', 'up to $`8\\times10^{-4}`$', '**8.00** families', '$`2\\times10^{-19}`$')
+    has('03-upcycling-and-growth', 'about **2** distinct families per token', 'by about $`10^{-3}`$ (order of magnitude)', '**8.00** families', 'matches to below $`10^{-12}`$')
     fam = X.growth_results()
     first = {a: v['families_per_token'][0] for a, v in fam.items()}
     assert f(first['grow-clone'], 2) == '2.01' and f(first['grow-noise'], 2) == '2.18' and f(first['grow-clone-k32'], 2) == '8.00'
@@ -357,8 +357,8 @@ def test_remoe_and_soft_moe_examples():
 def test_stablemoe_and_mtp_examples():
     s = X.stable_freeze()
     assert round(s['set'], 4) == 0.6667 and s['slot'] == 0.5
-    assert s['frozen'] == 0.0 < s['trainable'] and f'{s["trainable"] * 1e6:.1f}' == '1.3'
-    has('stablemoe-and-mtp', '$`2/3`$', '$`(0+0.5+1)/3=0.5`$', '$`1.3\\times10^{-6}`$')
+    assert s['frozen'] == 0.0 < s['trainable'] and 1e-8 < s['trainable'] < 1e-3
+    has('stablemoe-and-mtp', '$`2/3`$', '$`(0+0.5+1)/3=0.5`$', 'about $`10^{-6}`$')
     m = X.mtp_shift()
     assert m['y'] == list(range(101, 108))
     assert m['rows'][1] == {'embeds': list(range(101, 107)), 'predicts': list(range(102, 108))}

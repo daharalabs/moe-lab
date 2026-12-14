@@ -26,6 +26,6 @@
 <text x="465" y="222" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">y_B = [−1.429, 7.277]</text>
 <line x1="20" y1="240" x2="620" y2="240" stroke="#4a453a" stroke-width="1"/>
 <text x="320" y="266" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" text-anchor="middle" fill="#ece6d8">y_A + y_B = [−0.116, 5.516]</text>
-<text x="320" y="290" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">the dense FFN output, to 16 decimals (cut anywhere, add the pieces)</text>
+<text x="320" y="290" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">the dense FFN output, up to rounding (cut anywhere, add the pieces)</text>
 <text x="20" y="316" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">so any set of hidden units is itself a small SwiGLU, and an expert is that set</text>
 </svg>
