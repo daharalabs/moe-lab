@@ -4,7 +4,7 @@
 
 ## The idea in one paragraph
 
-Loss alone hides MoE failures: routing can collapse or an expert can die while the loss stays flat. The handbook lists fourteen things worth logging instead. Twelve are implemented here as opt-in logging (`monitor=True`, `nonfinite_guard`) that adds no host synchronisation to a training step; two (items 10 and 11) are **not implemented** and are tracked in [#85](https://github.com/sourav-dhar/moe-lab/issues/85). Nothing has been run on a GPU yet, so no metric on this page has a result from a monitored run; where an older, related number exists in the repo it is cited and labelled as related.
+Loss alone hides MoE failures: routing can collapse or an expert can die while the loss stays flat. The handbook lists fourteen things worth logging instead. Twelve are implemented here as opt-in logging (`monitor=True`, `nonfinite_guard`) that adds no host synchronisation to a training step (except `nonfinite_guard='skip'`, which reads one scalar per step); two (items 10 and 11) are **not implemented** and are tracked in [#85](https://github.com/sourav-dhar/moe-lab/issues/85). Nothing has been run on a GPU yet, so no metric on this page has a result from a monitored run; where an older, related number exists in the repo it is cited and labelled as related.
 
 ## The cheat-sheet
 
@@ -27,7 +27,7 @@ One row per handbook item. "Function" is the formula in [`moelab/metrics.py`](..
 | 13 | Forced-uniform-routing control | `uniform_reference`, `maxvio_noise_floor`; probes in `monitoring.py` | trained router far from the uniform reference | a trained router that looks uniform | implemented, not run yet |
 | 14 | Dropped assignments and intended demand under capacity | `capacity_overflow` | dropped near 0, demand at most 1 | demand well above 1 | implemented, not run yet |
 
-**Where each key lands.** `L.mon.<key>` is `layers[i]["mon"][key]` in `logs/<profile>/<run>.jsonl`; `curve.<key>` is the key in the result file's `curve` (mean over layers unless stated); `probe.<key>` is in `result["monitor"]["probes"]`. Window MaxVio (`maxvio`, `dead`, `entropy`, `dropped`) was logged before this study and is unchanged. Turning monitoring on does not change training: a monitored run is bit-identical to an unmonitored one (tested in `tests/unit/test_monitoring.py`).
+**Where each key lands.** `L.mon.<key>` is `layers[i]["mon"][key]` in `logs/<profile>/<run>.jsonl`; `curve.<key>` is the key in the result file's `curve` (mean over layers unless stated); `probe.<key>` is in `result["monitor"]["probes"]`. Window MaxVio (`maxvio`, `dead`, `entropy`, `dropped`) was logged before this study and is unchanged. Turning monitoring on does not change training: a monitored run is identical to an unmonitored one within CPU-thread noise (curves to 1e-3, final loss to 1e-5), and the layer outputs and gradients are identical bit for bit in float64 (tested in `tests/unit/test_monitoring.py`).
 
 ## How it works
 
@@ -165,7 +165,7 @@ Quiet failures (routing collapse, dead or rogue experts) look like a flat loss, 
 
 ## What moe-lab tests
 
-Metrics are pure functions in `moelab/metrics.py`, each tested on a hand-computable float64 example (`tests/unit/test_monitoring_metrics.py`); the collector and probes are in `moelab/monitoring.py` (`tests/unit/test_monitoring.py`: collector equals a direct recomputation, bit-identical training with monitoring on, no host synchronisation in the collector with `Tensor.item` and friends patched to raise, the guard recovers a poisoned run). Every worked example on this page is recomputed by `tests/unit/test_monitoring_docs.py`.
+Metrics are pure functions in `moelab/metrics.py`, each tested on a hand-computable float64 example (`tests/unit/test_monitoring_metrics.py`); the collector and probes are in `moelab/monitoring.py` (`tests/unit/test_monitoring.py`: collector equals a direct recomputation, training curves identical within CPU-thread noise with monitoring on (layer outputs and gradients bit for bit in float64), no host synchronisation in the collector with `Tensor.item` and friends patched to raise, the guard recovers a poisoned run). Every worked example on this page is recomputed by `tests/unit/test_monitoring_docs.py`.
 
 Two arms in wave `monitor` (`moelab/arms/monitor.py`), 30M tokens each, one seed: `mon-ref` (the `bal-bias-seq` recipe plus `monitor=True`) and `mon-forced-even` (the `sh-forced-even` recipe plus `monitor=True`). Launch: `modal run tools/modal_app.py --task wave --names monitor`. Cost: 2 runs at the logged mean of about \$0.34 per 30M-token H100 run, about \$0.7 (from [PR #83](https://github.com/sourav-dhar/moe-lab/pull/83); the monitoring overhead on a GPU is not measured).
 
