@@ -229,7 +229,7 @@ footer{padding:50px 0 70px; color:var(--muted); font-size:.85rem; border-top:1px
 <header class="site-head">
 <nav class="top" aria-label="Chapters"><div class="wrap">
   <span class="brand"><i id="brandmark"></i>One Becomes Many</span>
-  <div class="links"><a href="#mechanisms">Mechanisms</a><a href="#seam">The seam</a><a href="#balance">Balance</a><a href="#grow">Growing</a><a href="#motion">In motion</a><a href="#inside">Inside</a><a href="#place">Placing</a><a href="#claims">Claims</a><a href="#guide">Guide</a><a href="#part2">Part II</a><a href="#glossary">Glossary</a></div>
+  <div class="links"><a href="#mechanisms">Mechanisms</a><a href="#seam">The seam</a><a href="#balance">Balance</a><a href="#grow">Growing</a><a href="#motion">In motion</a><a href="#inside">Inside</a><a href="#place">Placing</a><a href="#claims">Claims</a><a href="#guide">Guide</a><a href="#part2">Part II</a><a href="#glossary">Glossary</a><a href="#conceptmap">Concept map</a></div>
   <a class="gh" href="https://github.com/sourav-dhar/moe-lab">GitHub ↗</a>
   <button class="theme" id="theme" aria-label="Toggle colour theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/></svg></button>
 </div></nav>
@@ -494,6 +494,16 @@ footer{padding:50px 0 70px; color:var(--muted); font-size:.85rem; border-top:1px
   </div>
   <div id="gl-root"><noscript><p>The glossary is a searchable list drawn by a script. Without it, read <a href="https://github.com/sourav-dhar/moe-lab/blob/main/docs/GLOSSARY.md">docs/GLOSSARY.md</a> on GitHub.</p></noscript></div>
 </div></section>
+<!-- ================================================================ CONCEPT MAP -->
+<section id="conceptmap"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow"><span class="ch" aria-hidden="true">10</span><span class="sr-chapter">Chapter 10 · </span>concept map</div>
+    <h2>From a technique to the number that <em>judges it</em></h2>
+    <p class="lede">One row per technique or term: what it is, the metrics used to judge it, where it appears in this repository (README section, arm names, result files, issues and pull requests), its status, and one line on why or how. A row marked tested cites a results file, a key and a value; one marked implemented states no result, because no run has been made.</p>
+    <aside class="note"><b>How to read</b>Click a term or a metric to open its glossary entry. A loss difference counts only if its absolute value exceeds 0.09 and both seeds agree in sign; verdict words are the pass rule's. A test fails if a cited arm, file, issue or value does not exist or no longer matches.</aside>
+  </div>
+  <div id="cm-root"><noscript><p>The concept map is a filterable table drawn by a script. Without it, read <a href="https://github.com/sourav-dhar/moe-lab/blob/main/docs/CONCEPT_MAP.md">docs/CONCEPT_MAP.md</a> on GitHub.</p></noscript></div>
+</div></section>
 </main>
 
 <footer><div class="wrap">
@@ -504,5 +514,7 @@ footer{padding:50px 0 70px; color:var(--muted); font-size:.85rem; border-top:1px
 <script src="editorial.js" defer></script>
 <script src="glossary.js" defer></script>
 <script src="glossary-page.js" defer></script>
+<script src="concept_map.js" defer></script>
+<script src="concept-map-page.js" defer></script>
 </body>
 </html>

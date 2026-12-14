@@ -6154,6 +6154,147 @@
    "log_files": 89
   }
  },
+ "facts": {
+  "moe_scratch_vs_dense_full": -0.026621,
+  "capacity": {
+   "bal-cf1": {
+    "last": 0.03924,
+    "last9": 0.046453,
+    "last10": 0.047586,
+    "last20": 0.054396,
+    "logs": 92
+   },
+   "bal-cf125": {
+    "last": 0.00208,
+    "last9": 0.003364,
+    "last10": 0.003506,
+    "last20": 0.004961,
+    "logs": 92
+   }
+  },
+  "more_experts_at_serving": {
+   "per_checkpoint": {
+    "bal-aux-1e-3-s1": {
+     "k16": 0.019002,
+     "k24": 0.052702
+    },
+    "bal-gb-w64-s1": {
+     "k16": 0.022868,
+     "k24": 0.062891
+    },
+    "bal-gb-w64": {
+     "k16": 0.024928,
+     "k24": 0.071305
+    },
+    "bal-gb-w8-s1": {
+     "k16": 0.016472,
+     "k24": 0.042705
+    },
+    "bal-gb-w8": {
+     "k16": 0.028123,
+     "k24": 0.084324
+    },
+    "moe-scratch": {
+     "k16": 0.034868,
+     "k24": 0.087355
+    },
+    "rt-hash-s1": {
+     "k16": 0.320312,
+     "k24": 0.950913
+    },
+    "rt-hash": {
+     "k16": 0.31815,
+     "k24": 0.977331
+    },
+    "up-partition": {
+     "k16": 0.074211,
+     "k24": 0.270061
+    }
+   },
+   "scratch_learned": [
+    "bal-aux-1e-3-s1",
+    "bal-gb-w64",
+    "bal-gb-w64-s1",
+    "bal-gb-w8",
+    "bal-gb-w8-s1",
+    "moe-scratch"
+   ],
+   "k16": {
+    "min": 0.016472,
+    "max": 0.034868
+   },
+   "k24": {
+    "min": 0.042705,
+    "max": 0.087355
+   }
+  },
+  "first_moe_layer_maxvio": {
+   "runs": {
+    "df-1": {
+     "first_moe_layer": 0.425862,
+     "largest": 0.489215,
+     "rank_of_first": 5,
+     "moe_layers": 11
+    },
+    "df-1-s1": {
+     "first_moe_layer": 0.6949,
+     "largest": 0.6949,
+     "rank_of_first": 1,
+     "moe_layers": 11
+    },
+    "df-1-s2": {
+     "first_moe_layer": 0.60226,
+     "largest": 1.256035,
+     "rank_of_first": 2,
+     "moe_layers": 11
+    },
+    "df-1-s3": {
+     "first_moe_layer": 0.500673,
+     "largest": 0.556955,
+     "rank_of_first": 2,
+     "moe_layers": 11
+    },
+    "df-1-s4": {
+     "first_moe_layer": 0.633716,
+     "largest": 1.477688,
+     "rank_of_first": 3,
+     "moe_layers": 11
+    },
+    "df-3": {
+     "first_moe_layer": 0.729564,
+     "largest": 0.955303,
+     "rank_of_first": 2,
+     "moe_layers": 9
+    },
+    "df-3-s1": {
+     "first_moe_layer": 0.594409,
+     "largest": 3.062952,
+     "rank_of_first": 2,
+     "moe_layers": 9
+    },
+    "df-3-s2": {
+     "first_moe_layer": 0.41957,
+     "largest": 0.59368,
+     "rank_of_first": 3,
+     "moe_layers": 9
+    },
+    "df-3-s3": {
+     "first_moe_layer": 0.303283,
+     "largest": 1.176853,
+     "rank_of_first": 7,
+     "moe_layers": 9
+    },
+    "df-3-s4": {
+     "first_moe_layer": 0.516124,
+     "largest": 0.563814,
+     "rank_of_first": 3,
+     "moe_layers": 9
+    }
+   },
+   "first_is_largest": 1,
+   "n_runs": 10
+  }
+ },
  "scoreboard": [
   {
    "id": "gb",

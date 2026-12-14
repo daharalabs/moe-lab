@@ -771,7 +771,7 @@ function guide() {
       return svg('A hook on each model\'s router records which experts every token picks; only statistics are published', s + bars([14, 9, 6, 3], { x0: 240, w: 9, max: 14, H: 60, base: 110, dur: 5 }) + tx(277, 128, 'statistics', 'middle'));
     },
   };
-  const chip = t => { const m = { primer: ['primer', ''], queued: ['Not run yet', ''], review: ['in review' + (t.pr ? ' · ' + t.pr : ''), 'warn'], results: ['results' + (t.pr ? ' · ' + t.pr : ''), 'ok'] }[t.status] || [t.status, '']; return `<span class="pill ${m[1]}">${m[0]}</span>`; };
+  const chip = t => { const m = { primer: ['primer', ''], queued: ['Not run yet', ''], implemented: ['Implemented, not run yet' + (t.pr ? ' · ' + t.pr : ''), 'warn'], review: ['in review' + (t.pr ? ' · ' + t.pr : ''), 'warn'], results: ['results' + (t.pr ? ' · ' + t.pr : ''), 'ok'] }[t.status] || [t.status, '']; return `<span class="pill ${m[1]}">${m[0]}</span>`; };
   const md = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\$/g, '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
   const REPO = 'https://github.com/sourav-dhar/moe-lab/blob/main/docs/learn/';
   const item = t => `<article class="guide-item" id="guide-${t.id}" data-g="${t.group}">

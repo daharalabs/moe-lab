@@ -419,8 +419,7 @@ def test_quantile_sinkhorn_hash_examples():
     i = m.route(torch.zeros(3, 2), torch.tensor([5, 5, 7]))[2]
     assert i[0].tolist() == i[1].tolist()
     has('hash-routing', '1/8 = 0.125')
-    assert 8 * 2 // 4 == 4
-    has('expert-choice-routing', '8 · 2 / 4 = 4')
+    # the expert-choice entry's worked example is recomputed in tests/unit/test_glossary_techniques.py
 
 
 def test_flip_replay_and_serving_examples():

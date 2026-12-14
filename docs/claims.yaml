@@ -6495,3 +6495,125 @@ claims:
     key: runs.21.tokens_per_gpu
     fmt: ",d"
     suffix: " tokens"
+
+  # ---- README accuracy fixes (docs/phase2.json block `facts`, built by tools/export_phase2.py from results/full and logs/full)
+  - id: fact-seam-moe-scratch-vs-dense-full
+    text: "−0.0266"
+    file: docs/phase2.json
+    key: facts.moe_scratch_vs_dense_full
+    scale: -1
+    prefix: "−"
+    fmt: ".4f"
+  - id: fact-cap1-dropped-last9
+    text: "4.6%"
+    file: docs/phase2.json
+    key: facts.capacity.bal-cf1.last9
+    scale: 100
+    fmt: ".1f"
+    suffix: "%"
+  - id: fact-cap125-dropped-last9
+    text: "0.3%"
+    file: docs/phase2.json
+    key: facts.capacity.bal-cf125.last9
+    scale: 100
+    fmt: ".1f"
+    suffix: "%"
+  - id: fact-cap1-dropped-last
+    text: "3.9%"
+    file: docs/phase2.json
+    key: facts.capacity.bal-cf1.last
+    scale: 100
+    fmt: ".1f"
+    suffix: "%"
+  - id: fact-cap125-dropped-last
+    text: "0.2%"
+    file: docs/phase2.json
+    key: facts.capacity.bal-cf125.last
+    scale: 100
+    fmt: ".1f"
+    suffix: "%"
+  - id: fact-cap1-dropped-last20
+    text: "5.4%"
+    file: docs/phase2.json
+    key: facts.capacity.bal-cf1.last20
+    scale: 100
+    fmt: ".1f"
+    suffix: "%"
+  - id: fact-cap125-dropped-last20
+    text: "0.5%"
+    file: docs/phase2.json
+    key: facts.capacity.bal-cf125.last20
+    scale: 100
+    fmt: ".1f"
+    suffix: "%"
+  - id: fact-more-k16-min
+    text: "+0.016"
+    file: docs/phase2.json
+    key: facts.more_experts_at_serving.k16.min
+    fmt: "+.3f"
+  - id: fact-more-k16-max
+    text: "+0.035"
+    file: docs/phase2.json
+    key: facts.more_experts_at_serving.k16.max
+    fmt: "+.3f"
+  - id: fact-more-k24-min
+    text: "+0.043"
+    file: docs/phase2.json
+    key: facts.more_experts_at_serving.k24.min
+    fmt: "+.3f"
+  - id: fact-more-k24-max
+    text: "+0.087"
+    file: docs/phase2.json
+    key: facts.more_experts_at_serving.k24.max
+    fmt: "+.3f"
+  - id: fact-more-up-partition-k16
+    text: "+0.074"
+    file: docs/phase2.json
+    key: facts.more_experts_at_serving.per_checkpoint.up-partition.k16
+    fmt: "+.3f"
+  - id: fact-more-up-partition-k24
+    text: "+0.270"
+    file: docs/phase2.json
+    key: facts.more_experts_at_serving.per_checkpoint.up-partition.k24
+    fmt: "+.3f"
+  - id: fact-more-hash-k16
+    text: "+0.32"
+    file: docs/phase2.json
+    key: facts.more_experts_at_serving.per_checkpoint.rt-hash.k16
+    fmt: "+.2f"
+  - id: fact-more-hash-k24-s1
+    text: "+0.95"
+    file: docs/phase2.json
+    key: facts.more_experts_at_serving.per_checkpoint.rt-hash-s1.k24
+    fmt: "+.2f"
+  - id: fact-more-hash-k24-s0
+    text: "+0.98"
+    file: docs/phase2.json
+    key: facts.more_experts_at_serving.per_checkpoint.rt-hash.k24
+    fmt: "+.2f"
+  - id: fact-first-layer-df1-first
+    text: "0.43"
+    file: docs/phase2.json
+    key: facts.first_moe_layer_maxvio.runs.df-1.first_moe_layer
+    fmt: ".2f"
+  - id: fact-first-layer-df1-largest
+    text: "0.49"
+    file: docs/phase2.json
+    key: facts.first_moe_layer_maxvio.runs.df-1.largest
+    fmt: ".2f"
+  - id: fact-first-layer-df3-first
+    text: "0.73"
+    file: docs/phase2.json
+    key: facts.first_moe_layer_maxvio.runs.df-3.first_moe_layer
+    fmt: ".2f"
+  - id: fact-first-layer-df3-largest
+    text: "0.96"
+    file: docs/phase2.json
+    key: facts.first_moe_layer_maxvio.runs.df-3.largest
+    fmt: ".2f"
+  - id: fact-first-layer-largest-count
+    text: "1 of 10 runs"
+    file: docs/phase2.json
+    key: facts.first_moe_layer_maxvio.first_is_largest
+    fmt: "d"
+    suffix: " of 10 runs"
