@@ -172,25 +172,50 @@ def test_eval_forward_does_not_touch_the_controller_accumulators():
     assert all(float(x.relu_act) == 0 and float(x.relu_tok) == 0 for x in m.moes())
 
 
-def test_sparsity_controller_reaches_target_on_a_tiny_model():
-    """Start dense (about half the gates open), regulariser + adaptive lambda push the achieved sparsity to 1 - k/E."""
-    E, k = 8, 2
-    m = tiny_gpt(E=E, k=k, relu_lambda0=1e-6, router_init=0.02)
+def _markov_batches(seed, n, B, T, V=64):
+    """n batches [B, T+1] from a fixed random first-order Markov chain (vocabulary V): learnable, unlike uniform random tokens."""
+    g = torch.Generator().manual_seed(1000 + seed)
+    P = torch.softmax(torch.randn(V, V, generator=g) * 2, -1)
+    x = torch.zeros(n * B, T + 1, dtype=torch.long)
+    x[:, 0] = torch.randint(0, V, (n * B,), generator=g)
+    for t in range(T):
+        x[:, t + 1] = torch.multinomial(P[x[:, t]], 1, generator=g)[:, 0]
+    return x.view(n, B, T + 1)
+
+
+def _train_relu_toy(seed, steps=450, E=8, k=2):
+    """Paper defaults (lambda0 = 1e-8, alpha = 1.2); returns per-step sparsity (mean over layers) and lambda."""
+    torch.manual_seed(seed)
+    m = tiny_gpt(E=E, k=k, router_init=0.02)
+    torch.manual_seed(seed)
     opt = torch.optim.AdamW(m.parameters(), lr=3e-3)
-    g = torch.Generator().manual_seed(0)
-    series = []
+    data = _markov_batches(seed, steps, 16, 32)
+    sp, lam = [], []
     m.train()
-    for step in range(450):
-        idx = torch.randint(0, 64, (8, 17), generator=g)
-        loss = m(idx[:, :-1], idx[:, 1:]) + m.aux_loss()
-        loss.backward()
+    for step in range(steps):
+        x = data[step]
+        (m(x[:, :-1], x[:, 1:]) + m.aux_loss()).backward()
         opt.step()
         opt.zero_grad(set_to_none=True)
-        if step >= 350:
-            series.append(float(sum(1 - x.relu_act / (x.relu_tok * E) for x in m.moes()) / 2))
+        sp.append(float(sum(1 - a.relu_act / (a.relu_tok * E) for a in m.moes()) / len(m.moes())))
+        lam.append(float(m.moes()[0].relu_lambda))
         m.update_bias()
-    target = 1 - k / E
-    assert abs(sum(series) / len(series) - target) < 0.05, (sum(series) / len(series), target)
+    return sp, lam
+
+
+@pytest.mark.parametrize('seed', [0, 1, 2, 3])
+def test_sparsity_controller_reaches_target_on_a_tiny_model(seed):
+    """Dense start (about half the gates open), then the regulariser plus the adaptive lambda bring the achieved sparsity to
+    1 - k/E = 0.75 and keep it there.  Learnable data on purpose: on uniform random tokens the language loss has no gradient
+    pulling gates back open, one overshoot kills experts for good and lambda runs to its floor (see the study page).
+    This is a 450-step, 2-layer, 8-expert toy: it shows the rule can hold a target, not how a 915-step real run behaves."""
+    sp, lam = _train_relu_toy(seed)
+    target = 0.75
+    first, last = sum(sp[:25]) / 25, sum(sp[-112:]) / 112
+    assert first < 0.62, first                                   # starts near-dense (about half of the gates open)
+    assert abs(last - target) < 0.05, (seed, last)                # last quarter of the run within 0.05 of the target
+    assert max(sp[-112:]) < 0.92 and min(sp[-112:]) > 0.6         # no collapse and no runaway oscillation
+    assert min(lam) > 1e-20 and max(lam) < 1e3                    # the numerical clamps were never reached
 
 
 # ------------------------------------------------------------------ causality
