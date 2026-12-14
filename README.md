@@ -636,7 +636,7 @@ The two-seed pass rule above leaves most comparisons *inconclusive*. The [pre-re
 
 **In plain English.** Only top-1 with 8 big experts is clearly worse (+0.387 / +0.304), and its balance is easy (MaxVio 3.4× / 2.6× lower). From 16 to 256 experts the loss is flat within the seed noise (+0.052 / -0.000, -0.021 / -0.015, +0.028 / +0.067, +0.091 / +0.022); the 256 × 32 arm's seed 0 is +0.091 but its seed 1 is +0.022. MaxVio drifts up with granularity (under 2×). What does change is speed: tokens per second fall from 245,197 at 8 × 1024 to 43,675 at 256 × 32.
 
-**Caveats (hardware).** The 128 × 64 and 256 × 32 arms (both seeds) ran on an **H200**, with activation recompute and a chunked LM head, which were chosen to fit 80 GB; all other rows and the baseline ran on an **H100 80GB**. Loss, val and MaxVio do not depend on the card, but **tokens per second and peak memory are not comparable across cards**, and these two arms' throughput also includes the recompute cost. The throughput column is a systems observation, not a pass-rule metric.
+**Caveats (hardware).** The 128 × 64 and 256 × 32 arms (both seeds) ran on an **H200**, with activation recompute and a chunked LM head, which were chosen to fit 80 GB; all other rows and the baseline ran on an **H100 80GB**. Loss, val and MaxVio are not expected to depend on the card, but no same-seed pair on both cards exists, so a small card effect is not excluded; **tokens per second and peak memory are not comparable across cards**, and these two arms' throughput also includes the recompute cost. The throughput column is a systems observation, not a pass-rule metric.
 
 ### Shared experts (#18)
 
