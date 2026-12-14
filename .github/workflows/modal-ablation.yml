@@ -1,5 +1,8 @@
 name: modal-ablation
-# Manual only, owner only. Spends GPU money: tools/cost_guard.py runs first and refuses a reused name or a big estimate.
+# Manual only, owner only. Spends GPU money: tools/cost_guard.py runs first and refuses a reused name (in the repo or on the Modal
+# volume) or a big estimate. The Modal tokens are given to the two steps that talk to Modal, not to the whole job: checkout,
+# setup-python and pip install never see them. Needs a GitHub environment named `modal` (Settings > Environments) with required
+# reviewers and the two tokens stored as ENVIRONMENT secrets there (not repository secrets), so a run waits for an approval.
 on:
   workflow_dispatch:
     inputs:
@@ -15,16 +18,20 @@ jobs:
     environment: modal
     timeout-minutes: 180
     env:
-      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
-      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
       NAME: ${{ inputs.name }}
       MAX_USD: ${{ inputs.max_usd }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with: {python-version: "3.12"}
-      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements-core.txt modal
-      - name: cost guard
-        run: python tools/cost_guard.py "$NAME" --max-usd "$MAX_USD"
+      - run: pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements-core.txt modal==1.7.0
+      - name: cost guard (also refuses a name that already has a result on the Modal volume)
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: python tools/cost_guard.py "$NAME" --max-usd "$MAX_USD" --volume moe-lab-data --require-volume
       - name: train (ephemeral app; never deploys)
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: modal run tools/modal_app.py --task train --names "$NAME"

@@ -1,11 +1,14 @@
 """Estimate what a run will cost before it is launched, and refuse the ones that should not run.
 
-    python tools/cost_guard.py NAME [--max-usd 5] [--profile full] [--tokens N]
+    python tools/cost_guard.py NAME [--max-usd 5] [--profile full] [--tokens N] [--volume moe-lab-data [--require-volume]]
 
 USD = tokens / tok_per_s * 3.95 / 3600 * 1.3   (H100 price, 30% margin for evaluation and start-up).
 tok_per_s is measured on the closest existing result (same ffn, then nearest expert shape and balancing), or 50,000.
 Refuses (exit 1) if NAME already has a result (store.cached would hand back the old one) or the estimate is above
---max-usd.
+--max-usd.  "Has a result" means a file in results/<profile> of the repo and, with --volume, also on that Modal volume (a run
+finished on Modal but not yet pulled into the repo is invisible to the repo check and would be trained again, and paid for
+again).  Without --require-volume a volume that cannot be read (no Modal install or login) only prints a warning; with it the
+guard refuses, which is what the manual workflow uses.
 """
 import json
 import sys
@@ -61,6 +64,19 @@ def load_results(d):
     return out
 
 
+def list_modal_volume(volume, path):
+    """File paths under ``path`` of the Modal volume ``volume`` (the SDK's listdir; needs `pip install modal` and a login)."""
+    import modal
+    return [e.path for e in modal.Volume.from_name(volume).listdir(path)]
+
+
+def volume_has_result(name, volume, profile, lister=None):
+    """True if results/<profile>/run_<name>.json exists on the volume (MOELAB_RESULTS=/vol/results, see tools/modal_app.py).
+    ``lister(volume, directory)`` returns the paths found there; any error it raises propagates to the caller."""
+    found = (lister or list_modal_volume)(volume, f'/results/{profile}')
+    return any(Path(p).name == f'run_{name}.json' for p in found)
+
+
 def main(argv):
     name = argv[0]
     opt = lambda k, d: argv[argv.index(k) + 1] if k in argv else d       # noqa: E731
@@ -75,6 +91,19 @@ def main(argv):
     if name not in runs:
         print(f'REFUSED: unknown run {name!r}')
         return 1
+    volume = opt('--volume', None)
+    if volume:
+        try:
+            on_volume = volume_has_result(name, volume, profile)
+        except Exception as e:      # no modal, no login, no such volume or directory: say so, never pass silently when required
+            if '--require-volume' in argv:
+                print(f'REFUSED: cannot read Modal volume {volume!r} ({type(e).__name__}: {e}), so a finished run there cannot be ruled out')
+                return 1
+            print(f'WARNING: Modal volume {volume!r} not checked ({type(e).__name__}: {e}); only the repo results were consulted')
+        else:
+            if on_volume:
+                print(f'REFUSED: {name} already has a result on the Modal volume {volume!r} (pull it instead of training again)')
+                return 1
     cfg = full_cfg(runs[name])
     tokens = int(opt('--tokens', cfg['tokens']))
     tps = closest_tok_per_s(cfg, load_results(rdir)) / mtp_slowdown(cfg)

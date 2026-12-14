@@ -10,26 +10,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with: {fetch-depth: 0}
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2.3.9
         env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
 
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with: {python-version: "3.12"}
-      - run: pip install pip-audit && pip-audit -r requirements-core.txt -r requirements-dev.txt
+      - run: pip install pip-audit==2.10.1 && pip-audit -r requirements-core.txt -r requirements-dev.txt
 
   attribution:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with: {fetch-depth: 0}
       - name: no AI attribution in commit messages or the PR text
         env:
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with: {fetch-depth: 0}
       - name: every file listed in results/MANIFEST.sha256 is unchanged (additions are fine)
         run: python tools/make_manifest.py --check
@@ -55,13 +55,17 @@ jobs:
           bad=$(git diff --name-status --diff-filter=MDR "$BASE...HEAD" | grep -E $'\t(results|logs|figures|papers)/' | grep -v MANIFEST.sha256 || true)
           gone=$(git diff --name-status --diff-filter=D "$BASE...HEAD" | grep -E $'\tnotebooks/' || true)
           if [ -n "$bad$gone" ]; then echo "protected files changed:"; echo "$bad"; echo "$gone"; exit 1; fi
+      - name: results/MANIFEST.sha256 itself is append-only (no line dropped or changed relative to the base)
+        if: github.event_name == 'pull_request'
+        env: {BASE: "${{ github.event.pull_request.base.sha }}"}
+        run: python tools/make_manifest.py --check-base "$BASE"
 
   no-removal:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with: {fetch-depth: 0}
       - name: README headings, images and page findings from the base branch still exist
         run: python tools/check_no_removal.py --base "${{ github.event.pull_request.base.sha }}"

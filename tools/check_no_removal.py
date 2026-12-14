@@ -33,14 +33,26 @@ def removed(old, new):
     return {k: sorted(v) for k, v in out.items() if v}
 
 
+class BaseUnreadable(Exception):
+    """The base ref or one of the compared files cannot be read from git."""
+
+
 def git_show(ref, path):
+    """Contents of ``path`` at ``ref``.  Raises BaseUnreadable when git cannot give it (unknown ref, shallow clone without the
+    base, file absent there): returning '' would make every heading look new and the check pass without comparing anything."""
     r = subprocess.run(['git', 'show', f'{ref}:{path}'], cwd=ROOT, capture_output=True, text=True)
-    return r.stdout if r.returncode == 0 else ''
+    if r.returncode != 0:
+        raise BaseUnreadable(f'cannot read {path} at {ref!r}: {r.stderr.strip() or "git show failed"}')
+    return r.stdout
 
 
 if __name__ == '__main__':
     base = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else 'origin/main'
-    old = (git_show(base, 'README.md'), git_show(base, 'docs/findings.js'))
+    try:
+        old = (git_show(base, 'README.md'), git_show(base, 'docs/findings.js'))
+    except BaseUnreadable as e:
+        print(f'ERROR: {e}\nnothing was compared (is the base commit fetched? CI needs fetch-depth: 0)')
+        sys.exit(2)
     new = ((ROOT / 'README.md').read_text(encoding='utf-8'), (ROOT / 'docs' / 'findings.js').read_text(encoding='utf-8'))
     gone = removed(old, new)
     for k, v in gone.items():

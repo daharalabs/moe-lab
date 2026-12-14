@@ -359,7 +359,7 @@ def run_specs(load_model, data, cfg, specs, save, ac=None, log=print, budget_s=N
             tuner.set_hard(True)
             init_eval = _eval_both(model, data, cfg, ac)
             tuner.set_hard(False)
-            ev = lambda t: _eval_both(model, data, cfg, ac)       # noqa: E731
+            ev = lambda t: _eval_both(model, data, cfg, ac)       # noqa: E731, F821
             hist = dl.train_deletion(model, tuner, get, spec['mask_lr'], cfg['alpha'], cfg['lam'], cfg['steps'], ac, eval_fn=ev,
                                      eval_every=cfg['eval_every'], log=lambda t, l: log(name, t, round(l, 4)),
                                      micro=cfg.get('micro'), clip=cfg.get('clip', 1.0))

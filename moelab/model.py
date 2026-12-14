@@ -11,7 +11,7 @@ Norms are RMSNorm (Qwen3), the residual stream is fp32, the LM head is tied to t
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field, replace
 
 import torch
 import torch.nn as nn
@@ -157,12 +157,15 @@ def _ce_sum(h, W, t):
 class GPT(nn.Module):
     def __init__(s, c: ModelCfg):
         super().__init__()
+        if c.moe.router == 'hash' and c.ffn == 'moe':
+            if c.moe.hash_vocab == 0:                     # the default: one table row per token id of THIS model's vocabulary
+                c = replace(c, moe=replace(c.moe, hash_vocab=c.vocab))
+            elif c.vocab > c.moe.hash_vocab:
+                raise ValueError(f'vocab {c.vocab} exceeds moe.hash_vocab {c.moe.hash_vocab}')
         s.cfg = c
         if not 0 <= c.mod_capacity <= 1 or c.mod_every < 1 or c.mod_eval not in EVAL_MODES:
             raise ValueError(f'mod_capacity must be in [0, 1], mod_every >= 1 and mod_eval one of {EVAL_MODES}; got '
                              f'{c.mod_capacity}, {c.mod_every}, {c.mod_eval!r}')
-        if c.moe.router == 'hash' and c.ffn == 'moe' and c.vocab > c.moe.hash_vocab:
-            raise ValueError(f'vocab {c.vocab} exceeds moe.hash_vocab {c.moe.hash_vocab}')
         if c.mtp_depth < 0:
             raise ValueError(f'mtp_depth must be >= 0, got {c.mtp_depth}')
         s.wte = nn.Embedding(c.vocab, c.width)
