@@ -31,6 +31,10 @@ def enable_monitor(model, ranks=8, nodes=0):
     ``analysis.ep_sim``'s layout); ``nodes`` > 0 also reports fan-out over that many simulated nodes (ranks are split
     evenly over nodes).  ``ranks=0`` turns the rank metrics off; a rank count that does not divide the expert count, or a node
     count that does not divide the rank count, raises ValueError (it would otherwise silently drop the metrics)."""
+    if model.mods() and model.moes():
+        raise ValueError('monitoring does not support Mixture-of-Depths models: a MoD block\'s MoE layer sees only the chosen '
+                         'tokens (a different count per layer, ragged at evaluation), which the metrics and eval probes do '
+                         'not account for (the MoD arms log their own mod_acc / mod_bce / evals["mod"])')
     for m in model.moes():
         if m.c.router == 'relu':
             raise ValueError("monitoring does not support router='relu': the metrics and eval probes assume a fixed top-k "

@@ -51,6 +51,7 @@ DEFAULTS = dict(
     aux_alpha=0.01, aux_scope=0, aux_window=1, seq_aux=1e-4, bias_gamma=1e-3, bias_update='sign', quantile_ema=0.0, quantile_iters=20, force_even=False, z_loss=0.0, capacity_factor=0.0,
     router_fp32=True, router_in_norm=False, logit_norm=0.0, router_softcap=0.0, router_init=0.002, backend='bmm', recompute=False,
     n_group=0, topk_group=0,
+    mod_capacity=0.0, mod_every=2, mod_eval='predictor',
     router='learned', sinkhorn_iters=8, sinkhorn_log=False, hash_seed=0, hash_vocab=50304, ec_capacity=1.0,
     relu_lambda0=1e-8, relu_alpha=1.2, relu_lb=True,
     # where the weights come from: None = scratch | {'from': ckpt, 'kind': 'resume'|'upcycle'|'grow', ...}
@@ -112,7 +113,8 @@ def full_cfg(cfg):
 def model_cfg(c) -> ModelCfg:
     mc = MoECfg(**{k: c[k] for k in MOE_KEYS})
     return ModelCfg(vocab=c['vocab'], n_layer=c['n_layer'], width=c['width'], n_head=c['n_head'], ffn=c['ffn'], d_ff=c['d_ff'],
-                    moe=mc, moe_layers=tuple(c['moe_layers']), ce_chunk=c['ce_chunk'])
+                    moe=mc, moe_layers=tuple(c['moe_layers']), ce_chunk=c['ce_chunk'],
+                    mod_capacity=c['mod_capacity'], mod_every=c['mod_every'], mod_eval=c['mod_eval'])
 
 
 def load_ckpt(name, dev):
@@ -177,7 +179,8 @@ def lr_at(c, t):
 
 
 @torch.no_grad()
-def evaluate(model, val, c, dev, n_tokens):
+def evaluate(model, val, c, dev, n_tokens, mod_out=None):
+    """Mean validation loss.  ``mod_out`` (a list) receives the Mixture-of-Depths routing statistics of this pass."""
     model.eval()
     T, B = c['seq'], c['eval_batch']
     n_seq = max(B, n_tokens // T)
@@ -190,8 +193,39 @@ def evaluate(model, val, c, dev, n_tokens):
     for m in model.moes():           # evaluation must not leak into the training statistics
         m.read_stats(reset=True)
         m.step_counts.zero_()
+    if model.mods():
+        st = model.mod_stats(reset=True, eval_only=True)      # the training window is left alone
+        if mod_out is not None:
+            mod_out.extend(st)
     model.train()
     return tot / k
+
+
+def _layer_mean(stats, key):
+    xs = [s[key] for s in stats if s[key] is not None]
+    return float(np.mean(xs)) if xs else None
+
+
+@torch.no_grad()
+def evaluate_mod(model, val, c, dev, n_tokens, base=None):
+    """The same validation tokens through each Mixture-of-Depths evaluation path: the causal predictor, the causal threshold
+    and the NON-causal top-k that training used.  ``val[m] - val['topk']`` is the cost of making routing causal.
+    Per path: validation loss, mean fraction of tokens processed, and precision / recall of the processed set against
+    the top-k set (layer means).  The model's own evaluation mode is restored.  ``base`` = (val, stats) of a pass the caller
+    already made in the model's own mode over the same tokens: that mode is not evaluated again."""
+    keep = model.mods()[0].mod.eval_mode
+    out = {}
+    for mode in ('predictor', 'threshold', 'topk'):
+        if base is not None and mode == keep:
+            v, st = base
+        else:
+            model.set_mod_eval(mode)
+            st = []
+            v = evaluate(model, val, c, dev, n_tokens, mod_out=st)
+        out[mode] = {'val': round(v, 5), 'frac': _layer_mean(st, 'eval_frac') if mode != 'topk' else None,
+                     'precision': _layer_mean(st, 'eval_precision'), 'recall': _layer_mean(st, 'eval_recall')}
+    model.set_mod_eval(keep)
+    return out
 
 
 @torch.no_grad()
@@ -286,6 +320,7 @@ def run(cfg: dict, verbose: bool = True) -> dict:
     off0 = c['t0'] // T
     counts = model.counts()
     moes = model.moes()
+    mods = model.mods()
     if dev.type == 'cuda':
         torch.cuda.synchronize()
         free()
@@ -293,7 +328,11 @@ def run(cfg: dict, verbose: bool = True) -> dict:
 
     curve = {k: [] for k in ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm', 'maxvio', 'maxvio_max', 'dead',
                              'entropy', 'z', 'dropped', 'zero_tok')}
+    if mods:                          # Mixture-of-Depths: new keys only, absent for every other run
+        curve.update({'mod_acc': [], 'mod_bce': []})
     evals = {'tokens': [], 'val': [], 'family_sim': []}
+    if mods:
+        evals['mod'] = []
     mon_curve = {k: [] for k in list(monitoring.SUMMARY_KEYS) + list(monitoring.GLOBAL_KEYS)} if c['monitor'] and moes else {}
     curve.update(mon_curve)
     mon_probes = {'tokens': [], 'probe': []}
@@ -311,8 +350,8 @@ def run(cfg: dict, verbose: bool = True) -> dict:
               f"{' E=%d k=%d h=%d' % (c['n_experts'], c['top_k'], c['d_expert']) if c['ffn'] == 'moe' else ''}"
               f" | params total {counts['total'] / 1e6:.1f}M active {counts['active'] / 1e6:.1f}M | {gpu_name(dev)}")
 
-    def do_eval(step, n_tokens):
-        v = evaluate(model, val, c, dev, n_tokens)
+    def do_eval(step, n_tokens, mod_out=None):
+        v = evaluate(model, val, c, dev, n_tokens, mod_out=mod_out)
         return v
 
     if 0 in seam_steps:
@@ -335,7 +374,7 @@ def run(cfg: dict, verbose: bool = True) -> dict:
         t0 = time.perf_counter()
         with autocast(dev):
             lm = model(x, y)
-            aux = model.aux_loss().to(lm.dtype) if moes else torch.zeros((), device=dev)
+            aux = model.aux_loss().to(lm.dtype) if moes or mods else torch.zeros((), device=dev)
         scaler.scale(lm + aux).backward()
         scaler.unscale_(opt)
         log_step = (step + 1) % c['log_every'] == 0 or step == steps - 1     # known on the host: no device read
@@ -409,6 +448,11 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             else:
                 summ = {'maxvio': None, 'maxvio_max': None, 'dead': None, 'entropy': None, 'z': None, 'dropped': None,
                         'zero_tok': None}
+            if mods:
+                ms = model.mod_stats(reset=True)
+                row['mod'] = ms
+                curve['mod_acc'].append(round(float(np.mean([m['pred_acc'] for m in ms])), 5))
+                curve['mod_bce'].append(round(float(np.mean([m['bce'] for m in ms])), 5))
             log.row(row)
             for k in ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm'):
                 curve[k].append(row[k])
@@ -426,9 +470,12 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             v = do_eval(step + 1, c['eval_tokens'])
             seam['step'].append(step + 1); seam['tokens'].append(t + tok_step); seam['val'].append(round(v, 6))
         if t + tok_step >= next_eval and step < steps - 1:
-            v = do_eval(step + 1, c['eval_tokens'])
+            mst = []
+            v = do_eval(step + 1, c['eval_tokens'], mod_out=mst)
             evals['tokens'].append(t + tok_step); evals['val'].append(round(v, 5))
             evals['family_sim'].append(family_similarity(model) if moes else None)
+            if mods:
+                evals['mod'].append(evaluate_mod(model, val, c, dev, c['eval_tokens'], base=(v, mst)))
             if c['trace']:
                 traces['tokens'].append(t + tok_step); traces['idx'].append(route_probe(model, val, dev))
             if mon_curve:
@@ -440,13 +487,16 @@ def run(cfg: dict, verbose: bool = True) -> dict:
                       f"{extra}  {timed_tokens / max(train_time, 1e-9):,.0f} tok/s")
 
     peak = torch.cuda.max_memory_allocated() if dev.type == 'cuda' else 0
-    final_val = float('nan') if diverged else evaluate(model, val, c, dev, c['final_eval_tokens'])
+    fst = []
+    final_val = float('nan') if diverged else evaluate(model, val, c, dev, c['final_eval_tokens'], mod_out=fst)
     t_end = c['t0'] + steps * tok_step
     evals['tokens'].append(t_end); evals['val'].append(round(final_val, 5))
     evals['family_sim'].append(family_similarity(model) if moes else None)
     if mon_curve and not diverged:
         mon_probes['tokens'].append(t_end)
         mon_probes['probe'].append(monitoring.eval_probe(model, val, dev, lambda: autocast(dev)))
+    if mods:
+        evals['mod'].append(None if diverged else evaluate_mod(model, val, c, dev, c['final_eval_tokens'], base=(final_val, fst)))
     if c['trace'] and not diverged:
         traces['tokens'].append(t_end); traces['idx'].append(route_probe(model, val, dev))
         np.savez_compressed(store.traces_dir() / f"{c['name']}.npz", tokens=np.array(traces['tokens']),
