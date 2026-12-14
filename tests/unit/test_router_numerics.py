@@ -378,7 +378,7 @@ def test_arms_differ_from_the_baseline_recipe_in_exactly_the_named_option():
             got = {k: v for k, v in c.items() if k not in ('name', 'save') and base.get(k, DEFAULTS.get(k)) != v}
             want = dict(diff, **({'seed': 1} if seed else {}))
             assert got == want, (n + suffix, got)
-            assert c['name'] == c['save'] == n + suffix
+            assert c['name'] == n + suffix and c['save'] == ''
     assert set(expect) == {n for n in r if not n.endswith('-s1')}
 
 

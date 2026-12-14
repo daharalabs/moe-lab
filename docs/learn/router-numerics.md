@@ -26,9 +26,9 @@ Eight arms, each changing one option of the baseline recipe `bal-bias` (sigmoid 
 |---|---|---|
 | `rn-nonorm` | `norm_topk=False` | Keep the raw sigmoid scores instead of renormalising the kept top-8 to sum 1. |
 | `rn-scale-0p5`, `rn-scale-2p83`, `rn-scale-8` | `route_scale` 0.5, 2.83, 8 | Routed scale below 1, near $\sqrt{k}$ (here $\sqrt 8 = 2.83$) and at $k$. |
-| `rn-softcap-3` | `router_softcap=3` | Logits become $`3\tanh(\ell/3)`$. The cap is chosen to bind; Grok's 30 only bites near the cap. |
+| `rn-softcap-3` | `router_softcap=3` | Logits become $`3\tanh(\ell/3)`$. It binds only if the top-k logits exceed about 2, so it may come out as a null; Grok's 30 bites far later. |
 | `rn-innorm` | `router_in_norm=True` | The router sees $x/\mathrm{rms}(x)$; the experts still read $x$. Parameter-free (Gemma's learned scale is not included). |
-| `rn-lognorm` | `logit_norm=1.0` | Each token's logits are standardised over the 64 experts (Skywork-style gating-logit normalisation). The factor 1.0 is our choice, not a published value. |
+| `rn-lognorm` | `logit_norm=1.0` | Each token's logits are standardised over the 64 experts (Skywork-style gating-logit normalisation). The factor 1.0 is our choice, not a published value; it changes every logit, but whether that matters for loss is what the arm tests. |
 | `rn-bf16` | `router_fp32=False` | The router matmul and score run in bf16. |
 
 The options are fields of `MoECfg`; with the defaults (`router_softcap=0`, `router_in_norm=False`, `logit_norm=0`) the routing code path and its numbers are bit-identical to before (tested). They apply in the order input norm, matmul, logit norm, soft-cap, score, in the router's own precision, and are rejected for `router='hash'` and ignored by the forced-even control. Tests (`tests/unit/test_router_numerics.py`) cover: soft-cap bounds and gradient, renormalised weights summing to `route_scale`, input-scale invariance of the normalised router, standardised logits, composition order, and a constructed example in which a bf16 router flips the winner of two near-tied experts on about half the tokens while the fp32 router (against a float64 reference) does not flip any.
