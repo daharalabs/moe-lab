@@ -9,7 +9,9 @@ A model family is one entry in ``FAMILIES``: how to find its MoE blocks, how to 
 the experts' call arguments and how to compute one routed expert's output (for the REAP score).  Adding a family means adding
 one ``Family``; nothing else in this file or in the Modal driver changes.  Layouts that differ (a shared expert, which is not
 a routed expert and so is never scored; quantised fused expert tensors; another call signature) are handled inside the
-family's own functions.
+family's own functions.  Registered: ``olmoe``, ``qwen4_moe`` (+ ``qwen4_moe_text``), ``qwen2_moe`` (Qwen1.5-MoE-A2.7B) and
+``deepseek_v2`` (DeepSeek-V2-Lite; greedy routing only can be pruned); the last two are covered by tiny-checkpoint CPU tests
+only (``tests/unit/test_hf_moe_public_families.py``, ``tests/unit/test_public_study.py``), not yet run on the real weights.
 
 Hook order: ``Pruner`` must be attached before ``Recorder`` (the recorder then sees the pruned routing).  Attaching a Pruner
 while a Recorder is already attached raises ``RuntimeError``.
@@ -41,6 +43,7 @@ class Family:
     expert_out: Callable = None   # (experts_module, x [n,d], e, ctx) -> [n,d]: routed expert e's output, before the gate weight
     expert_prepare: Callable = None  # optional (experts_module) -> ctx, once per layer call (e.g. dequantise all experts in one op)
     expert_args: Callable = None  # (positional args of experts.forward) -> (x [N,d], idx [N,k], w [N,k]); default: first three
+    check_prune: Callable = None  # optional (gate) -> None; raises if this gate's routing cannot be pruned (checked when the Pruner attaches)
     gate_of: Callable = None      # (moe block) -> its router module; default block.gate
     experts_of: Callable = None   # (moe block) -> its routed-experts module; default block.experts
 
@@ -114,6 +117,44 @@ _QWEN4 = Family('qwen4_moe', ('Qwen4MoeTextSparseMoeBlock',), _olmoe_parse, _olm
                 expert_prepare=fused_prepare)
 FAMILIES['qwen4_moe'] = _QWEN4
 FAMILIES['qwen4_moe_text'] = _QWEN4
+
+# Qwen1.5-MoE-A2.7B (``qwen2_moe``): the OLMoE router contract (softmax over all experts, top-k, ``norm_topk_prob`` False in the
+# released config).  The shared expert (one MLP, 5632 wide = 4 x 1408, scaled by a sigmoid gate) is a sibling of ``experts`` in the block, so it is never scored or pruned.
+FAMILIES['qwen2_moe'] = Family('qwen2_moe', ('Qwen2MoeSparseMoeBlock',), _olmoe_parse, _olmoe_reroute, expert_out=fused_expert_out)
+
+
+def _dsv2_parse(out):
+    """DeepseekV2's router takes its top-k with ``sorted=False``, so column 0 is not the argmax; the observers read column 0 as
+    the first choice, so sort each row by descending weight (a reorder of the same (expert, weight) pairs; the model's own
+    output is not touched)."""
+    logits, weights, idx = out
+    weights, order = weights.sort(dim=-1, descending=True)
+    return logits, weights, idx.gather(-1, order)
+
+
+def _dsv2_check_prune(gate):
+    if gate.topk_method != 'greedy':
+        raise NotImplementedError(f"Pruner supports topk_method='greedy' only (DeepSeek-V2-Lite); got '{gate.topk_method}' "
+                                  f"(group_limited_greedy cannot be pruned without redefining the groups)")
+
+
+def _dsv2_reroute(gate, logits, keep):
+    """The model's own greedy routing (softmax in fp32, top-k, times ``routed_scaling_factor``; no renormalisation) over the
+    kept experts.  Group-limited routing (``topk_method='group_limited_greedy'``, full DeepSeek-V2) is observed but not
+    prunable: the group structure changes when experts are removed, so that would be a different router.  The Pruner refuses
+    it when it attaches (``check_prune``), before any forward pass."""
+    _dsv2_check_prune(gate)
+    masked = logits.masked_fill(~keep.to(logits.device), float('-inf'))
+    # sorted=False exactly as the model does: with nothing removed this is the model's own op on the model's own input, so the
+    # output is bit-identical (a different column order can change the summation order in a grouped expert kernel)
+    w, idx = torch.topk(F.softmax(masked, dtype=torch.float, dim=-1), k=gate.top_k, dim=-1, sorted=False)
+    return logits, w * gate.routed_scaling_factor, idx
+
+
+# DeepSeek-V2-Lite (``deepseek_v2``): 64 routed experts top-6 plus 2 shared experts (``shared_experts``, outside ``experts``);
+# the first layer is a dense MLP (``first_k_dense_replace=1``) and has no gate, so ``gates()`` lists the MoE layers only.
+FAMILIES['deepseek_v2'] = Family('deepseek_v2', ('DeepseekV2Moe',), _dsv2_parse, _dsv2_reroute, expert_out=fused_expert_out,
+                                 check_prune=_dsv2_check_prune)
 
 
 def _first3(args):
@@ -270,6 +311,9 @@ class Pruner(_Hooked):
         assert self.keep.shape[0] == len(gates(model))
 
     def attach(self):
+        if self.fam.check_prune:                      # refuse an unprunable router now, not in the first pruned forward
+            for g in gates(self.model):
+                self.fam.check_prune(g)
         for g in gates(self.model):
             if getattr(g, '_moelab_recorders', 0):
                 raise RuntimeError('attach Pruner before Recorder: a Recorder already attached would record the unpruned routing')
