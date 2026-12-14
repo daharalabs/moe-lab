@@ -117,7 +117,12 @@ function counters() { if (cu && !reduce) $$('.stat b, .kpi .v').forEach(el => { 
 counters(); document.addEventListener('moelab:ready', counters);
 
 /* ---- sideways-scroll regions: mark the side that still has content, so a cut-off chart or table reads as "scroll" ---- */
-const SCROLLERS = '.tbl, .xpf, .chart, .p2-chart, .p2-dt';
+/* the explainer's svg scrolls on its own inside a wrapper, so the caption under it stays put and is not faded */
+$$('.xpf').forEach(f => {
+  const svg = f.querySelector(':scope > svg'); if (!svg) return;
+  const w = document.createElement('div'); w.className = 'xpf-scroll'; f.insertBefore(w, svg); w.appendChild(svg); f.classList.add('wrapped');
+});
+const SCROLLERS = '.tbl, .xpf-scroll, .chart, .p2-chart, .p2-dt';
 function scrollHint(el) {
   const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
   el.classList.toggle('sc-l', l); el.classList.toggle('sc-r', r);
