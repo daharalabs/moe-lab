@@ -208,7 +208,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** With normalisation and k = 1 the single weight is exactly 1 whatever the router says, so the language loss sends no gradient to the router. The routed scale restores a sliced layer's size: slice conversion needs scale 8, and without it the loss at the seam is 4.04 nats higher.
 
-**Where we use it.** README section 2 (`up-copy` router gradient 1,000× smaller than `up-copy-switch`; `up-slice` against `up-slice-noscale`); `route_scale` and `norm_topk` fields of `MoECfg`.
+**Where we use it.** README section 2 (`up-copy` router gradient about 1,000× smaller than `up-copy-switch`, though the two arms also differ in score function, routed scale and balancer, so not attributable to renormalisation alone; `up-slice` against `up-slice-noscale`); `route_scale` and `norm_topk` fields of `MoECfg`.
 
 **Pitfalls.** The scale changes the effective learning rate of the experts (the no-scale arm moves the output 8× less per update), so a comparison across scales also changes training dynamics.
 
@@ -424,11 +424,11 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **Worked example.** 64 experts, 8 slices: expert 19 is slice 19 mod 8 = 3, clone 19 // 8 = 2. A token picks experts 0 to 7 (clone 0 of every slice), each with weight 1/8 × 8 = 1.
 
-**What it tells you.** At the seam the loss is exact (±0.0000), but 56 of 64 experts receive nothing at first; the bias balancer then needs 23–45M tokens to spread the load (README section 2).
+**What it tells you.** At the seam the loss is exact (±0.0000), but 56 of 64 experts receive nothing at first; the layer-averaged MaxVio first falls below 1 only 23M to 44M tokens into the 50M continuation (README section 2).
 
 **Where we use it.** `up-slice` (route scale 8), `up-slice-noscale` (scale 1, +4.0439 at the seam).
 
-**Pitfalls.** Exactness at step 0 did not decide the ranking at 100M tokens: the exact arm finished behind the inexact ones.
+**Pitfalls.** Exactness at step 0 did not predict the ranking at 100M tokens (one seed): the two exact arms finished fifth and seventh of seven.
 
 **Code.** `moelab/upcycle.py::dense_to_moe` (method `'slice'`)
 
@@ -1148,7 +1148,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **Worked example.** Loads [10, 2, 4, 4]: mean 5. Sign update with γ = 1e-3: [−0.001, +0.001, +0.001, +0.001]. Linear: [−1.0, +0.6, +0.2, +0.2] × 0.001 = [−0.001, +0.0006, +0.0002, +0.0002].
 
-**What it tells you.** γ = 1e-3 balanced well; γ = 1e-2 over-steered (MaxVio 0.08 but +0.13 to +0.18 loss). A fixed small step can be too slow: it took 23–45M tokens to balance the fine-grained conversions.
+**What it tells you.** γ = 1e-3 balanced well; γ = 1e-2 over-steered (MaxVio 0.08 but +0.13 to +0.18 loss). A fixed small step can be too slow: it took 23M to 44M tokens to bring MaxVio below 1 for the fine-grained conversions.
 
 **Where we use it.** The default recipe (README "Setup"), `bal-bias`, `sh-linear-bias*` arms in the shootout.
 
@@ -1328,7 +1328,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **Worked example.** Norms [3, 4] across two layers: sqrt(3² + 4²) = 5.
 
-**What it tells you.** `up-copy` (renormalised top-1) had a router gradient of about 10⁻⁴, a thousand times below the Switch-gated copy's 10⁻¹.
+**What it tells you.** `up-copy` (renormalised top-1) had a router gradient of about 10⁻⁴, about a thousand times below the Switch-gated copy's 10⁻¹; the two arms also differ in score function, routed scale and balancer, so this is not attributable to renormalisation alone.
 
 **Where we use it.** README section 2 (point 3); `curve.rgnorm`, `logs/full/*.jsonl`.
 

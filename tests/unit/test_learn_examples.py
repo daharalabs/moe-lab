@@ -441,3 +441,14 @@ def test_readme_seam_wording_matches_the_results():
         assert s in readme, s
     # the second seed of the pair that was repeated agrees within 0.001
     assert abs(run('up-shared')['final_val'] - run('up-shared-s1')['final_val']) < 0.001 and abs(run('dense-cont')['final_val'] - run('dense-cont-s1')['final_val']) < 0.001
+
+
+def test_stale_seam_wording_is_gone_from_the_site_and_the_glossary():
+    docs = ROOT / 'docs'
+    for name in ('index.html', 'GLOSSARY.md', 'glossary.js', 'learn.js', 'CONCEPT_MAP.md'):
+        text = (docs / name).read_text(encoding='utf-8')
+        for old in ('not the seam', 'relearns faster', '23–45M', 'finished behind the inexact', '10⁻⁴, a thousand times'):
+            assert old not in text, (name, old)
+    gloss = (docs / 'GLOSSARY.md').read_text(encoding='utf-8')
+    assert gloss.count('not attributable to renormalisation alone') == 2 and '23M to 44M' in gloss
+    assert 'that is my leading explanation for the ranking, and no run isolates it' in (docs / 'index.html').read_text(encoding='utf-8')
