@@ -12,7 +12,7 @@ With $N$ tokens, $E$ experts and an average of $`k`$ experts per token, each exp
 
 Worked example (verified), 6 tokens, 3 experts, $k=2$, so $c=4$. Scores per token over experts: [.9,.05,.05], [.8,.1,.1], [.7,.2,.1], [.6,.3,.1], [.2,.5,.3], [.1,.2,.7]. Ties go to the lower token index (this decides expert 2: tokens 1, 2 and 3 all score 0.1 for the last two places, so it takes 1 and 2); `torch.topk` does not guarantee an order for equal scores, so the study must fix a rule like this explicitly. Expert 0 takes tokens 0 to 3, expert 1 takes tokens 4, 3, 2, 5, expert 2 takes 5, 4, 1, 2. Experts per token: $[1,2,3,2,2,2]$: token 0 gets one expert, token 2 gets three. All three experts have exactly 4 tokens.
 
-Causality: the training path looks at the whole batch (non-causal); the proposed evaluation path uses token-choice top-$`k`$ with the same router, so the loss we report is causal.
+Causality: the training path looks at the whole micro-batch (non-causal); the evaluation path is token-choice top-$`k`$ of the same scores with the same raw gate weights, so the loss we report is causal. In code (`moelab/moe.py`) the training path is `expert_choice_select` (a stable sort, so ties go to the lower token index) and `MoE.ec_assign`; a token with no expert gets only the residual (and the shared expert, if any). Gate weights are the raw router scores times `route_scale`, with no renormalisation, on both paths.
 
 ## Why it might help and when it fails
 
@@ -20,7 +20,7 @@ Perfect balance and no dead experts; variable compute per token. Failure modes: 
 
 ## What moe-lab tests
 
-Arms `ec-cf1`, `ec-cf2` (capacity factor 1 and 2) × 2 seeds, about USD 1.6. Fields `router='expert_choice'`, `ec_capacity`; dispatch is refactored to an assignment list. Headline = causal eval, leaky eval only as a footnote. Study [#11](https://github.com/sourav-dhar/moe-lab/issues/11).
+Arms `ec-cf1`, `ec-cf1-s1`, `ec-cf2`, `ec-cf2-s1` (capacity factor 1 and 2, two seeds each; softmax scores, no balance loss, like the softmax baselines `bal-aux-1e-3(-s1)`), 30M tokens, about USD 1.6. Fields `router='expert_choice'`, `ec_capacity` (c = ceil(N·top_k/E·ec_capacity) tokens per expert, N = tokens of the micro-batch; capacity factor 2 doubles the expert compute per token). The train/eval mismatch is measured by `moelab/ec_study.py`: `leak_fraction` (how many early tokens change experts when only later tokens change: 0 on the eval path), `route_mismatch` (overlap of the two selections, tokens with zero experts, the eval path's own MaxVio and dead experts, output difference) and `loss_gap` (causal loss next to the leaky one). The training log gains `zero_tok`, the share of tokens with no expert. Headline = causal eval (what `val` already is), leaky eval only as a footnote. Study [#11](https://github.com/sourav-dhar/moe-lab/issues/11).
 
 ## How to read the result
 
@@ -30,7 +30,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 
 ## Status
 
-**Not run yet ([open issue #11](https://github.com/sourav-dhar/moe-lab/issues/11)).** No code or results yet; this page is the pre-registration of what will be tested. To be updated with the results PR.
+**Code and tests are in; the runs are not done yet ([open issue #11](https://github.com/sourav-dhar/moe-lab/issues/11)).** This page is the pre-registration of what will be tested. Not supported: expert-parallel layers (`EPMoE` refuses the router), balance losses, capacity drop and group limits (balance is by construction); the selection scope is the whole micro-batch.
 
 ## Read further
 

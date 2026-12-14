@@ -30,6 +30,18 @@ Every design choice is a field of ``MoECfg``:
                    document awareness).  Not combinable with force_even, balance='bias' (the bias would be added after
                    balancing, mixing scales) or prob_tau > 0 (which would override the selection).
                    ``sinkhorn_log=True`` (opt-in) runs the iterations on log-scores so underflowed probabilities can still be balanced.
+                   'expert_choice' (Expert Choice routing, 2202.09368): in TRAINING every expert takes its top-c tokens of the
+                   batch (c = ceil(N*top_k/E*ec_capacity), ties to the lower token index), so every expert gets exactly c
+                   tokens, load is perfectly even by construction and a token may get zero, one or many experts (a token with
+                   zero experts is carried by the residual only).  Gate weight = the raw router score of the (token, expert)
+                   pair times route_scale, no renormalisation (norm_topk is ignored on both paths).  NON-CAUSAL in training:
+                   which experts a token gets depends on every other token of the micro-batch, later ones included.  EVAL uses
+                   token-choice top-k of the same scores with the same weights: causal, but it is not what the router was
+                   trained on (``ec_study.route_mismatch`` measures the gap).  Needs balance='none', seq_aux=0, no capacity
+                   drop, no group limit, no force_even, E < 255 (the trace sentinel); not for expert parallelism (ep.EPMoE).
+                   Scope: the whole flattened micro-batch (no padding mask, no packing awareness).
+    ec_capacity    router='expert_choice' only: capacity factor, c = ceil(N*top_k/E*ec_capacity) tokens per expert, i.e. ec_capacity
+                   * top_k experts per token on average (2.0 doubles the expert compute of top_k)
     router_init    std of the router's initial weights; 0 = zeros (needed for exact upcycling, see upcycle.py)
 
 Dispatch is **dropless and grouped**: the N*k (token, expert) assignments are sorted by expert so every expert
@@ -76,11 +88,12 @@ class MoECfg:
     n_group: int = 0                # group/node-limited routing (DeepSeek-V2/V3): experts split into n_group groups; 0 = off
     # groups are ranked by the sum of their top-2 selection scores (the V3 rule; V2 ranks by the max per device)
     topk_group: int = 0             # each token may use experts from at most this many groups; needs n_group > 0
-    router: str = 'learned'         # 'learned' | 'hash' (fixed token-id -> experts table, Hash Layers; balance forced off)
+    router: str = 'learned'         # 'learned' | 'hash' (fixed token-id -> experts table, Hash Layers; balance forced off) | 'sinkhorn' | 'expert_choice'
     hash_seed: int = 0
     sinkhorn_iters: int = 8         # router='sinkhorn' only: Sinkhorn-Knopp alternations on the selection scores
     sinkhorn_log: bool = False      # router='sinkhorn' only: balance in the log domain (robust to underflowed scores)
     hash_vocab: int = 50304
+    ec_capacity: float = 1.0        # router='expert_choice' only: tokens per expert c = ceil(N * top_k / E * ec_capacity)
     recompute: bool = False         # rebuild the gathered tokens and expert activations in backward (Megatron recipe)
 
     def asdict(self):
@@ -154,6 +167,37 @@ def sinkhorn_balance_log(scores, iters=8, eps=1e-30):
     return L.exp() if iters else scores
 
 
+SENTINEL = 255                  # padding value of an expert index in traces and captures (expert-choice assignments are ragged)
+
+
+def ec_capacity(N, E, k, cf):
+    """Tokens per expert under expert choice: ceil(N*k/E*cf), at least 1 and at most N."""
+    return min(N, max(1, math.ceil(N * k / E * cf)))
+
+
+def expert_choice_select(scores, c):
+    """Expert choice (2202.09368 sec. 3.1): every expert (column of the [N, E] ``scores``) takes its ``c`` highest-scoring
+    tokens.  Returns token indices [E, c], best first.  Ties go to the lower token index (a stable sort), so the result is
+    deterministic; ``torch.topk`` makes no such promise.  Non-causal by construction: a token's column rank depends on all N."""
+    return scores.t().sort(dim=-1, descending=True, stable=True).indices[:, :c]
+
+
+def assignments_to_padded(tok, e, w, N, E, sentinel=SENTINEL):
+    """Ragged (token, expert, weight) assignments -> per-token rows [N, W] (expert ids, ``sentinel`` in unused slots; weights
+    0 there), W = the largest number of experts any token received.  Within a token the experts are in ascending order.
+    Reads the data back to size W (one host sync): for analysis, traces and tests, never in the training step."""
+    key, order = (tok * E + e).sort()
+    t, ee, ww = tok[order], e[order], w[order]
+    cnt = torch.bincount(t, minlength=N)
+    W = int(cnt.max()) if t.numel() else 1
+    pos = torch.arange(t.numel(), device=t.device) - (torch.cumsum(cnt, 0) - cnt)[t]
+    idx = torch.full((N, max(W, 1)), sentinel, dtype=torch.long, device=t.device)
+    wp = torch.zeros(N, max(W, 1), dtype=w.dtype, device=t.device)
+    idx[t, pos] = ee
+    wp[t, pos] = ww
+    return idx, wp
+
+
 def grouped_mm_ok(device) -> bool:
     if device.type != 'cuda' or not hasattr(torch, '_grouped_mm'):
         return False
@@ -173,8 +217,16 @@ class MoE(nn.Module):
         super().__init__()
         s.c, s.C = c, C
         E, h = c.n_experts, c.d_expert
-        if c.router not in ('learned', 'hash', 'sinkhorn'):
+        if c.router not in ('learned', 'hash', 'sinkhorn', 'expert_choice'):
             raise ValueError(f'unknown router {c.router!r}')
+        if c.router == 'expert_choice':
+            if c.force_even or c.balance != 'none' or c.seq_aux > 0 or c.capacity_factor > 0 or c.n_group:
+                raise ValueError("router='expert_choice' needs balance='none', seq_aux=0 and no force_even, "
+                                 "capacity_factor or group-limited routing (balance is by construction)")
+            if not c.ec_capacity > 0:
+                raise ValueError('ec_capacity must be positive')
+            if E >= SENTINEL:
+                raise ValueError(f"router='expert_choice' needs n_experts < {SENTINEL} (the trace sentinel)")
         if c.router == 'sinkhorn' and (c.force_even or c.balance == 'bias'):
             raise ValueError("router='sinkhorn' does not combine with force_even or balance='bias'")
         if c.router == 'sinkhorn' and (c.balance.startswith('quantile') or c.n_group):
@@ -214,17 +266,53 @@ class MoE(nn.Module):
         s.register_buffer('family', torch.full((E,), -1, dtype=torch.long))  # which dense slice / parent expert
         for name in ('step_counts', 'log_counts'):
             s.register_buffer(name, torch.zeros(E), persistent=False)
-        for name in ('log_dropped', 'log_entropy', 'log_z', 'log_n', 'log_assign'):
+        for name in ('log_dropped', 'log_entropy', 'log_z', 'log_n', 'log_assign', 'log_zero'):
             s.register_buffer(name, torch.zeros(()), persistent=False)
         s.aux = torch.zeros(())
         s._q_seeded = False       # quantile EMA is seeded with the first solve (not persisted: a resumed run reseeds)
         if c.aux_window > 1:      # per-forward expert counts of the previous W-1 passes, newest last; never saved
             s.register_buffer('hist', torch.zeros(c.aux_window - 1, E), persistent=False)
+        s.ec_leaky = False        # router='expert_choice': True makes EVAL use the training (non-causal) selection: a footnote, not a result
         s.prob_tau = 0.0          # > 0: probabilistic selection (Gumbel top-k over softmax(logits / tau))
         s.keep = None             # bool [E] mask of experts allowed to be chosen (pruning studies)
         s.capture = None          # list: append chosen experts and weights for analysis
         s.track = None            # dict: per-expert output statistics (REAP score, max activation)
         s._gmm = None
+
+    def _router_scores(s, xf):
+        """Router logits and scores [N, E] (fp32 / fp64, or bf16 when router_fp32 is off; force_even draws random logits)."""
+        c = s.c
+        dt = xf.device.type
+        if c.force_even:
+            logits = torch.randn(xf.shape[0], c.n_experts, device=xf.device, dtype=torch.float32)
+            scores = logits.softmax(-1) if c.score == 'softmax' else torch.sigmoid(logits)
+        elif c.router_fp32:
+            with torch.autocast(dt, enabled=False):
+                logits = F.linear(xf.float() if xf.dtype != torch.float64 else xf, s.router.to(
+                    torch.float64 if xf.dtype == torch.float64 else torch.float32))
+                scores = logits.softmax(-1) if c.score == 'softmax' else torch.sigmoid(logits)
+        else:
+            with torch.autocast(dt, enabled=False):
+                lb = F.linear(xf.bfloat16(), s.router.bfloat16())
+                sb = lb.softmax(-1) if c.score == 'softmax' else torch.sigmoid(lb)
+            logits, scores = lb.float(), sb.float()
+        return logits, scores
+
+    def _ec_active(s):
+        """Expert choice picks the experts only in training (or in a deliberately leaky eval); otherwise token choice."""
+        return s.c.router == 'expert_choice' and (s.training or s.ec_leaky)
+
+    def ec_assign(s, scores):
+        """Expert-choice assignments from scores [N, E]: flat (token, expert, weight), expert-major, exactly c per expert.
+        The selection is not differentiable; the weight is the raw score of the pair, so the router learns through it."""
+        c = s.c
+        if s.prob_tau > 0 or s.keep is not None:
+            raise ValueError("router='expert_choice' does not support prob_tau or keep")
+        N, E = scores.shape
+        cap = ec_capacity(N, E, c.top_k, c.ec_capacity)
+        tok = expert_choice_select(scores.detach(), cap).reshape(-1)
+        e = torch.arange(E, device=scores.device).repeat_interleave(cap)
+        return tok, e, scores[tok, e] * c.route_scale
 
     # ------------------------------------------------------------------ routing
     def route(s, xf, tokens=None):
@@ -242,20 +330,10 @@ class MoE(nn.Module):
             idx = s.hash_table[tokens.reshape(-1)]
             z = xf.new_zeros(xf.shape[0], E)
             return z, z, idx, xf.new_full(idx.shape, c.route_scale / k)
-        dt = xf.device.type
-        if c.force_even:
-            logits = torch.randn(xf.shape[0], E, device=xf.device, dtype=torch.float32)
-            scores = logits.softmax(-1) if c.score == 'softmax' else torch.sigmoid(logits)
-        elif c.router_fp32:
-            with torch.autocast(dt, enabled=False):
-                logits = F.linear(xf.float() if xf.dtype != torch.float64 else xf, s.router.to(
-                    torch.float64 if xf.dtype == torch.float64 else torch.float32))
-                scores = logits.softmax(-1) if c.score == 'softmax' else torch.sigmoid(logits)
-        else:
-            with torch.autocast(dt, enabled=False):
-                lb = F.linear(xf.bfloat16(), s.router.bfloat16())
-                sb = lb.softmax(-1) if c.score == 'softmax' else torch.sigmoid(lb)
-            logits, scores = lb.float(), sb.float()
+        logits, scores = s._router_scores(xf)
+        if s._ec_active():
+            idx, w = assignments_to_padded(*s.ec_assign(scores), xf.shape[0], E)
+            return logits, scores, idx, w
         # the bias only moves under balance='bias'; otherwise it holds the upcycling tie-break (or zeros)
         # Thresholds live in s.bias (= -beta).  'quantile' (lagged, causal) selects with the bias left by the PREVIOUS
         # step, then does ONE Eq. 2 update from this step's scores, starting from that bias, to be used at the next step.
@@ -288,7 +366,7 @@ class MoE(nn.Module):
             assert bool((torch.isfinite(sel).sum(-1) >= k).all()), 'chosen groups hold fewer than top_k allowed experts'
         idx = sel.topk(k, dim=-1).indices                                   # [N, k]
         w = scores.gather(1, idx)
-        if c.norm_topk:
+        if c.norm_topk and c.router != 'expert_choice':      # expert choice keeps raw gates on both paths
             w = w / w.sum(-1, keepdim=True).clamp_min(1e-20)
         w = w * c.route_scale
         return logits, scores, idx, w
@@ -384,10 +462,18 @@ class MoE(nn.Module):
         B, T, C = x.shape
         N, E, k = B * T, c.n_experts, c.top_k
         xf = x.reshape(N, C)
-        logits, scores, idx, w = s.route(xf, tokens) if c.router == 'hash' else s.route(xf)
+        ec = s._ec_active()
+        if ec:      # expert choice (training): ragged (token, expert, weight) assignments, exactly cap tokens per expert
+            logits, scores = s._router_scores(xf)
+            tok_a, flat_e, flat_w = s.ec_assign(scores)
+            ec_cap = tok_a.numel() // E
+            counts = torch.full((E,), ec_cap, device=x.device, dtype=s.step_counts.dtype)      # known: no device read-back
+        else:
+            logits, scores, idx, w = s.route(xf, tokens) if c.router == 'hash' else s.route(xf)
 
         with torch.no_grad():
-            counts = torch.bincount(idx.reshape(-1), minlength=E).to(s.step_counts.dtype)
+            if not ec:
+                counts = torch.bincount(idx.reshape(-1), minlength=E).to(s.step_counts.dtype)
             s.step_counts += counts
             s.log_counts += counts
             if c.router != 'hash':
@@ -395,15 +481,25 @@ class MoE(nn.Module):
                 s.log_entropy += -(Pn * Pn.clamp_min(1e-20).log()).sum(-1).mean().to(s.log_entropy.dtype)
                 s.log_z += torch.logsumexp(logits.float(), -1).pow(2).mean().to(s.log_z.dtype)
             s.log_n += 1
-            s.log_assign += N * k
+            s.log_assign += tok_a.numel() if ec else N * k
+            if ec:
+                s.log_zero += ((torch.bincount(tok_a, minlength=N) == 0).sum() / N).to(s.log_zero.dtype)
         if s.capture is not None:
-            s.capture.append((idx.detach().to(torch.int16).cpu(), w.detach().float().cpu()))
+            if ec:
+                cidx, cw = assignments_to_padded(tok_a, flat_e, flat_w.detach(), N, E)
+                s.capture.append((cidx.to(torch.int16).cpu(), cw.float().cpu()))
+            else:
+                s.capture.append((idx.detach().to(torch.int16).cpu(), w.detach().float().cpu()))
 
-        s.aux = s.balance_loss(logits, scores, idx, B, T) if s.training and c.router != 'hash' else logits.new_zeros(())
+        if ec:
+            s.aux = c.z_loss * torch.logsumexp(logits, -1).pow(2).mean() if s.training and c.z_loss > 0 else logits.new_zeros(())
+        else:
+            s.aux = s.balance_loss(logits, scores, idx, B, T) if s.training and c.router != 'hash' else logits.new_zeros(())
 
         # dispatch: k-major flattening, so within an expert all first choices come before second choices
-        flat_e = idx.t().reshape(-1)
-        flat_w = w.t().reshape(-1)
+        if not ec:
+            flat_e = idx.t().reshape(-1)
+            flat_w = w.t().reshape(-1)
         order = torch.argsort(flat_e, stable=True)
         kept_counts = counts.long()
         if c.capacity_factor > 0:
@@ -416,7 +512,7 @@ class MoE(nn.Module):
             kept_counts = torch.bincount(flat_e[order], minlength=E)
             with torch.no_grad():
                 s.log_dropped += (N * k - order.numel())
-        tok = order % N
+        tok = tok_a[order] if ec else order % N
         if torch.is_autocast_enabled(x.device.type):
             xc = xf.to(torch.get_autocast_dtype(x.device.type))
         else:
@@ -424,7 +520,7 @@ class MoE(nn.Module):
         wsel = flat_w[order]
         if s.track is not None:
             s.track['_w'] = wsel.detach()
-        cl = kept_counts.tolist()
+        cl = [ec_cap] * E if ec else kept_counts.tolist()
         if c.recompute and torch.is_grad_enabled():
             from torch.utils.checkpoint import checkpoint
             ys = checkpoint(s._block, xc, tok, wsel, cl, kept_counts, use_reentrant=False)
@@ -467,10 +563,11 @@ class MoE(nn.Module):
             'entropy': None if s.c.router == 'hash' else float(s.log_entropy) / n,   # no router distribution to measure
             'z': None if s.c.router == 'hash' else float(s.log_z) / n,
             'dropped': float(s.log_dropped) / max(1.0, float(s.log_assign)),
+            'zero_tok': float(s.log_zero) / n,                  # share of tokens with no expert (expert choice only)
             'bias_absmax': float(s.bias.abs().max()),
         }
         if reset:
-            for b in (s.log_counts, s.log_dropped, s.log_entropy, s.log_z, s.log_n, s.log_assign):
+            for b in (s.log_counts, s.log_dropped, s.log_entropy, s.log_z, s.log_n, s.log_assign, s.log_zero):
                 b.zero_()
         return out
 

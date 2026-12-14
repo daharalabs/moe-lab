@@ -26,3 +26,18 @@ def test_train_20_steps_then_checkpoint_roundtrip(ci_env, f32, ci_cfg, ffn):
     assert again == train.evaluate(model2, val, c, dev, c['final_eval_tokens'])   # identical, not just close
     store.save(f'run_rt-{ffn}', out)
     assert json.loads(store.path(f'run_rt-{ffn}').read_text())['steps'] == 20
+
+
+def test_expert_choice_trains_and_evaluates_causally(ci_env, f32, ci_cfg):
+    """A short expert-choice run: even load and a tokens-with-zero-experts curve in training, causal eval on a saved checkpoint."""
+    cfg = ci_cfg(name='rt-ec', save='rt-ec', ffn='moe', n_experts=16, top_k=4, router='expert_choice', ec_capacity=1.0,
+                 score='softmax', balance='none', seq_aux=0.0, trace=True)
+    out = train.run(cfg, verbose=False)
+    assert out['steps'] == 20 and not out['diverged'] and out['final_val'] < 8
+    cv = out['curve']
+    assert all(v == 0 for v in cv['maxvio']) and all(v == 0 for v in cv['dead'])      # perfect balance by construction
+    assert all(0.0 <= v < 1.0 for v in cv['zero_tok'])
+    model, c = train.load_ckpt('rt-ec', torch.device('cpu'))
+    assert model.moes()[0].c.router == 'expert_choice'
+    val = Windows(data_dir() / 'val.bin', c['seq'], seed=99)
+    assert train.evaluate(model, val, c, torch.device('cpu'), c['final_eval_tokens']) == pytest.approx(out['final_val'], abs=1e-4)
