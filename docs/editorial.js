@@ -86,7 +86,8 @@ if (spy) { const h = document.querySelector('section.hero'); if (h) spy.observe(
 /* ---- staged reveal (once) ---- */
 function reveal(root) {
   const sel = '.head, .guide-head, .pull, .stat, .panel, .finding, .vid, .xpf, .tbl, .note, .p2-h, #p2-body > *';
-  const rv = io(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rv.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+  /* a very tall block (a long list on a phone) can never be 5% visible, so a slice of 120 px on screen also counts */
+const rv = io(es => es.forEach(e => { if (e.isIntersecting && (e.intersectionRatio >= 0.05 || e.intersectionRect.height >= 120)) { e.target.classList.add('in'); rv.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: [0, 0.005, 0.01, 0.02, 0.05] });
   if (!rv || reduce) return;
   $$(sel, root).forEach((el, i) => {
     if (el.classList.contains('rv')) return;
@@ -114,6 +115,24 @@ function countUp(node) {
 const cu = io(es => es.forEach(e => { if (e.isIntersecting) { cu.unobserve(e.target); countUp(e.target); } }), { threshold: 0.6 });
 function counters() { if (cu && !reduce) $$('.stat b, .kpi .v').forEach(el => { if (!el.dataset.cu) { el.dataset.cu = 1; cu.observe(el); } }); }
 counters(); document.addEventListener('moelab:ready', counters);
+
+/* ---- sideways-scroll regions: mark the side that still has content, so a cut-off chart or table reads as "scroll" ---- */
+const SCROLLERS = '.tbl, .xpf, .chart, .p2-chart, .p2-dt';
+function scrollHint(el) {
+  const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+  el.classList.toggle('sc-l', l); el.classList.toggle('sc-r', r);
+}
+const hinted = new WeakSet();
+function scrollHints() {
+  $$(SCROLLERS).forEach(el => {
+    if (!hinted.has(el)) { hinted.add(el); el.addEventListener('scroll', () => scrollHint(el), { passive: true }); }
+    scrollHint(el);
+  });
+}
+scrollHints();
+document.addEventListener('moelab:ready', () => { scrollHints(); setTimeout(scrollHints, 700); });
+addEventListener('resize', () => setTimeout(scrollHints, 200));
+addEventListener('load', scrollHints);
 
 /* ---- video figures: poster until visible, muted loop while on screen, play/pause button ---- */
 $$('figure.vid').forEach(f => {

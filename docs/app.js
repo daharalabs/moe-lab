@@ -149,7 +149,7 @@ function lineChart(host, series, o = {}) {
     // hover
     const tip = document.createElement('div'); tip.className = 'tip'; host.appendChild(tip);
     const cur = el('line', { y1: m.t, y2: H - m.b, stroke: css('--muted'), 'stroke-width': 1, opacity: 0 }, svg);
-    svg.addEventListener('mousemove', ev => {
+    const move = ev => {
       const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
       const xv = lx ? Math.exp(Math.log(x0) + (px - m.l) / (W - m.l - m.r) * (Math.log(x1) - Math.log(x0))) : x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0);
       const rows = [];
@@ -166,8 +166,11 @@ function lineChart(host, series, o = {}) {
       cur.setAttribute('x1', X(xv)); cur.setAttribute('x2', X(xv)); cur.setAttribute('opacity', .5);
       tip.innerHTML = `<div style="opacity:.7">${(o.xfmtTip || o.xfmt || Mt)(xs_ ?? xv)}</div>` + rows.slice(0, 12).join('<br>');
       tip.style.left = Math.min(Math.max(70, (ev.clientX - r.left)), r.width - 70) + 'px'; tip.style.top = (ev.clientY - r.top) + 'px'; tip.classList.add('on');
-    });
-    svg.addEventListener('mouseleave', () => { tip.classList.remove('on'); cur.setAttribute('opacity', 0); });
+      tip.classList.toggle('below', ev.clientY - r.top < tip.offsetHeight + 20);   /* near the top edge the tooltip opens downwards instead of being cut off */
+    };
+    /* pointer events, so a tap on a phone shows the values as the mouse does on a desktop */
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
+    svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); cur.setAttribute('opacity', 0); });
   }
   st.draw = draw;
   st.toggle = name => { st.hidden.has(name) ? st.hidden.delete(name) : st.hidden.add(name); draw(); };
@@ -227,7 +230,9 @@ function scatter(host, pts, o = {}) {
   pts.forEach((p, i) => {
     const c = el('circle', { cx: X(p.x), cy: Y(p.y), r: 0, fill: p.color, stroke: css('--panel'), 'stroke-width': 1.5 }, svg);
     setTimeout(() => { c.style.transition = 'r .5s'; c.setAttribute('r', 7); }, reduce ? 0 : 80 * i);
-    const t = el('text', { x: X(p.x) + 10, y: Y(p.y) + 4 }, svg); t.textContent = p.label; t.style.fill = css('--ink-2');
+    /* a label that would run past the right edge goes to the left of its dot (8.6 units per character leaves room for the larger phone labels) */
+    const flip = X(p.x) + 10 + p.label.length * 8.6 > W - 2;
+    const t = el('text', flip ? { x: X(p.x) - 10, y: Y(p.y) + 4, 'text-anchor': 'end' } : { x: X(p.x) + 10, y: Y(p.y) + 4 }, svg); t.textContent = p.label; t.style.fill = css('--ink-2');
     const tt = el('title', {}, c); tt.textContent = `${p.label}: MaxVio ${f2(p.x)}, val ${f4(p.y)}`;
   });
 }
@@ -305,14 +310,15 @@ function hero() {
     g.fillStyle = panel; g.fillRect(0, 0, W, H);
     // the dense layer
     const dx = 120, dw = W - 160, dy = 60, dh = 60;
-    g.font = '500 30px "IBM Plex Sans", system-ui, sans-serif'; g.fillStyle = muted; g.fillText('dense FFN: 1,024 neurons = 8 slices of 128', dx, dy - 14);
+    const fs = Math.round(Math.max(30, 11.5 / ((cv.clientWidth || W) / W)));   /* keep canvas labels near 11px on a phone */
+    g.font = `500 ${fs}px "IBM Plex Sans", system-ui, sans-serif`; g.fillStyle = muted; g.fillText('dense FFN: 1,024 neurons = 8 slices of 128', dx, dy - 14);
     const split = ease((t - 0.8) / 1.2);
     for (let s = 0; s < 8; s++) {
       const x = dx + s * dw / 8 + split * (s - 3.5) * 6;
       g.fillStyle = SLOTS[s]; g.globalAlpha = 0.95; g.fillRect(x + 1, dy, dw / 8 - 2, dh); g.globalAlpha = 1;
     }
     const L = layout(), P = parts[method], grow = ease((t - 2) / 1.8);
-    g.fillStyle = muted; g.font = '500 30px "IBM Plex Sans", system-ui, sans-serif';
+    g.fillStyle = muted; g.font = `500 ${fs}px "IBM Plex Sans", system-ui, sans-serif`;
     g.fillText(method === 'copy' ? '8 experts × 1,024' : method === 'shared' ? 'shared 512   +   60 routed experts × 128' : '64 experts × 128', method === 'shared' ? 300 : 120, 214);
     if (method === 'shared') {     // the shared expert
       const a = grow; g.globalAlpha = a;
@@ -357,7 +363,7 @@ function hero() {
         g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = css('--accent'); g.globalAlpha = a < 0.6 ? 1 : k.glow; g.fill(); g.globalAlpha = 1;
       });
     }
-    if (route > 0) { g.beginPath(); g.arc(40, 150, 10, 0, 7); g.fillStyle = css('--accent'); g.fill(); g.fillStyle = muted; g.fillText('token', 22, 130); }
+    if (route > 0) { g.beginPath(); g.arc(40, 150, 10, 0, 7); g.fillStyle = css('--accent'); g.fill(); g.fillStyle = muted; g.fillText('token', 6, 130); }
     $('#hero-step').textContent = t < 0.8 ? 'dense' : t < 2 ? 'split into slices' : t < 4 ? (method === 'copy' ? 'copy' : 'build experts') : 'route: a token picks its experts';
     if (!reduce) requestAnimationFrame(frame);
   }
@@ -780,7 +786,7 @@ function guide() {
       <h3>${t.title}</h3>
       <p>${md(t.idea)}</p>
       ${t.verdict ? `<p class="guide-verdict"><b>Result:</b> ${md(t.verdict)}</p>` : ''}
-      <div class="guide-formula mono">${md(t.formula)}</div>
+      <div class="guide-formula mono">${md(t.formula).replace(/_\{([^}]*)\}/g, '<sub>$1</sub>')}</div>
       <a class="guide-more" href="${REPO}${t.id}.md">Read the full page: worked example, failure modes, how we test it ↗</a>
     </div>
     <figure class="guide-viz">${(V[t.viz] || V.moe)()}<figcaption>${reduce ? 'Static diagram (reduced motion).' : 'Animated schematic.'}</figcaption></figure>
@@ -848,7 +854,7 @@ function phase2() {
   /* --- categorical chart: kind 'bars' (grouped), 'stack', 'line' */
   function catChart(id, o) {
     const h = $('#' + id); if (!h) return;
-    const W = o.w || 640, H = o.h || 280, m = Object.assign({ l: 52, r: 12, t: 12, b: o.twoLine ? 52 : 38 }, o.m || {});
+    const W = o.w || 640, H = o.h || 280, m = Object.assign({ l: 52, r: 12, t: 24, b: o.twoLine ? 52 : 38 }, o.m || {});
     const svg = svgOf(h, W, H, o.aria);
     const n = o.cats.length;
     const tops = o.kind === 'stack' ? o.cats.map((_, i) => o.series.reduce((s, x) => s + (x.vals[i] || 0), 0)) : o.series.flatMap(s => s.vals).filter(v => v != null);
@@ -1055,7 +1061,7 @@ function phase2() {
     [-0.1, -0.05, 0, 0.05, 0.1].forEach(v => { el('line', { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, class: v === 0 ? 'p2-zero' : 'gl' }, svg); txt(svg, X(v), H - m.b + 14, sgn(v, 2).replace('+0.00', '0').replace('−0.00', '0'), { 'text-anchor': 'middle' }); });
     txt(svg, X(0), H - 6, 'arm minus baseline (final validation loss)', { 'text-anchor': 'middle' });
     rows.forEach((c, i) => { const y = m.t + i * rh + rh / 2, v = swV(c), cls = v === 'wins' ? 'c2' : v === 'loses' ? 'c3' : 'c5';
-      txt(svg, m.l - 8, y - 2, c.arm, { 'text-anchor': 'end' }); txt(svg, m.l - 8, y + 12, 'vs ' + c.baseline, { 'text-anchor': 'end', 'font-style': 'italic' });
+      txt(svg, m.l - 8, y - 6, c.arm, { 'text-anchor': 'end' }); txt(svg, m.l - 8, y + 13, 'vs ' + c.baseline, { 'text-anchor': 'end', 'font-style': 'italic' });
       el('line', { x1: X(c.ci_lo), x2: X(c.ci_hi), y1: y, y2: y, class: 'p2-link', style: 'stroke:var(--p2-' + cls + ');stroke-width:3' }, svg);
       [c.ci_lo, c.ci_hi].forEach(e => el('line', { x1: X(e), x2: X(e), y1: y - 6, y2: y + 6, style: 'stroke:var(--p2-' + cls + ');stroke-width:2' }, svg));
       const tip = `${swName(c)}: ${sgn(c.mean_delta, 3)} [${sgn(c.ci_lo, 3)}, ${sgn(c.ci_hi, 3)}], ${c.verdict}; two-seed rule: ${c.two_seed_rule} (${c.two_seed_dval.map(x => sgn(x, 3)).join(', ')})`;

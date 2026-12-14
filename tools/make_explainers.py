@@ -91,7 +91,7 @@ def a2a(c, run):
             s += f'<line x1="{pts[i][0]:.1f}" y1="{pts[i][1]:.1f}" x2="{pts[j][0]:.1f}" y2="{pts[j][1]:.1f}" stroke="{c["rule"]}" stroke-width=".8"/>'
     pairs = [(0, 4), (1, 6), (2, 5), (3, 7), (4, 1), (5, 0), (6, 3), (7, 2), (0, 3), (2, 6)]
     for k, (a, b) in enumerate(pairs):
-        d = f'path("M{pts[a][0]:.1f} {pts[a][1]:.1f}L{pts[b][0]:.1f} {pts[b][1]:.1f}")'
+        d = f"path('M{pts[a][0]:.1f} {pts[a][1]:.1f}L{pts[b][0]:.1f} {pts[b][1]:.1f}')"   # single quotes: the value sits inside style="..."
         s += f'<circle class="a2-d" r="4" style="offset-path:{d};animation-delay:{k * .18:.2f}s"/>'
         s += f'<circle class="a2-c" r="4" style="offset-path:{d};animation-delay:{k * .18:.2f}s"/>'
     for i, (x, y) in enumerate(pts):

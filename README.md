@@ -1,4 +1,4 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/masthead-dark.svg"><img src="docs/art/masthead-light.svg" alt="moe-lab, Issue 01: One Becomes Many. A dense GPT, cut open and rebuilt as experts seven ways, then balanced, grown and dissected." width="100%"></picture></p>
+<p align="center"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/art/masthead-narrow-dark.svg"><source media="(max-width: 640px)" srcset="docs/art/masthead-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/art/masthead-dark.svg"><img src="docs/art/masthead-light.svg" alt="moe-lab, Issue 01: One Becomes Many. A dense GPT, cut open and rebuilt as experts seven ways, then balanced, grown and dissected." width="100%"></picture></p>
 
 <p align="center">
 <a href="https://github.com/sourav-dhar/moe-lab/actions/workflows/ci.yml"><img src="https://github.com/sourav-dhar/moe-lab/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
@@ -7,7 +7,7 @@
 <a href="https://github.com/sourav-dhar/moe-lab/actions/workflows/site.yml"><img src="https://github.com/sourav-dhar/moe-lab/actions/workflows/site.yml/badge.svg?branch=main" alt="Site checks status"></a>
 </p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/stats-dark.svg"><img src="docs/art/stats-light.svg" alt="Headline numbers: 4.4555 validation loss of the dense model at 50M tokens; -0.310 for Muon against AdamW at the same learning rate (seed 0); 6.12x imbalance excess cut by greedy placement on Qwen4-35B-A3B; -33% tokens per second per GPU with 8-way expert parallelism on the small shape (H200)." width="100%"></picture></p>
+<p align="center"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/art/stats-narrow-dark.svg"><source media="(max-width: 640px)" srcset="docs/art/stats-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/art/stats-dark.svg"><img src="docs/art/stats-light.svg" alt="Headline numbers: 4.4555 validation loss of the dense model at 50M tokens; -0.310 for Muon against AdamW at the same learning rate (seed 0); 6.12x imbalance excess cut by greedy placement on Qwen4-35B-A3B; -33% tokens per second per GPU with 8-way expert parallelism on the small shape (H200)." width="100%"></picture></p>
 
 > [!NOTE]
 > **How to read this.** Part I follows one dense model through seven conversions, sixteen balancers and eight growths (plus a no-growth control); Part II tests routing, balancing and layout under one pass rule, plus expert parallelism on 8 GPUs. The [companion site](https://sourav-dhar.github.io/moe-lab/) draws every chart from the logs and has the training runs in motion; the sections below keep the full numbers.
@@ -19,13 +19,13 @@
 <summary><b>Four mechanisms, in motion</b> (animated diagrams: token to router to experts, the bias balancer, all-to-all, quantile balancing)</summary>
 
 <p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/explainer-router-dark.svg"><img src="docs/media/explainer-router-light.svg" alt="A token enters the router, which scores 64 experts and sends it to the 8 highest." width="49%"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/explainer-bias-dark.svg"><img src="docs/media/explainer-bias-light.svg" alt="Eight expert load bars start uneven; the bias balancer nudges them to the even share." width="49%"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/explainer-a2a-dark.svg"><img src="docs/media/explainer-a2a-light.svg" alt="Eight GPUs exchange token copies in dispatch and results in combine." width="49%"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/explainer-quant-dark.svg"><img src="docs/media/explainer-quant-light.svg" alt="A quantile cut-off admits exactly an even share of the tokens." width="49%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/explainer-router-dark.svg"><img src="docs/media/explainer-router-light.svg" alt="A token enters the router, which scores 64 experts and sends it to the 8 highest." width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/explainer-bias-dark.svg"><img src="docs/media/explainer-bias-light.svg" alt="Eight expert load bars start uneven; the bias balancer nudges them to the even share." width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/explainer-a2a-dark.svg"><img src="docs/media/explainer-a2a-light.svg" alt="Eight GPUs exchange token copies in dispatch and results in combine." width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/explainer-quant-dark.svg"><img src="docs/media/explainer-quant-light.svg" alt="A quantile cut-off admits exactly an even share of the tokens." width="100%"></picture>
 </p>
 
-<p align="center"><sub><i>Top row: a token meets the router, which keeps the 8 highest of 64 experts; the bias balancer moves each expert's bias against its load. Bottom row: dispatch and combine between 8 GPUs; a quantile cut-off admits exactly an even share.</i></sub></p>
+<p align="center"><sub><i>In order: a token meets the router, which keeps the 8 highest of 64 experts; the bias balancer moves each expert's bias against its load; dispatch and combine between 8 GPUs; a quantile cut-off admits exactly an even share.</i></sub></p>
 </details>
 
 <details>
@@ -62,7 +62,7 @@ I trained a dense 21M-active GPT on 50M FineWeb-Edu tokens, turned its feed-forw
 
 </div>
 
-<p align="center"><img src="figures/02_takeover.gif" width="100%"></p>
+<p align="center"><img src="figures/02_takeover.gif" width="100%" alt="Animation: expert load in every layer over training for two conversions, exact slicing and drop-upcycling, one frame per logged step."></p>
 <p align="center"><sub><i>Expert load in every layer while two conversions (exact slicing and drop-upcycling) train; one frame per logged step. Source: <code>logs/full</code>.</i></sub></p>
 
 ---
@@ -115,11 +115,11 @@ The Qwen3-30B-A3B accounting (total vs active parameters, training state, FLOPs,
 | MoE shared 512 + 60 × 128, top-4 | 139.9M | 40.8M | 5.6 | 302M | 2.09 GiB |
 | dense 8× wide (SwiGLU 8,192) | 139.7M | 139.7M | 1.0 | 894M | 2.08 GiB |
 
-<p align="center"><img src="figures/01_accounting.png" width="85%"></p>
+<p align="center"><img src="figures/01_accounting.png" width="85%" alt="Stacked bars of parameters per model: the dense model stores and uses 41M; the three MoE variants store 140M and use 41M per token; the 8 times wide dense model stores and uses 140M."></p>
 
 **What a step costs.** On paper the MoE does the dense model's FLOPs. On one H100 it trains at **72–150k tokens/s against the dense model's 350k**. The difference is the dispatch machinery (MegaBlocks-style grouped dispatch, expert-parallel all-to-all) run on one GPU: route 32,768 tokens, sort 262,144 (token, expert) assignments, gather, run 64 small matmuls, scatter back. None of that is matrix math. And when the load is uneven, every padded expert block grows to the busiest expert's size: the collapsed runs ran at **48k**, the capacity-factor runs, whose shapes never change, at **186k**.
 
-<p align="center"><img src="figures/01_dense.png" width="90%"></p>
+<p align="center"><img src="figures/01_dense.png" width="90%" alt="Two panels, training loss (smoothed) and validation loss against tokens up to 100M, for four dense runs: dense, dense seed 1, dense without restart and dense 8 times wide; the cut is marked at 50M tokens."></p>
 
 ---
 
@@ -143,9 +143,9 @@ At 50M tokens the dense model scores **4.4555**. Each conversion starts from tha
 | `dense-full` | dense, 0 → 100M, no restart | — | — | 4.0288 | |
 | `dense-wide` | dense with an 8× wider FFN (= the MoE's total, 3.4× its compute) | — | — | 3.9686 | |
 
-<p align="center"><img src="figures/02_seam.png" width="100%"></p>
+<p align="center"><img src="figures/02_seam.png" width="100%" alt="Two panels. Left: validation loss in the first 400 optimizer steps after each conversion, on a log step axis. Right: the loss jump at the conversion before any update; dense continued, the 8x1024 copy and the slice conversion are exact, slice without the scaling factor jumps by 4.04."></p>
 <p align="center"><sub><i>Validation loss in the first 400 optimizer steps after each conversion. Source: <code>logs/full</code>.</i></sub></p>
-<p align="center"><img src="figures/02_curves.png" width="100%"></p>
+<p align="center"><img src="figures/02_curves.png" width="100%" alt="Validation loss for every conversion on one token clock, from the seam at 50M to 100M tokens."></p>
 <p align="center"><sub><i>Validation loss for every conversion on one token clock, from the seam at 50M to 100M tokens. Source: <code>logs/full</code>.</i></sub></p>
 
 **Answer.** Every conversion kept training, and every one reduced the loss: from 4.4555 at the seam to between **4.0365 and 4.1404** at 100M. The conversions that broke the function healed fast: drop-upcycling was back to 4.58 after 100 steps, the no-scale slice from 8.50 to 4.54.
@@ -156,7 +156,7 @@ At 50M tokens the dense model scores **4.4555**. Each conversion starts from tha
 
 **2 · Why: the clones have to be pulled apart, and the bias balancer is slow at it.** In `up-slice` all 8 clones of a slice are identical and the router starts at zero, so a tie-break sends every token to clone 0 of each slice. 56 of the 64 experts start with no tokens. The bias method raises an idle expert's selection score by 0.001 per step, and it took **23–45M of the 50M continuation tokens** for the fine-grained conversions to bring MaxVio below 1 (no-scale slice at 73M, drop at 84M, partition at 86M, exact slice at 87M, shared at 95M). For most of the continuation the MoE was effectively a dense model with spare parts. The no-scale arm's experts start at 1/8 strength, and its whole network relearns faster from the shock.
 
-<p align="center"><img src="figures/02_inside.png" width="100%"></p>
+<p align="center"><img src="figures/02_inside.png" width="100%" alt="Three panels over tokens after the seam: router gradient norm, mean cosine similarity between the clones of one slice, and MaxVio averaged over layers, for the conversions."></p>
 
 **3 · Renormalised top-1 cuts the router off from the language loss.** With one expert per token and weights rescaled to sum to 1, that weight is always exactly 1, so the language loss has no path to the router ([test](tests/test_moe.py)). The `up-copy` router gradient sat at **10⁻⁴, a thousand times below** the Switch-gated copy's 10⁻¹; only the tiny sequence-level balance loss moved it. The exact copy was the worst arm (+0.110). Switch Transformer's un-normalised gate gives up exactness (+0.0026 at the seam) and lets the router learn (+0.089).
 
@@ -164,7 +164,7 @@ At 50M tokens the dense model scores **4.4555**. Each conversion starts from tha
 
 **5 · The upcycling budget rule, in my runs.** This setup sits exactly on Skywork-MoE's line: the MoE phase costs as much as the whole dense phase, 2×. There the best upcycled MoE only **ties** the dense model trained on the same tokens, while the **same MoE trained from scratch beats the dense model by 0.027** at the same active compute. It is not ahead all the way: it trails the dense model by up to 0.16 for most of the run, draws level at 72.5M tokens, overtakes it at 75M, and widens the lead through the learning-rate decay (−0.012 at 85M, −0.027 at 100M). The MoE's extra capacity pays only once it has seen enough tokens, which is OLMoE's catch-up observation at small scale. The total-parameter-matched dense model, at 3.4× the compute, reaches 3.9686; the from-scratch MoE recovers **44% of that gap at 1× compute**.
 
-<p align="center"><img src="figures/02_scratch.png" width="80%"></p>
+<p align="center"><img src="figures/02_scratch.png" width="80%" alt="Validation loss against tokens for dense without restart, the MoE trained from scratch, dense 8 times wide, the shared plus routed upcycle and dense continued; the scratch MoE ends at 4.0022 and the upcycle at 4.0365."></p>
 
 **6 · Is the gap real?** The best conversion and the dense control were repeated from a second dense seed:
 
@@ -186,7 +186,7 @@ The dense control differs by 0.0007 between seeds, and the gap is the same to wi
 
 The hypothesis was half right. A smaller step helped exactly the arm whose clones were stuck: the exact slice gained **0.036** at 1e-3, and at 5e-4 its MaxVio fell below 1 almost at once and it trained 2.4× faster (169k vs 72k tok/s), because the bias balancer outpaced a slower-learning router. The dense model and the best conversion both wanted 2e-3. **Tuned against tuned, the best upcycled MoE still ties the dense model (+0.0057)**, so the conclusion of point 5 stands.
 
-<p align="center"><img src="figures/02_lr.png" width="60%"></p>
+<p align="center"><img src="figures/02_lr.png" width="60%" alt="Validation loss at 100M tokens against the peak learning rate after the seam, for dense continued, the slice conversion and the shared conversion."></p>
 
 ---
 
@@ -196,7 +196,7 @@ The hypothesis was half right. A smaller step helped exactly the arm whose clone
 
 Seventeen MoEs trained **from scratch for 30M tokens**, changing one thing at a time.
 
-<p align="center"><img src="figures/03_collapse.gif" width="100%"></p>
+<p align="center"><img src="figures/03_collapse.gif" width="100%" alt="Animation: expert load over training with no balancing, with a Switch-style auxiliary loss, and with the bias method plus a sequence loss."></p>
 <p align="center"><sub><i>Expert load with no balancing, with a Switch-style auxiliary loss, and with the bias method plus a sequence loss. Source: <code>logs/full</code>.</i></sub></p>
 
 | run | val | MaxVio | dead (of 768) | router entropy | dropped | tok/s |
@@ -231,7 +231,7 @@ The MaxVio, dead, router-entropy and dropped columns are means over the last 10%
 
 A from-scratch MoE at 30M tokens moves by **0.03–0.09 between seeds alone**, so most of the loss differences in the table above are not evidence, and I only read the large effects from the losses. The routing mechanics (dead experts, MaxVio, entropy, drops, speed) differ by far more than their noise, and they are where this section's findings are.
 
-<p align="center"><img src="figures/03_collapse.png" width="100%"></p>
+<p align="center"><img src="figures/03_collapse.png" width="100%" alt="Three panels over 30M tokens for the balancing variants and dense: MaxVio averaged over 12 layers, dead experts out of 768, and validation loss."></p>
 
 **Collapse is real, and it keeps going.** With no balancing the softmax router left **246 of 768 experts dead** (mean of the last 9 logged values, the last 10% of training; the very last log reads 258, the mean of the last twenty 236), and the count was *still rising* at 30M tokens (from about 145 at 13M); the sigmoid router left 112. Their losses sit inside the noise band of the balanced runs. At this budget collapse costs **parameters and throughput** (48k vs 103–137k tokens/s, because the busiest expert sets the size of every padded block), not measurable quality: the 8 experts a token still gets are enough for 30M tokens.
 
@@ -267,7 +267,7 @@ Stage A converts the dense model into **16 experts × 128, top-8** (exact slicin
 
 **The prediction, before running.** With identical clones a token's top-8 no longer means "8 different experts". The 4 clones of its favourite family tie, so top-8 takes **the 4 clones of each of its 2 best families**. A token that used 8 slices of knowledge now uses 2. Measured on the probe batch right after growth: **2.01 distinct families per token** in every k = 8 run except `grow-noise` (2.18, because its router rows were perturbed), and a jump of +1.5 to +1.9 in loss. Only top-32 (= 8 × 4) keeps every old choice, and it reproduced stage A **exactly**: 4.28943 → 4.28943. (Microsoft's Orthogonal Growth study doubled top-k when it doubled the experts; this is why.)
 
-<p align="center"><img src="figures/04_families.png" width="100%"></p>
+<p align="center"><img src="figures/04_families.png" width="100%" alt="Two panels over tokens from 75M to 100M for the eight growth arms: distinct families among a token's 8 experts, and dead experts out of 768."></p>
 
 **Families spread out again, but never fully.** Distinct families per token recovered to **5–6 within 5M tokens** and ended at 5.9–6.6, never back to 8.
 
@@ -279,7 +279,7 @@ Stage A converts the dense model into **16 experts × 128, top-8** (exact slicin
 
 Stage A also says something about the direct conversions: with 16 experts it was **ahead of both 64-expert conversions for the whole 50–75M stretch**. Fewer, bigger experts get going faster after a conversion; the extra experts pay later, if at all.
 
-<p align="center"><img src="figures/04_family_loads.png" width="100%"></p>
+<p align="center"><img src="figures/04_family_loads.png" width="100%" alt="Load per expert at the end of training as a multiple of the even share, mean over layers, for the eight growth arms; colours are families and shades are clones. Dead experts in the last 200 steps: 0 for six arms, 8 and 9 for the two arms without balancing."></p>
 
 ---
 
@@ -291,7 +291,7 @@ All on held-out text, from the trained models of section 2 (`up-shared`, the bes
 
 **Kind of token, not subject (OLMoE).** The mutual information between a token's class (punctuation, digit, newline, function word, capitalised word, word start, word piece) and its experts is **4.5× (upcycled) to 12× (scratch)** the mutual information between its document's topic (math, biology, history, health, computing, physics/chemistry) and its experts. The first layer of the upcycled model carries the most (0.41). **Topic information rises in the last two layers** (to 0.10–0.13), consistent with reports that later layers route by what the model is about to predict.
 
-<p align="center"><img src="figures/05_type_vs_topic.png" width="100%"></p>
+<p align="center"><img src="figures/05_type_vs_topic.png" width="100%" alt="Two panels, per layer, for the shared upcycle and the MoE from scratch: how much an expert choice tells about the token class (high) and the document topic (low), against a shuffled control."></p>
 
 **Neighbouring tokens share experts.** The first-choice expert of token t+1 equals token t's **3% of the time in layer 1 and 18–19% in layer 12**, against 1.6% by chance; Mixtral's middle layers measured 24–28% against 12.5% for 8 experts. The trend with depth is the same.
 
@@ -299,7 +299,7 @@ All on held-out text, from the trained models of section 2 (`up-shared`, the bes
 
 **Pruning (REAP).** Removing the half of every layer's experts with the lowest REAP score (router-weighted output norm) costs the upcycled model **+0.022 (0.5%)**: the REAP report that half the experts can be removed with under 2% loss holds for it. The from-scratch MoE loses **+0.227**: its experts are less redundant. In both, REAP beats random, and in the from-scratch model removing the *least-used* experts first is **worse than random** (+0.600 vs +0.405): rarely chosen experts are not unimportant ones.
 
-<p align="center"><img src="figures/05_pruning.png" width="100%"></p>
+<p align="center"><img src="figures/05_pruning.png" width="100%" alt="Two panels of loss increase against the share of experts removed from every layer, for frequency, REAP and random pruning, on the shared upcycle and on the MoE from scratch."></p>
 
 **Where the MoE wins.** Per token against the dense control, the upcycled MoE is better on the **rarest targets** (tokens seen fewer than 10 times in 20M training tokens: −0.064) and on newlines and digits, and worse on common word starts (+0.024): extra capacity spent on memorising the tail.
 
@@ -323,7 +323,7 @@ Qwen3-30B-A3B places 128 experts on 8 GPUs under expert parallelism. The same la
 
 Expert-level balance (MaxVio 0.32 here: the mean over the 12 layers of max/mean − 1 of expert load on these 131k held-out tokens; the training log of the same run averages 0.50 over its last 20 logs) mostly averages out across 8 experts per GPU, and placing by measured load removes 90% of what is left. That is DeepSeek's EPLB idea working on a model 10⁴× smaller.
 
-<p align="center"><img src="figures/05_ep.png" width="90%"></p>
+<p align="center"><img src="figures/05_ep.png" width="90%" alt="Two heatmaps of tokens per GPU divided by the mean, by layer and GPU: experts placed in order (MaxVio 0.04) and experts placed by load (MaxVio 0.00)."></p>
 
 ---
 

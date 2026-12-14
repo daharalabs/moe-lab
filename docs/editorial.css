@@ -324,3 +324,42 @@ nav.top .gh{flex:none; white-space:nowrap}
 #conceptmap .cm-chip{display:inline-block; font:600 .6rem/1.2 var(--f-body); letter-spacing:.08em; text-transform:uppercase; padding:2px 6px; border:1px solid var(--rule); border-radius:2px; margin-right:4px; color:var(--ink)}
 #conceptmap .cm-tested{border-color:var(--ink-2)} #conceptmap .cm-implemented{border-style:dashed} #conceptmap .cm-not-done{border-style:dotted; color:var(--muted)}
 #conceptmap .cm-empty,#conceptmap .cm-foot{font:italic 400 1rem var(--f-display); color:var(--ink-2); margin-top:var(--s4)}
+
+/* ---------- visual QA (December 2026) ---------- */
+/* sideways-scroll regions show a soft edge on the side that still has content (classes set by editorial.js) */
+.sc-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+.sc-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px); mask-image:linear-gradient(90deg,transparent,#000 32px)}
+.sc-l.sc-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent); mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
+/* the filter groups in the glossary and the concept map keep no outer box */
+#glossary .seg,#conceptmap .seg{border:0}
+/* touch targets of at least 24 CSS px (WCAG 2.2, 2.5.8) */
+.seg button,.btn,.legend button{min-height:24px}
+summary{min-height:24px}
+input[type=range]{height:24px}
+#glossary .tbl a,#conceptmap .tbl a,footer a{display:inline-block; padding-block:3px}
+/* phones: the scoreboard and the concept map read as a list of cards instead of a table that scrolls sideways */
+@media (max-width:640px){
+  .p2-sb table,.p2-sb tbody,.cm-tbl table,.cm-tbl tbody{display:block}
+  .p2-sb thead,.cm-tbl thead{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  .p2-sb tr,.cm-tbl tr:not([hidden]){display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 12px; align-items:baseline; padding:14px 2px; border-bottom:1px solid var(--rule)}
+  .p2-sb td,.cm-tbl td,.cm-tbl th[scope="row"]{display:block; padding:0; border:0; min-width:0 !important; text-align:left !important; white-space:normal; background:none !important; position:static !important; box-shadow:none !important}
+  .p2-sb td:nth-child(1){grid-column:1 / -1; font-weight:500; color:var(--ink); font-size:.9rem !important}
+  .p2-sb td:nth-child(4){grid-column:1 / -1; color:var(--ink-2)}
+  .cm-tbl th[scope="row"]{grid-column:1 / -1; font-size:1rem !important}
+  .cm-tbl td{grid-column:1 / -1; overflow-wrap:anywhere}
+  .cm-tbl td::before{content:attr(data-label); display:block; font:600 .6rem/1.6 var(--f-body); letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  .cm-tbl tr:hover td,.p2-sb tr:hover td{background:none}
+  .cm-tbl,.p2-sb{overflow-x:visible; -webkit-mask-image:none !important; mask-image:none !important}
+}
+/* concept map: a little narrower per column, and wider than the text column where the screen allows, so the last column is not cut off */
+#conceptmap .cm-tbl th,#conceptmap .cm-tbl td{padding-inline:10px}
+#conceptmap .cm-tbl th[scope="row"]{min-width:8.5rem}
+#conceptmap .cm-tbl td:nth-child(2){min-width:10rem} #conceptmap .cm-tbl td:nth-child(3){min-width:10rem} #conceptmap .cm-tbl td:nth-child(4){min-width:13rem} #conceptmap .cm-tbl td:nth-child(5){min-width:13rem} #conceptmap .cm-tbl td:nth-child(6){min-width:13rem}
+@media (min-width:1400px){ #conceptmap .cm-tbl{margin-inline:-120px} }
+/* subscripts written as _{...} in the formulas of the technique guide are drawn as real subscripts */
+.guide-formula sub{font-size:.72em; line-height:0}
+.tip.below{transform:translate(-50%,16px)}
+@media (max-width:640px){ .p2-sb caption,.cm-tbl caption{display:block; width:auto; padding:0 2px 10px} }
+/* the explainer diagrams keep their 16-unit labels at about 11.5 px on a phone, and scroll sideways with an edge fade */
+@media (max-width:700px){ .xpf svg{min-width:520px} }
+.guide-more,a.mono{display:inline-block; padding-block:3px}
