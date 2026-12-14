@@ -14,6 +14,8 @@ fresh optimizer.  The dense control continues the same way, so the restart costs
   results/<profile>/run_<name>.json   curves, evals, seam, throughput, memory, cost (what the notebooks read)
   logs/<profile>/<name>.jsonl         one line per logged step: loss, aux, lr, grad norms, and for every MoE layer
                                       the load of every expert, MaxVio, dead experts, router entropy, z, drops
+                                      (monitor=True adds a 'mon' block per row and per layer, nonfinite_guard a 'skipped' count; see
+                                      moelab/monitoring.py and docs/learn/monitoring-metrics.md; both are absent by default)
   logs/<profile>/<name>.log           the console output
   traces/<profile>/<name>.npz         the experts chosen for a fixed 16k-token probe batch, at every evaluation
 """
@@ -33,6 +35,7 @@ from . import store
 from .data import Windows, data_dir
 from .model import GPT, ModelCfg
 from .moe import MoECfg
+from . import monitoring
 
 PRICE_PER_HOUR = {'A100-SXM4-40GB': 2.10, 'NVIDIA A100-SXM4-40GB': 2.10, 'A100-SXM4-80GB': 2.50,
                   'NVIDIA A100-SXM4-80GB': 2.50, 'NVIDIA A100 80GB PCIe': 2.50, 'NVIDIA H100 80GB HBM3': 3.95,
@@ -60,6 +63,11 @@ DEFAULTS = dict(
     # evaluation and output
     eval_every=2_500_000, eval_tokens=524_288, final_eval_tokens=2_097_152, eval_batch=16, seam=False,
     save='', trace=False, samples=True, warmup_steps_timing=5, log_every=10,
+    # monitoring (issue #23), all opt-in: new log keys only, no change to training numerics.  monitor=True logs the
+    # extra metrics of moelab/monitoring.py (rank metrics use monitor_ranks simulated EP ranks, node fan-out needs
+    # monitor_nodes > 0); nonfinite_guard: 'off' | 'zero' (zero a non-finite gradient, no host read) | 'skip' (skip the
+    # optimizer step; one scalar host read per step)
+    monitor=False, monitor_ranks=8, monitor_nodes=0, nonfinite_guard='off',
 )
 
 _CAPPED = False
@@ -264,6 +272,10 @@ def run(cfg: dict, verbose: bool = True) -> dict:
     val = Windows(dd / 'val.bin', T, seed=99)
     log = Log(c['name'], verbose)
     model = build(c, dev)
+    if c['nonfinite_guard'] not in ('off', 'zero', 'skip'):
+        raise ValueError(f"nonfinite_guard must be 'off', 'zero' or 'skip', got {c['nonfinite_guard']!r}")
+    if c['monitor']:
+        monitoring.enable_monitor(model, c['monitor_ranks'], c['monitor_nodes'])
     opt = make_opt(model, c, dev)
     scaler = torch.amp.GradScaler(enabled=amp_dtype(dev) == torch.float16)
     tok_step = B * T
@@ -279,11 +291,17 @@ def run(cfg: dict, verbose: bool = True) -> dict:
     curve = {k: [] for k in ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm', 'maxvio', 'maxvio_max', 'dead',
                              'entropy', 'z', 'dropped', 'zero_tok')}
     evals = {'tokens': [], 'val': [], 'family_sim': []}
+    mon_curve = {k: [] for k in list(monitoring.SUMMARY_KEYS) + list(monitoring.GLOBAL_KEYS)} if c['monitor'] and moes else {}
+    curve.update(mon_curve)
+    mon_probes = {'tokens': [], 'probe': []}
+    guard = c['nonfinite_guard']
+    if guard != 'off':
+        curve['skipped'] = []
     seam = {'step': [], 'tokens': [], 'val': []}
     traces = {'tokens': [], 'idx': []}
     seam_steps = set(SEAM) if c['seam'] else set()
     next_eval = c['t0'] + c['eval_every']
-    acc = {k: torch.zeros((), device=dev) for k in ('loss', 'aux', 'gn', 'rgn')}
+    acc = {k: torch.zeros((), device=dev) for k in ('loss', 'aux', 'gn', 'rgn') + (('skipped',) if guard != 'off' else ())}
     train_time, timed_tokens, diverged = 0.0, 0, False
     t_start = time.time()
     log.print(f"[{c['name']}] {steps} steps x {tok_step:,} tok from clock {c['t0'] / 1e6:.0f}M | ffn={c['ffn']}"
@@ -317,10 +335,26 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             aux = model.aux_loss().to(lm.dtype) if moes else torch.zeros((), device=dev)
         scaler.scale(lm + aux).backward()
         scaler.unscale_(opt)
+        log_step = (step + 1) % c['log_every'] == 0 or step == steps - 1     # known on the host: no device read
+        health = monitoring.grad_health(model) if mon_curve and log_step else None
         rgn = torch.norm(torch.stack([m.router.grad.norm() if m.router.grad is not None else torch.zeros((), device=dev) for m in moes])) if moes else torch.zeros((), device=dev)
         gn = torch.nn.utils.clip_grad_norm_(model.parameters(), c['clip'])
-        scaler.step(opt)
-        scaler.update()
+        skip = False
+        if guard != 'off':
+            ok = monitoring.M.is_finite_scalar(gn)
+            acc['skipped'] += (~ok).float()
+            if guard == 'zero':          # device-side: a non-finite step contributes zero gradient (momentum still moves)
+                for p in model.parameters():
+                    if p.grad is not None:
+                        p.grad.masked_fill_(~ok, 0.0)
+            else:                        # 'skip': one scalar host read per step, then the optimizer step does not run
+                skip = not bool(ok)
+        if skip:
+            if scaler.is_enabled():
+                scaler.update()
+        else:
+            scaler.step(opt)
+            scaler.update()
         opt.zero_grad(set_to_none=True)
         model.update_bias()
         if dev.type == 'cuda':
@@ -336,10 +370,19 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             lv = (acc['loss'] / n).item()
             row = {'step': step + 1, 'tokens': t + tok_step, 'loss': round(lv, 5), 'aux': round((acc['aux'] / n).item(), 6),
                    'lr': lr, 'gnorm': round((acc['gn'] / n).item(), 4), 'rgnorm': round((acc['rgn'] / n).item(), 5)}
+            if guard != 'off':
+                row['skipped'] = int(acc['skipped'].item())
+                curve['skipped'].append(row['skipped'])
             for v in acc.values():
                 v.zero_()
             if moes:
                 st = [m.read_stats() for m in moes]
+                if mon_curve:
+                    for s_, m in zip(st, moes):
+                        s_['mon'] = m.mon.read(s_['counts'])
+                    hv = {k: float(v) for k, v in health.items()}
+                    row['mon'] = {k: round(v, 6) for k, v in hv.items()}
+                    summ_mon = {**monitoring.summarise_layers([s_['mon'] for s_ in st]), **{k: hv.get(k) for k in monitoring.GLOBAL_KEYS}}
                 _m = lambda k: float(np.mean([x[k] for x in st])) if all(x[k] is not None for x in st) else None
                 row['layers'] = st
                 summ = {'maxvio': float(np.mean([s['maxvio'] for s in st])), 'maxvio_max': max(s['maxvio'] for s in st),
@@ -354,6 +397,9 @@ def run(cfg: dict, verbose: bool = True) -> dict:
                 curve[k].append(row[k])
             for k, v in summ.items():
                 curve[k].append(None if v is None else round(v, 5))
+            if mon_curve:
+                for k, v in summ_mon.items():
+                    curve[k].append(None if v is None else round(v, 5))
             if not math.isfinite(lv):
                 diverged = True
                 log.print(f"[{c['name']}] diverged at step {step + 1}")
@@ -368,6 +414,9 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             evals['family_sim'].append(family_similarity(model) if moes else None)
             if c['trace']:
                 traces['tokens'].append(t + tok_step); traces['idx'].append(route_probe(model, val, dev))
+            if mon_curve:
+                mon_probes['tokens'].append(t + tok_step)
+                mon_probes['probe'].append(monitoring.eval_probe(model, val, dev, lambda: autocast(dev)))
             next_eval += c['eval_every']
             extra = (f" maxvio {curve['maxvio'][-1]:.2f} dead {curve['dead'][-1]}" if moes and curve['maxvio'] else '')
             log.print(f"[{c['name']}] {(t + tok_step) / 1e6:6.1f}M  train {curve['loss'][-1]:.4f}  val {v:.4f}"
@@ -378,6 +427,9 @@ def run(cfg: dict, verbose: bool = True) -> dict:
     t_end = c['t0'] + steps * tok_step
     evals['tokens'].append(t_end); evals['val'].append(round(final_val, 5))
     evals['family_sim'].append(family_similarity(model) if moes else None)
+    if mon_curve and not diverged:
+        mon_probes['tokens'].append(t_end)
+        mon_probes['probe'].append(monitoring.eval_probe(model, val, dev, lambda: autocast(dev)))
     if c['trace'] and not diverged:
         traces['tokens'].append(t_end); traces['idx'].append(route_probe(model, val, dev))
         np.savez_compressed(store.traces_dir() / f"{c['name']}.npz", tokens=np.array(traces['tokens']),
@@ -394,6 +446,8 @@ def run(cfg: dict, verbose: bool = True) -> dict:
         'curve': curve, 'evals': evals, 'seam': seam,
         'final_bias': [m.bias.tolist() for m in moes] if moes else None,
     }
+    if mon_curve:                   # absent unless monitor=True, so old result files and their readers are unaffected
+        out['monitor'] = {'ranks': c['monitor_ranks'], 'nodes': c['monitor_nodes'], 'probes': mon_probes}
     if c['samples'] and not diverged:
         out['samples'] = samples(model, dev)
     if c['save'] and not diverged:
