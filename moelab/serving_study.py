@@ -44,6 +44,9 @@ def serve_route(m, xf, k_serve=None, denom='renorm', router_fp32=None, replay=No
     """Same as MoE.route plus (k', denominator, router precision, replay).  Returns logits, scores, idx, w."""
     assert m.keep is None, 'serve_route does not support the pruning mask m.keep'
     c = m.c
+    if c.router == 'expert_choice':
+        raise ValueError("serve_route renormalises the gate weights; an expert-choice model serves with raw gates "
+                         "(MoE.route in eval mode), so use that path instead")
     K = c.top_k
     k_serve = K if k_serve is None else k_serve
     fp32 = c.router_fp32 if router_fp32 is None else router_fp32

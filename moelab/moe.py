@@ -34,7 +34,8 @@ Every design choice is a field of ``MoECfg``:
                    batch (c = ceil(N*top_k/E*ec_capacity), ties to the lower token index), so every expert gets exactly c
                    tokens, load is perfectly even by construction and a token may get zero, one or many experts (a token with
                    zero experts is carried by the residual only).  Gate weight = the raw router score of the (token, expert)
-                   pair times route_scale, no renormalisation (norm_topk is ignored on both paths).  NON-CAUSAL in training:
+                   pair times route_scale, no renormalisation (norm_topk is ignored on both paths; token-choice routers with norm_topk=True
+                   renormalise to sum 1, so their gate scale differs: compare against a norm_topk=False control).  NON-CAUSAL in training:
                    which experts a token gets depends on every other token of the micro-batch, later ones included.  EVAL uses
                    token-choice top-k of the same scores with the same weights: causal, but it is not what the router was
                    trained on (``ec_study.route_mismatch`` measures the gap).  Needs balance='none', seq_aux=0, no capacity
@@ -483,7 +484,8 @@ class MoE(nn.Module):
             s.log_n += 1
             s.log_assign += tok_a.numel() if ec else N * k
             if ec:
-                s.log_zero += ((torch.bincount(tok_a, minlength=N) == 0).sum() / N).to(s.log_zero.dtype)
+                hit = torch.zeros(N, device=tok_a.device, dtype=s.log_zero.dtype).index_add_(0, tok_a, torch.ones_like(tok_a, dtype=s.log_zero.dtype))
+                s.log_zero += (hit == 0).sum().to(s.log_zero.dtype) / N      # index_add_, not bincount: bincount reads its size back from the device
         if s.capture is not None:
             if ec:
                 cidx, cw = assignments_to_padded(tok_a, flat_e, flat_w.detach(), N, E)

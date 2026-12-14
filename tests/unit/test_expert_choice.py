@@ -306,9 +306,43 @@ def test_arms_registered():
     from moelab import arms, experiments
     from moelab.train import DEFAULTS, model_cfg
     r = experiments.all_runs()
-    assert arms.waves()['ec'] == ['ec-cf1', 'ec-cf1-s1', 'ec-cf2', 'ec-cf2-s1']
+    assert arms.waves()['ec'] == ['ec-cf1', 'ec-cf2', 'ec-cf1-s1', 'ec-cf2-s1']
+    assert arms.waves()['ec-ctl'] == ['ec-ctl-k8', 'ec-ctl-k16', 'ec-ctl-k8-s1', 'ec-ctl-k16-s1']
     for name, cf, seed in (('ec-cf1', 1.0, 0), ('ec-cf1-s1', 1.0, 1), ('ec-cf2', 2.0, 0), ('ec-cf2-s1', 2.0, 1)):
         c = dict(DEFAULTS, **r[name])
         mc = model_cfg(c).moe
         assert (mc.router, mc.balance, mc.score, mc.ec_capacity, mc.seq_aux) == ('expert_choice', 'none', 'softmax', cf, 0.0)
+        assert mc.norm_topk is False                                   # the stored config says what the layer does
         assert c['seed'] == seed and c['tokens'] == 30_000_000 and c['n_experts'] == 64 and c['top_k'] == 8
+
+
+def test_control_arms_match_the_ec_gate_convention_and_compute():
+    from moelab import experiments
+    from moelab.train import DEFAULTS, model_cfg
+    r = experiments.all_runs()
+    for name, k, seed in (('ec-ctl-k8', 8, 0), ('ec-ctl-k8-s1', 8, 1), ('ec-ctl-k16', 16, 0), ('ec-ctl-k16-s1', 16, 1)):
+        c = dict(DEFAULTS, **r[name])
+        mc = model_cfg(c).moe
+        assert (mc.router, mc.balance, mc.score, mc.aux_alpha, mc.seq_aux, mc.norm_topk) == ('learned', 'aux', 'softmax', 0.001, 0.0, False)
+        assert mc.top_k == k and mc.n_experts == 64 and mc.d_expert == dict(DEFAULTS, **r['ec-cf1'])['d_expert']
+        assert c['seed'] == seed and c['tokens'] == 30_000_000
+        assert (c['recompute'], c['ce_chunk']) == ((True, 4096) if k == 16 else (False, 0))
+    # the compute-matched control has the active expert compute of capacity factor 2
+    assert dict(DEFAULTS, **r['ec-ctl-k16'])['top_k'] == 2 * dict(DEFAULTS, **r['ec-cf1'])['top_k']
+    # baselines renormalise; the ec arms and their controls do not (documented, not hidden)
+    assert dict(DEFAULTS, **r['bal-aux-1e-3'])['norm_topk'] is True
+
+
+def test_serve_route_refuses_expert_choice():
+    from moelab import serving_study as ss
+    m = layer().eval()
+    with pytest.raises(ValueError, match='expert-choice'):
+        ss.serve_route(m, torch.randn(5, 16))
+
+
+def test_zero_tok_statistic_uses_no_bincount_in_training(monkeypatch):
+    """bincount reads its output size back from the device (a host sync on a GPU); the expert-choice training step must not."""
+    m = layer().train()
+    monkeypatch.setattr(torch, 'bincount', lambda *a, **k: (_ for _ in ()).throw(AssertionError('bincount in the EC training step')))
+    m(torch.randn(2, 12, 16)).sum().backward()
+    assert m.read_stats()['zero_tok'] >= 0.0
