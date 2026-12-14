@@ -1,0 +1,101 @@
+{
+ "offsets": [
+  -0.02,
+  -0.01,
+  0.0,
+  0.01,
+  0.02
+ ],
+ "note": "H200 final_val minus offset, then the pre-registered Welch 95% interval; illustrative, not a measured card effect",
+ "baseline": "bal-bias-seq",
+ "arms": {
+  "shared-rs1": {
+   "seeds": 5,
+   "h200_seeds": [
+    2,
+    3,
+    4
+   ],
+   "h200_baseline_seeds": [],
+   "rows": [
+    {
+     "offset": -0.02,
+     "mean_delta": -0.021446,
+     "ci_lo": -0.06112,
+     "ci_hi": 0.018227,
+     "verdict": "inconclusive"
+    },
+    {
+     "offset": -0.01,
+     "mean_delta": -0.027446,
+     "ci_lo": -0.066386,
+     "ci_hi": 0.011493,
+     "verdict": "inconclusive"
+    },
+    {
+     "offset": 0.0,
+     "mean_delta": -0.033446,
+     "ci_lo": -0.072284,
+     "ci_hi": 0.005391,
+     "verdict": "inconclusive"
+    },
+    {
+     "offset": 0.01,
+     "mean_delta": -0.039446,
+     "ci_lo": -0.078796,
+     "ci_hi": -9.7e-05,
+     "verdict": "effect"
+    },
+    {
+     "offset": 0.02,
+     "mean_delta": -0.045446,
+     "ci_lo": -0.085998,
+     "ci_hi": -0.004895,
+     "verdict": "effect"
+    }
+   ]
+  },
+  "shared-rs2.5": {
+   "seeds": 5,
+   "h200_seeds": [],
+   "h200_baseline_seeds": [],
+   "rows": [
+    {
+     "offset": -0.02,
+     "mean_delta": -0.034239,
+     "ci_lo": -0.074058,
+     "ci_hi": 0.005579,
+     "verdict": "inconclusive"
+    },
+    {
+     "offset": -0.01,
+     "mean_delta": -0.034239,
+     "ci_lo": -0.074058,
+     "ci_hi": 0.005579,
+     "verdict": "inconclusive"
+    },
+    {
+     "offset": 0.0,
+     "mean_delta": -0.034239,
+     "ci_lo": -0.074058,
+     "ci_hi": 0.005579,
+     "verdict": "inconclusive"
+    },
+    {
+     "offset": 0.01,
+     "mean_delta": -0.034239,
+     "ci_lo": -0.074058,
+     "ci_hi": 0.005579,
+     "verdict": "inconclusive"
+    },
+    {
+     "offset": 0.02,
+     "mean_delta": -0.034239,
+     "ci_lo": -0.074058,
+     "ci_hi": 0.005579,
+     "verdict": "inconclusive"
+    }
+   ]
+  }
+ }
+}

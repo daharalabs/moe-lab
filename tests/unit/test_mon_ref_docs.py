@@ -44,10 +44,17 @@ def test_the_overhead_percentage_and_the_throughput_pair():
 
 def test_positions_against_the_five_unmonitored_seeds():
     pos = A['vs_bal_bias_seq']['position_in_five_seeds']
-    assert pos['final_val']['position'] == 'inside' and pos['maxvio']['position'] == 'inside' and pos['gnorm']['position'] == 'inside'
-    assert pos['entropy']['position'] == 'below' and pos['z']['position'] == 'below'
-    assert 'lie *below* all five unmonitored seeds' in SEC or 'lie below all five unmonitored seeds' in GUIDE
-    assert 'below* all five' in SEC and 'below all five' in GUIDE
+    inside = {k for k, v in pos.items() if v['position'] == 'inside'}
+    below = {k for k, v in pos.items() if v['position'] == 'below'}
+    above = {k for k, v in pos.items() if v['position'] == 'above'}
+    assert inside == {'final_val', 'maxvio', 'gnorm'}
+    assert below == {'entropy', 'z', 'tok_per_s'} and above == {'maxvio_max', 'aux'}
+    assert '**Three training-curve keys lie outside the five-seed range: entropy and z below, maxvio_max above.**' in SEC
+    assert 'Three training-curve keys lie outside the five-seed range' in GUIDE and 'Other shared curve keys' not in SEC
+    assert round(pos['aux']['value'] - pos['aux']['seed_max'], 6) == 0.000004 and 'above the range by 0.000004' in SEC and 'above the range by 0.000004' in GUIDE
+    assert f"{pos['tok_per_s']['value']:,.0f} against {pos['tok_per_s']['seed_min']:,.0f} to {pos['tok_per_s']['seed_max']:,.0f}" in SEC
+    mv = pos['maxvio_max']
+    assert f"{mv['value']:.3f} against {A['vs_bal_bias_seq']['shared_keys']['maxvio_max']['ref_last10']:.3f} ({mv['seed_min']:.3f} to {mv['seed_max']:.3f})" in SEC
     assert A['vs_bal_bias_seq']['n_evals'] == 20 and f"mon-ref` higher at {A['vs_bal_bias_seq']['n_evals_mon_ref_higher']} of 20" in SEC
 
 

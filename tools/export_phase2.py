@@ -863,6 +863,10 @@ def build():
     noise = build_noise(t, shoot, mu, sk)
     # the runs that were not run, at the logged mean of a 30M-token H100 run (an estimate, never a billed amount)
     sw['cost']['remaining_estimate_usd'] = r6(sw['runs_not_run'] * noise['logged_usd_per_run_h100_30m'])
+    sw['cost']['mean_logged_usd_per_run'] = r6(sw['cost']['cost_usd'] / sw['cost']['runs'])        # this wave's own logged mean
+    tb = [J(R / f'run_{a}{s}.json')['cost_usd'] for a in ('df-alt', 'gran-256x32', 'gran-128x64', 'rt-sinkhorn') for s in ('', '-s1')]
+    sw['cost']['tier_b_existing'] = dict(runs=len(tb), min_usd=r6(min(tb)), max_usd=r6(max(tb)), sum_usd=r6(sum(tb)), mean_usd=r6(sum(tb) / len(tb)),
+                                         estimate_not_run_usd=r6(sw['runs_not_run'] * sum(tb) / len(tb)))   # seeds 0 and 1 of the Tier B arms, as logged
     return dict(
         rule=dict(threshold=THRESH, text='A loss difference counts if |dval| > 0.09 and both seeds agree in sign; a mechanism metric counts if it changes at least 2x on both seeds.',
                   maxvio='mean of the last 20 logged values of the layer-averaged MaxVio'),
