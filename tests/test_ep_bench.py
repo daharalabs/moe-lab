@@ -1,5 +1,6 @@
 """The benchmark harness runs on CPU/gloo and writes the JSON schema that results/ep/ relies on."""
 import os
+import socket
 import sys
 
 import pytest
@@ -10,9 +11,15 @@ import ep_bench  # noqa: E402
 pytestmark = pytest.mark.ep
 
 
+def _free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
 def test_bench_schema_and_theory(tmp_path):
     job = dict(device='cpu', shapes=['tiny'], eps=[1, 2], routings=list(ep_bench.ROUTINGS), steps=2, warm=1,
-               port=29577)
+               port=_free_port())
     res = ep_bench.launch(2, job, str(tmp_path / 'o.json'))
     assert res['correctness']['pass']
     assert len(res['runs']) == 3 + 3 * 2
