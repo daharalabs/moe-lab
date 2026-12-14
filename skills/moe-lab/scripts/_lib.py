@@ -24,6 +24,8 @@ INFO = {
     'muon': ('Muon vs AdamW at tier-0 with the same recipe.', '22', 'muon.md'),
     'ec': ('Expert choice in training, token-choice top-k at evaluation: does the causal eval path keep the quality?', '11',
            'expert-choice.md'),
+    'ec-ctl': ('Controls for expert choice: token choice with raw softmax gates at top-8 and at top-16 (compute-matched to capacity factor 2).', '11',
+               'expert-choice.md'),
     'shootout': ('Which balancer wins: quantile, linear-step bias, sigmoid+aux, softmax+z-loss, forced-even?', '20',
                  'balancer-shootout.md'),
     'gran': ('Expert granularity at fixed active parameters.', '', 'expert-granularity.md'),
