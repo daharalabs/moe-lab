@@ -29,6 +29,7 @@ README = (ROOT / 'README.md').read_text(encoding='utf-8')
 D = torch.float64
 GROUPS = {'g10': 'Newer techniques', 'g11': 'Monitoring metrics'}
 NEW = [e for e in DATA['entries'] if e['group'] in GROUPS]
+MEASURED = {'mon-ref'}      # the monitored reference run has a result file (results/full/ana_mon_ref.json); its entries say 'measured once'
 
 
 def field(slug, name='Worked example'):
@@ -52,7 +53,7 @@ def f4(x):
 # ------------------------------------------------------------------ structure and honesty of the status
 def test_two_new_groups_and_their_entry_count():
     assert [g['title'] for g in DATA['groups'][-2:]] == ['Newer techniques (implemented, not run yet)',
-                                                         'Monitoring metrics (issue #23, implemented, not run yet)']
+                                                         'Monitoring metrics (issue #23, partly run)']
     assert len(NEW) == 23 and len(E) == 141
     assert '141 entries' in (ROOT / 'docs' / 'GLOSSARY.md').read_text(encoding='utf-8')
 
@@ -63,7 +64,7 @@ def test_new_entries_say_not_run_yet_or_not_implemented():
         if e['id'] == 'max-attention-logit-and-routing-trace-not-implemented':
             assert e['f'][6].lower().startswith('none') and 'not implemented' in e['f'][1].lower()
             continue
-        assert 'not run yet' in where or 'not run' in where or 'no training arm' in where, e['term']
+        assert 'not run yet' in where or 'not run' in where or 'no training arm' in where or 'measured once' in where, e['term']
 
 
 def test_cited_arms_exist_and_have_no_results():
@@ -79,7 +80,7 @@ def test_cited_arms_exist_and_have_no_results():
     assert {'rn-softcap-3', 'ec-cf1', 'mon-ref', 'mtp-d1', 'stable-f6m', 'mod-c125'} <= cited
     for tok in sorted(cited):
         assert tok in runs or tok in waves, f'unknown arm or wave {tok}'
-        assert tok not in results, f'{tok} has a result file: update the glossary entry and the concept map'
+        assert tok not in results or tok in MEASURED, f'{tok} has a result file: update the glossary entry and the concept map'
 
 
 def test_waves_cited_in_the_glossary_exist():
@@ -254,10 +255,10 @@ def test_readme_table_matches_the_arm_registry():
             if tok in runs:
                 assert tok in names or tok + '-s1' in names, (tech, tok)
         total += int(n_runs) if 'minimal slice' not in tech else 0
-    assert total == 49 and 'is 49 runs' in readme_section()
-    lows = [5.4, 3.0, 0.7, 2.3, 8.4, 0.7]
-    highs = [5.55, 4.5, 1.8, 2.8, 9.9, 0.7]
-    assert 20 <= sum(lows) < 21 and 25 <= sum(highs) < 26                # "about $20 to $25"
+    assert total == 48 and 'is 48 runs' in readme_section()                # 49 before mon-ref ran
+    lows = [5.4, 3.0, 0.7, 2.3, 8.4, 0.34]
+    highs = [5.55, 4.5, 1.8, 2.8, 9.9, 0.34]
+    assert 20 <= sum(lows) < 21 and 24 <= sum(highs) < 25                # "about $20 to $25" (24.89 at the top)
     assert 'about \\$20 to \\$25' in readme_section()
 
 
@@ -271,6 +272,6 @@ def test_readme_arm_names_all_exist():
 def test_readme_costs_match_the_pull_request_figures():
     sec = readme_section()
     for s in ('about \\$5.4 to \\$5.5', 'cost guard\'s \\$5.55', 'about \\$3 to \\$4.5', '\\$4.87', 'about \\$0.7 to \\$1.8', 'about \\$2.3 to \\$2.8', '\\$1.74',
-              'about \\$2.6 to \\$3.1', 'about \\$8.4 to \\$9.9', 'about \\$0.7 plus'):
+              'about \\$2.6 to \\$3.1', 'about \\$8.4 to \\$9.9', 'about \\$0.34'):
         assert s in sec, s
     assert round(16 * 0.34, 1) == 5.4 and round(3.53 + 1.34, 2) == 4.87 and round(0.94 + 0.80, 2) == 1.74

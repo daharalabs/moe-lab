@@ -1,6 +1,10 @@
 """Pre-registered analysis of the seed wave (docs/PREREGISTRATION_seedwave.md).
 
     python tools/seedwave_report.py [--results results/full] [--out results/seedwave] [--fig figures/seedwave_forest.png]
+                                    [--tag v2]
+
+`--tag v2` writes summary_v2.json, SUMMARY_v2.md and figures/seedwave_forest_v2.png instead, so a later batch of runs is added
+as new files: the files without a tag are the published 18-run snapshot and are never rewritten.
 
 For each comparison (arm vs baseline) the Welch two-sample 95% CI of mean(arm) - mean(baseline) of the final validation
 loss over seeds 0-4, and the verdict: 'effect' (CI excludes 0), 'no effect larger than 0.05' (CI inside [-0.05, 0.05]),
@@ -126,14 +130,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--results', default=str(ROOT / 'results' / 'full'))
     ap.add_argument('--out', default=str(ROOT / 'results' / 'seedwave'))
-    ap.add_argument('--fig', default=str(ROOT / 'figures' / 'seedwave_forest.png'))
+    ap.add_argument('--fig', default=None)
+    ap.add_argument('--tag', default='', help="file-name tag for an additive re-run, e.g. 'v2'")
     a = ap.parse_args()
+    sfx = f'_{a.tag}' if a.tag else ''
+    fig = a.fig or str(ROOT / 'figures' / f'seedwave_forest{sfx}.png')
     res = analyse(a.results)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / 'summary.json').write_text(json.dumps(res, indent=1) + '\n')
-    (out / 'SUMMARY.md').write_text(markdown(res))
-    forest(res, a.fig)
+    (out / f'summary{sfx}.json').write_text(json.dumps(res, indent=1) + '\n')
+    (out / f'SUMMARY{sfx}.md').write_text(markdown(res))
+    forest(res, fig)
     print(markdown(res))
 
 

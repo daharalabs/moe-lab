@@ -439,6 +439,9 @@ def is_seedwave(name):
     return re.search(r'-s[2-9]$', name) is not None
 
 
+MONITOR_RUN = 'mon-ref'   # the monitored reference run (issue #23): its own cost block, not part of the phase-2a total
+
+
 def _cost_of(rs):
     """Cost block of a list of training runs: as logged, and with the H200 seconds priced at the table rate in moelab/train.py."""
     h200 = [r for r in rs if 'H200' in r['gpu']]
@@ -456,7 +459,8 @@ def build_cost():
     dispatch jobs have no dollar cost in their result files, only seconds: they are listed with cost_usd null, never estimated."""
     orig = {Path(x).stem[len('run_'):] for x in (ROOT / 'results' / 'ORIGINAL_STUDY.txt').read_text().split() if x}
     new = [run(Path(p).stem[len('run_'):]) for p in sorted(glob.glob(str(R / 'run_*.json')))
-           if Path(p).stem[len('run_'):] not in orig and not Path(p).stem.startswith('run_rt-sinkhorn') and not is_seedwave(Path(p).stem[len('run_'):])]
+           if Path(p).stem[len('run_'):] not in orig and not Path(p).stem.startswith('run_rt-sinkhorn') and not is_seedwave(Path(p).stem[len('run_'):])
+           and Path(p).stem[len('run_'):] != MONITOR_RUN]
     grp = lambda r: 'shootout' if r['name'].startswith('sh-') else 'muon' if r['name'].startswith('opt-muon') else 'earlier'  # noqa: E731
     hdr = [json.loads(x) for x in (ROOT / 'results' / 'dispatch' / 'run1.jsonl').read_text().splitlines() if '"header"' in x]
     pub = {n: J(ROOT / 'results' / 'public' / n / f'{n}_study.json') for n in PUBLIC}
@@ -464,18 +468,23 @@ def build_cost():
                 **{n: dict(gpu=d['gpu'], seconds=r6(d['timing_s']['total']), cost_usd=None) for n, d in pub.items()})
     sink = [run('rt-sinkhorn'), run('rt-sinkhorn-s1')]
     return dict(**_cost_of(new), by_group={k: _cost_of([r for r in new if grp(r) == k]) for k in ('earlier', 'shootout', 'muon')},
-                sinkhorn=_cost_of(sink), jobs_without_recorded_cost=jobs)
+                sinkhorn=_cost_of(sink), monitor=_cost_of([run(MONITOR_RUN)]), jobs_without_recorded_cost=jobs)
 
 
 
 # ---------------------------------------------------------------- seed wave (docs/PREREGISTRATION_seedwave.md, results/seedwave)
+# The first 18 runs (seeds 2-4 of six arms) were published as results/seedwave/summary.json; the 6 runs of the two shared-expert arms were added
+# afterwards as new files (summary_v2.json), so the published snapshot is never rewritten.
+SEEDWAVE_BATCH2_ARMS = ('shared-rs1', 'shared-rs2.5')
+
+
 def build_seedwave():
-    """The pre-registered seed wave: the intervals of results/seedwave/summary.json (tools/seedwave_report.py over results/full; the CI job
+    """The pre-registered seed wave: the intervals of results/seedwave/summary_v2.json (tools/seedwave_report.py --tag v2 over results/full; the CI job
     that rebuilds this file has no scipy, and a test recomputes the summary), the per-seed values read from the run files.  Comparisons: Welch 95% interval of arm minus baseline over 5 seeds;
     'effect' = interval excludes 0.  The old two-seed pass-rule columns are kept unchanged.  Cost is the sum of the logged cost_usd of the
-    runs named -s2..-s4; the credit of cancelled batches is not in any result file."""
+    runs named -s2..-s4, in total and for the second batch alone; the credit of cancelled batches is not in any result file."""
     import seedwave_report as W
-    res = J(ROOT / 'results' / 'seedwave' / 'summary.json')   # written by tools/seedwave_report.py from results/full (a test recomputes it)
+    res = J(ROOT / 'results' / 'seedwave' / 'summary_v2.json')   # written by tools/seedwave_report.py --tag v2 from results/full (a test recomputes it)
     rows = []
     for c in res['comparisons']:
         row = dict(c)
@@ -490,15 +499,25 @@ def build_seedwave():
         rows.append(row)
     new = sorted(Path(p).stem[len('run_'):] for p in glob.glob(str(R / 'run_*.json')) if is_seedwave(Path(p).stem[len('run_'):]))
     runs = [run(n) for n in new]
+    batch2 = [r for r in runs if re.sub(r'-s[2-9]$', '', r['name']) in SEEDWAVE_BATCH2_ARMS]
+    batch1 = [r for r in runs if r not in batch2]
     done = [r for r in rows if r['verdict'] != 'not run']
     notrun = [r for r in rows if r['verdict'] == 'not run']
     tok = {n: r6(J(R / f'run_{n}.json')['tok_per_s']) for n in ('bal-bias', 'bal-bias-s2')}
+    block = lambda rs: dict(runs=len(rs), cost_usd=r6(sum(r['cost_usd'] for r in rs)), gpu_hours=r6(sum(r['wall_s'] for r in rs) / 3600),  # noqa: E731
+                            gpus=sorted({r['gpu'] for r in rs}), h200_runs=sorted(r['name'] for r in rs if 'H200' in r['gpu']))
     return dict(rule=res['rule'], half=W.HALF, tok_s_bal_bias=tok, comparisons=rows, gpus=res['gpus'], runs_planned=36, runs_done=len(new),
                 runs_not_run=36 - len(new), arms_done=[r['arm'] for r in done], arms_not_run=[r['arm'] for r in notrun],
                 equivalence_reached=any(r['verdict'] == 'no effect larger than 0.05' for r in rows),
                 new_run_gpus=sorted({r['gpu'] for r in runs}),
+                batch1=block(batch1), batch2=block(batch2),
                 cost=dict(runs=len(runs), cost_usd=r6(sum(r['cost_usd'] for r in runs)), gpu_hours=r6(sum(r['wall_s'] for r in runs) / 3600),
                           h100_rate_basis=3.95, credits_used=26.18, stop_line=26.00, billed_usd=0.00, cancelled_runs=14, cancelled_credit_about=5.6))
+
+
+def build_monitoring():
+    """The first monitored run (issue #23), copied from results/full/ana_mon_ref.json (tools/monitor_report.py): descriptive only, no verdict."""
+    return J(R / 'ana_mon_ref.json')
 
 
 def build_checks():
@@ -640,7 +659,7 @@ def build_noise(t, shoot, mu, sk):
     for key, label in (('aux', 'Sinkhorn vs softmax + aux (#12)'), ('bias', 'Sinkhorn vs sign bias (#12)')):
         add(f'sinkhorn-{key}', label, sk['vs'][key]['dval'], sk['vs'][key]['loss_verdict'])
     cost = [J(p)['cost_usd'] for p in sorted(glob.glob(str(R / 'run_*.json'))) if abs(J(p)['steps'] * J(p)['tokens_per_step'] - 30e6) < 2e6 and J(p)['gpu'].startswith('NVIDIA H100')
-            and not is_seedwave(Path(p).stem[len('run_'):])]
+            and not is_seedwave(Path(p).stem[len('run_'):]) and Path(p).stem[len('run_'):] != MONITOR_RUN]   # the monitored run does extra work per step
     power = {f'{d:g}'.replace('.', 'p'): r6(N.rule_power(sigma, d)) for d in (0.03, 0.05, 0.09, 0.15, 0.3)}
     return dict(pairs=ps, summary=summ, sigma=r6(sigma), delta_sd=r6(sigma * np.sqrt(2)), z=N.Z, usd_per_run=N.USD_PER_RUN, logged_usd_per_run_h100_30m=r6(np.mean(cost)),
                 logged_runs_h100_30m=len(cost), comparisons=comps, rule_power=power,
@@ -794,7 +813,9 @@ def build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw):
         v = {'effect': 'wins' if c['mean_delta'] < 0 else 'loses'}.get(c['verdict'], 'inconclusive')
         issue, q = {'rt-hash': ('#10', 'Does a fixed hash of the token id match a learned router?'),
                     'rt-group-g8-m4': ('#9', 'Limit each token to 4 of 8 expert groups: is the loss cost small?'),
-                    'df-1': ('#19', 'Should the first layer be dense?'), 'df-3': ('#19', 'Should the first 3 layers be dense?')}[c['arm']]
+                    'df-1': ('#19', 'Should the first layer be dense?'), 'df-3': ('#19', 'Should the first 3 layers be dense?'),
+                    'shared-rs1': ('#18', 'Does one shared expert with routed scale 1 lower the loss?'),
+                    'shared-rs2.5': ('#18', 'Does one shared expert with routed scale 2.5 lower the loss?')}[c['arm']]
         add(f"seedwave-{c['arm']}", issue, f"Pre-registered, 5 seeds: {q}", v,
             f"Δval {f(c['mean_delta'])} [{f(c['ci_lo'])}, {f(c['ci_hi'])}] (Welch 95% interval of arm minus {c['baseline']}, 5 seeds each)", 'seedwave')
     assert all(x['verdict'] != 'check' for x in rows), [x for x in rows if x['verdict'] == 'check']
@@ -839,11 +860,14 @@ def build():
     shoot, mu, dp, pub = build_shootout(), build_muon(), build_dispatch(), build_public()
     sk, dl = build_sinkhorn(), build_deletion()
     sw = build_seedwave()
+    noise = build_noise(t, shoot, mu, sk)
+    # the runs that were not run, at the logged mean of a 30M-token H100 run (an estimate, never a billed amount)
+    sw['cost']['remaining_estimate_usd'] = r6(sw['runs_not_run'] * noise['logged_usd_per_run_h100_30m'])
     return dict(
         rule=dict(threshold=THRESH, text='A loss difference counts if |dval| > 0.09 and both seeds agree in sign; a mechanism metric counts if it changes at least 2x on both seeds.',
                   maxvio='mean of the last 20 logged values of the layer-averaged MaxVio'),
-        train=t, ep=ep, studies=st, shootout=shoot, muon=mu, dispatch=dp, public=pub, sinkhorn=sk, deletion=dl, noise=build_noise(t, shoot, mu, sk),
-        cost=build_cost(), seedwave=sw, checks=build_checks(), facts=build_facts(), scoreboard=build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw))
+        train=t, ep=ep, studies=st, shootout=shoot, muon=mu, dispatch=dp, public=pub, sinkhorn=sk, deletion=dl, noise=noise,
+        cost=build_cost(), seedwave=sw, monitoring=build_monitoring(), checks=build_checks(), facts=build_facts(), scoreboard=build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw))
 
 
 def main():

@@ -1,0 +1,281 @@
+{
+ "comparisons": [
+  {
+   "arm": "rt-group-g8-m4",
+   "baseline": "bal-bias",
+   "n_arm": 5,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    0.096467,
+    0.057405
+   ],
+   "two_seed_rule": "does not pass",
+   "mean_delta": 0.035872,
+   "ci_lo": -0.004723,
+   "ci_hi": 0.076466,
+   "df": 7.869,
+   "verdict": "inconclusive"
+  },
+  {
+   "arm": "rt-hash",
+   "baseline": "bal-bias",
+   "n_arm": 5,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    0.069624,
+    0.044778
+   ],
+   "two_seed_rule": "does not pass",
+   "mean_delta": 0.045301,
+   "ci_lo": 0.010459,
+   "ci_hi": 0.080143,
+   "df": 7.719,
+   "verdict": "effect"
+  },
+  {
+   "arm": "rt-sinkhorn",
+   "baseline": "bal-bias",
+   "n_arm": 2,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    0.108878,
+    0.067471
+   ],
+   "two_seed_rule": "does not pass",
+   "verdict": "not run"
+  },
+  {
+   "arm": "shared-rs1",
+   "baseline": "bal-bias-seq",
+   "n_arm": 5,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    -0.023527,
+    -0.088825
+   ],
+   "two_seed_rule": "does not pass",
+   "mean_delta": -0.033446,
+   "ci_lo": -0.072284,
+   "ci_hi": 0.005391,
+   "df": 7.271,
+   "verdict": "inconclusive"
+  },
+  {
+   "arm": "shared-rs2.5",
+   "baseline": "bal-bias-seq",
+   "n_arm": 5,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    -0.054829,
+    -0.104878
+   ],
+   "two_seed_rule": "does not pass",
+   "mean_delta": -0.034239,
+   "ci_lo": -0.074058,
+   "ci_hi": 0.005579,
+   "df": 7.59,
+   "verdict": "inconclusive"
+  },
+  {
+   "arm": "df-1",
+   "baseline": "bal-bias-seq",
+   "n_arm": 5,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    -0.077789,
+    -0.129444
+   ],
+   "two_seed_rule": "does not pass",
+   "mean_delta": -0.088077,
+   "ci_lo": -0.124748,
+   "ci_hi": -0.051406,
+   "df": 5.343,
+   "verdict": "effect"
+  },
+  {
+   "arm": "df-3",
+   "baseline": "bal-bias-seq",
+   "n_arm": 5,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    -0.065354,
+    -0.088356
+   ],
+   "two_seed_rule": "does not pass",
+   "mean_delta": 0.009481,
+   "ci_lo": -0.086618,
+   "ci_hi": 0.105581,
+   "df": 5.139,
+   "verdict": "inconclusive"
+  },
+  {
+   "arm": "df-alt",
+   "baseline": "bal-bias-seq",
+   "n_arm": 2,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    -0.051065,
+    -0.074536
+   ],
+   "two_seed_rule": "does not pass",
+   "verdict": "not run"
+  },
+  {
+   "arm": "gran-256x32",
+   "baseline": "bal-bias-seq",
+   "n_arm": 2,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    0.090654,
+    0.021609
+   ],
+   "two_seed_rule": "does not pass",
+   "verdict": "not run"
+  },
+  {
+   "arm": "gran-128x64",
+   "baseline": "bal-bias-seq",
+   "n_arm": 2,
+   "n_base": 5,
+   "seeds_arm": [
+    0,
+    1
+   ],
+   "seeds_base": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "two_seed_dval": [
+    0.027765,
+    0.066757
+   ],
+   "two_seed_rule": "does not pass",
+   "verdict": "not run"
+  }
+ ],
+ "gpus": [
+  "NVIDIA H100 80GB HBM3",
+  "NVIDIA H200"
+ ],
+ "rule": "Welch 95% CI of arm minus baseline; effect: excludes 0; no effect larger than 0.05: inside [-0.05, +0.05]; else inconclusive"
+}
