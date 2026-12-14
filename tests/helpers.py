@@ -20,4 +20,4 @@ def assert_causal(layer_or_model, x, t, atol=1e-9, seed=0):
     assert not torch.equal(x, x2) and torch.equal(x[:, :t + 1], x2[:, :t + 1]), 'perturbation must change only the future'
     with torch.no_grad():
         a, b = layer_or_model(x), layer_or_model(x2)
-    torch.testing.assert_close(a[:, :t + 1], b[:, :t + 1], atol=atol, rtol=0), 'output at a position <= t depends on the future'
+    torch.testing.assert_close(a[:, :t + 1], b[:, :t + 1], atol=atol, rtol=0, msg='causality violated: output at a position <= t depends on the future')

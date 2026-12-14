@@ -237,6 +237,8 @@ class EPMoE(MoE):
     def __init__(s, C, c: MoECfg, n_layer=12, group=None, overlap=False):
         if c.router == 'expert_choice':
             raise ValueError("EPMoE does not support router='expert_choice' (its selection is global over the micro-batch)")
+        if c.router == 'relu':
+            raise ValueError("EPMoE does not support router='relu': its dispatch is top-k (fixed k experts per token)")
         super().__init__(C, c, n_layer)
         s.group = group
         s.world = dist.get_world_size(group) if dist.is_initialized() else 1
@@ -259,6 +261,8 @@ class EPMoE(MoE):
         """Shard an existing layer: same router, bias, shared expert; the local slice of the experts."""
         if ref.c.router == 'expert_choice':
             raise ValueError("EPMoE does not support router='expert_choice' (its selection is global over the micro-batch)")
+        if ref.c.router == 'relu':
+            raise ValueError("EPMoE does not support router='relu': its dispatch is top-k (fixed k experts per token)")
         e = cls.__new__(cls)
         nn.Module.__init__(e)
         e.__dict__.update({k: v for k, v in ref.__dict__.items() if k not in ('_parameters', '_buffers', '_modules')})

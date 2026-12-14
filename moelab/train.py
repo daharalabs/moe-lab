@@ -52,6 +52,7 @@ DEFAULTS = dict(
     router_fp32=True, router_in_norm=False, logit_norm=0.0, router_softcap=0.0, router_init=0.002, backend='bmm', recompute=False,
     n_group=0, topk_group=0,
     router='learned', sinkhorn_iters=8, sinkhorn_log=False, hash_seed=0, hash_vocab=50304, ec_capacity=1.0,
+    relu_lambda0=1e-8, relu_alpha=1.2, relu_lb=True,
     # where the weights come from: None = scratch | {'from': ckpt, 'kind': 'resume'|'upcycle'|'grow', ...}
     init=None, prob_select=0.0, prob_tokens=0,
     # model + data
@@ -402,6 +403,9 @@ def run(cfg: dict, verbose: bool = True) -> dict:
                         'dead': sum(s['dead'] for s in st), 'entropy': _m('entropy'),
                         'z': _m('z'), 'dropped': float(np.mean([s['dropped'] for s in st])),
                         'zero_tok': float(np.mean([s['zero_tok'] for s in st]))}
+                if 'sparsity' in st[0]:      # router='relu' only: achieved sparsity and the controller's coefficient (new keys, other runs unchanged)
+                    summ['sparsity'] = float(np.mean([s['sparsity'] for s in st]))
+                    summ['relu_lambda'] = st[0]['relu_lambda']
             else:
                 summ = {'maxvio': None, 'maxvio_max': None, 'dead': None, 'entropy': None, 'z': None, 'dropped': None,
                         'zero_tok': None}
@@ -409,7 +413,7 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             for k in ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm'):
                 curve[k].append(row[k])
             for k, v in summ.items():
-                curve[k].append(None if v is None else round(v, 5))
+                curve.setdefault(k, []).append(None if v is None else (v if k == 'relu_lambda' else round(v, 5)))
             if mon_curve:
                 for k, v in summ_mon.items():
                     curve[k].append(None if v is None else round(v, 5))
