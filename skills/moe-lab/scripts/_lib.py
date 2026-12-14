@@ -41,6 +41,9 @@ INFO = {
     'densefirst': ('How many leading layers should stay dense?', '', 'dense-first-layers.md'),
     'monitor': ('What do the extra monitoring metrics read on the reference recipe and on forced-uniform routing?', '23',
                 'monitoring-metrics.md'),
+    'stablemoe': ('Does freezing the router after N tokens cut routing fluctuation without costing quality?', '16',
+                  'stablemoe-and-mtp.md'),
+    'mtp': ('Does an auxiliary multi-token-prediction loss help the main next-token loss?', '16', 'stablemoe-and-mtp.md'),
 }
 
 
@@ -86,6 +89,6 @@ def estimate(names, profile='full'):
             unknown.append(n)
             continue
         cfg = full_cfg(runs[n])
-        usd += cg.estimate_usd(cfg['tokens'], cg.closest_tok_per_s(cfg, done))
+        usd += cg.estimate_usd(cfg['tokens'], cg.closest_tok_per_s(cfg, done) / cg.mtp_slowdown(cfg))
         tokens += cfg['tokens']
     return usd, tokens, unknown

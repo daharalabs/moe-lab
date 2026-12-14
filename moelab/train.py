@@ -31,11 +31,12 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from . import store
+from . import stablemoe, store
 from .data import Windows, data_dir
 from .model import GPT, ModelCfg
 from .moe import MoECfg
 from . import monitoring
+from .mtp import combine as mtp_combine
 
 PRICE_PER_HOUR = {'A100-SXM4-40GB': 2.10, 'NVIDIA A100-SXM4-40GB': 2.10, 'A100-SXM4-80GB': 2.50,
                   'NVIDIA A100-SXM4-80GB': 2.50, 'NVIDIA A100 80GB PCIe': 2.50, 'NVIDIA H100 80GB HBM3': 3.95,
@@ -62,6 +63,11 @@ DEFAULTS = dict(
     t0=0, tokens=50_000_000, horizon=100_000_000,
     lr=2e-3, warmup=2_000_000, rewarm=1_000_000, decay_frac=0.15, min_lr_frac=0.1,
     wd=0.0, beta1=0.9, beta2=0.95, clip=1.0, seed=0, optimizer='adamw',
+    # StableMoE stage 2 (stablemoe.py): freeze every router after this many tokens of the run (0 = off); the selection bias
+    # is frozen with it unless router_freeze_bias is False.  track_churn logs the routing fluctuation between evaluations.
+    router_freeze_tokens=0, router_freeze_bias=True, track_churn=False,
+    # multi-token prediction as an auxiliary loss (mtp.py): mtp_depth heads (0 = off), total loss = main + aux + mtp_weight * mean MTP loss
+    mtp_depth=0, mtp_weight=0.3, mtp_ce_chunk=0,
     # evaluation and output
     eval_every=2_500_000, eval_tokens=524_288, final_eval_tokens=2_097_152, eval_batch=16, seam=False,
     save='', trace=False, samples=True, warmup_steps_timing=5, log_every=10,
@@ -114,7 +120,8 @@ def model_cfg(c) -> ModelCfg:
     mc = MoECfg(**{k: c[k] for k in MOE_KEYS})
     return ModelCfg(vocab=c['vocab'], n_layer=c['n_layer'], width=c['width'], n_head=c['n_head'], ffn=c['ffn'], d_ff=c['d_ff'],
                     moe=mc, moe_layers=tuple(c['moe_layers']), ce_chunk=c['ce_chunk'],
-                    mod_capacity=c['mod_capacity'], mod_every=c['mod_every'], mod_eval=c['mod_eval'])
+                    mod_capacity=c['mod_capacity'], mod_every=c['mod_every'], mod_eval=c['mod_eval'],
+                    mtp_depth=c['mtp_depth'], mtp_ce_chunk=c['mtp_ce_chunk'])
 
 
 def load_ckpt(name, dev):
@@ -300,8 +307,35 @@ class Log:
         s.jsonl.close()
 
 
+def check_cfg(c):
+    if c['mtp_depth'] < 0:
+        raise ValueError(f"mtp_depth must be >= 0, got {c['mtp_depth']}")
+    if c['mtp_depth'] > 0 and not c['mtp_weight'] > 0:
+        raise ValueError(f"mtp_weight must be > 0 when mtp_depth > 0, got {c['mtp_weight']}")
+    if c['mtp_depth'] >= c['seq']:
+        raise ValueError(f"mtp_depth {c['mtp_depth']} must be smaller than seq {c['seq']}")
+    if c['mtp_depth'] and c['init']:
+        raise ValueError('mtp_depth > 0 with init (resume/upcycle/grow) is not supported: the source checkpoint has no heads')
+    fz = stablemoe.freeze_step(c['router_freeze_tokens'], c['batch'] * c['seq'])
+    if fz is not None and fz >= max(1, int(c['tokens'] // (c['batch'] * c['seq']))):
+        raise ValueError(f"router_freeze_tokens {c['router_freeze_tokens']} reaches or passes the end of the run "
+                         f"({c['tokens']} tokens): the freeze would never happen")
+    for k in ('router_freeze_tokens', 'track_churn'):
+        if c[k] and (c['ffn'] != 'moe' or c['router'] == 'hash'):
+            raise ValueError(f'{k} needs ffn=moe with a router that has weights (router != hash)')
+    if c['track_churn'] and c['router'] == 'expert_choice':
+        raise ValueError("track_churn does not support router='expert_choice': its training routing is expert-major (each expert "
+                         "picks tokens over the whole batch), there is no per-token top-k to compare between checkpoints")
+    if c['track_churn'] and c['router'] == 'relu':
+        raise ValueError("track_churn does not support router='relu': the number of experts per token varies, there is no fixed top-k to compare")
+    if c['router_freeze_tokens'] and c['router'] == 'relu' and not c['router_freeze_bias']:
+        raise ValueError("router='relu' needs router_freeze_bias=True to freeze: the ReMoE lambda controller steers the router's "
+                         "sparsity, and with frozen weights it would run away")
+
+
 def run(cfg: dict, verbose: bool = True) -> dict:
     c = full_cfg(cfg)
+    check_cfg(c)
     dev = device()
     dd = data_dir()
     T, B = c['seq'], c['batch']
@@ -326,13 +360,19 @@ def run(cfg: dict, verbose: bool = True) -> dict:
         free()
         torch.cuda.reset_peak_memory_stats()
 
+    mtp_on = c['mtp_depth'] > 0
+    freeze_at = stablemoe.freeze_step(c['router_freeze_tokens'], tok_step)
     curve = {k: [] for k in ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm', 'maxvio', 'maxvio_max', 'dead',
                              'entropy', 'z', 'dropped', 'zero_tok')}
     if mods:                          # Mixture-of-Depths: new keys only, absent for every other run
         curve.update({'mod_acc': [], 'mod_bce': []})
+    if mtp_on:
+        curve['mtp'] = []
     evals = {'tokens': [], 'val': [], 'family_sim': []}
     if mods:
         evals['mod'] = []
+    if c['track_churn']:
+        evals['churn'], evals['churn_slot'] = [], []     # per MoE layer, vs the previous probe (stablemoe.routing_fluctuation)
     mon_curve = {k: [] for k in list(monitoring.SUMMARY_KEYS) + list(monitoring.GLOBAL_KEYS)} if c['monitor'] and moes else {}
     curve.update(mon_curve)
     mon_probes = {'tokens': [], 'probe': []}
@@ -343,12 +383,28 @@ def run(cfg: dict, verbose: bool = True) -> dict:
     traces = {'tokens': [], 'idx': []}
     seam_steps = set(SEAM) if c['seam'] else set()
     next_eval = c['t0'] + c['eval_every']
-    acc = {k: torch.zeros((), device=dev) for k in ('loss', 'aux', 'gn', 'rgn') + (('skipped', 'good') if guard != 'off' else ())}
+    acc = {k: torch.zeros((), device=dev) for k in ('loss', 'aux', 'gn', 'rgn') + (('skipped', 'good') if guard != 'off' else ())
+           + (('mtp',) if mtp_on else ())}
     train_time, timed_tokens, diverged = 0.0, 0, False
     t_start = time.time()
     log.print(f"[{c['name']}] {steps} steps x {tok_step:,} tok from clock {c['t0'] / 1e6:.0f}M | ffn={c['ffn']}"
               f"{' E=%d k=%d h=%d' % (c['n_experts'], c['top_k'], c['d_expert']) if c['ffn'] == 'moe' else ''}"
               f" | params total {counts['total'] / 1e6:.1f}M active {counts['active'] / 1e6:.1f}M | {gpu_name(dev)}")
+
+    last_probe = [None]
+
+    def take_probe(t, first=False):
+        """The routing probe: saved for the trace npz (trace) and compared with the previous one (track_churn)."""
+        p = route_probe(model, val, dev)
+        if c['trace']:
+            traces['tokens'].append(t); traces['idx'].append(p)
+        if c['track_churn']:
+            if not first:
+                prev = last_probe[0]
+                for key, mode in (('churn', 'set'), ('churn_slot', 'slot')):
+                    evals[key].append(None if p is None or prev is None else
+                                      [round(float(v), 5) for v in stablemoe.routing_fluctuation(prev, p, mode)])
+            last_probe[0] = p
 
     def do_eval(step, n_tokens, mod_out=None):
         v = evaluate(model, val, c, dev, n_tokens, mod_out=mod_out)
@@ -358,10 +414,13 @@ def run(cfg: dict, verbose: bool = True) -> dict:
         v = do_eval(0, c['final_eval_tokens'])
         seam['step'].append(0); seam['tokens'].append(c['t0']); seam['val'].append(round(v, 6))
         log.print(f"[{c['name']}] seam: val {v:.5f} before the first update")
-    if c['trace']:
-        traces['tokens'].append(c['t0']); traces['idx'].append(route_probe(model, val, dev))
+    if c['trace'] or c['track_churn']:
+        take_probe(c['t0'], first=True)
 
     for step in range(steps):
+        if step == freeze_at:
+            stablemoe.freeze_routers(model, c['router_freeze_bias'])
+            log.print(f"[{c['name']}] router frozen from step {step} ({step * tok_step:,} tokens into the run)")
         t = c['t0'] + step * tok_step
         lr = lr_at(c, t)
         for g in opt.param_groups:
@@ -373,9 +432,13 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             torch.cuda.synchronize()
         t0 = time.perf_counter()
         with autocast(dev):
-            lm = model(x, y)
+            if mtp_on:
+                lm, ml = model.forward_mtp(x, y)
+            else:
+                lm = model(x, y)
             aux = model.aux_loss().to(lm.dtype) if moes or mods else torch.zeros((), device=dev)
-        scaler.scale(lm + aux).backward()
+            total = mtp_combine(lm + aux, ml, c['mtp_weight']) if mtp_on else lm + aux
+        scaler.scale(total).backward()
         scaler.unscale_(opt)
         log_step = (step + 1) % c['log_every'] == 0 or step == steps - 1     # known on the host: no device read
         health = monitoring.grad_health(model) if mon_curve and log_step else None
@@ -412,6 +475,9 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             acc['good'] += ok.float()
         else:
             acc['loss'] += lm.detach(); acc['aux'] += aux.detach(); acc['gn'] += gn.detach(); acc['rgn'] += rgn.detach()
+        if mtp_on:                  # guarded steps contribute nothing here either (the head loss may be non-finite)
+            mt = torch.stack(ml).detach().mean()
+            acc['mtp'] += torch.where(ok, mt, torch.zeros_like(mt)) if guard != 'off' else mt
 
         if (step + 1) % c['log_every'] == 0 or step == steps - 1:
             n = (step % c['log_every']) + 1
@@ -426,6 +492,8 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             if guard != 'off':
                 row['skipped'] = int(acc['skipped'].item())
                 curve['skipped'].append(row['skipped'])
+            if mtp_on:
+                row['mtp'] = round((acc['mtp'] / n).item(), 5)
             for v in acc.values():
                 v.zero_()
             if moes:
@@ -454,7 +522,7 @@ def run(cfg: dict, verbose: bool = True) -> dict:
                 curve['mod_acc'].append(round(float(np.mean([m['pred_acc'] for m in ms])), 5))
                 curve['mod_bce'].append(round(float(np.mean([m['bce'] for m in ms])), 5))
             log.row(row)
-            for k in ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm'):
+            for k in ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm') + (('mtp',) if mtp_on else ()):
                 curve[k].append(row[k])
             for k, v in summ.items():
                 curve.setdefault(k, []).append(None if v is None else (v if k == 'relu_lambda' else round(v, 5)))
@@ -476,8 +544,8 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             evals['family_sim'].append(family_similarity(model) if moes else None)
             if mods:
                 evals['mod'].append(evaluate_mod(model, val, c, dev, c['eval_tokens'], base=(v, mst)))
-            if c['trace']:
-                traces['tokens'].append(t + tok_step); traces['idx'].append(route_probe(model, val, dev))
+            if c['trace'] or c['track_churn']:
+                take_probe(t + tok_step)
             if mon_curve:
                 mon_probes['tokens'].append(t + tok_step)
                 mon_probes['probe'].append(monitoring.eval_probe(model, val, dev, lambda: autocast(dev)))
@@ -497,8 +565,11 @@ def run(cfg: dict, verbose: bool = True) -> dict:
         mon_probes['probe'].append(monitoring.eval_probe(model, val, dev, lambda: autocast(dev)))
     if mods:
         evals['mod'].append(None if diverged else evaluate_mod(model, val, c, dev, c['final_eval_tokens'], base=(final_val, fst)))
+    if c['track_churn'] and diverged:
+        evals['churn'].append(None); evals['churn_slot'].append(None)
+    if (c['trace'] or c['track_churn']) and not diverged:
+        take_probe(t_end)
     if c['trace'] and not diverged:
-        traces['tokens'].append(t_end); traces['idx'].append(route_probe(model, val, dev))
         np.savez_compressed(store.traces_dir() / f"{c['name']}.npz", tokens=np.array(traces['tokens']),
                             idx=np.stack(traces['idx']))
     wall = time.time() - t_start

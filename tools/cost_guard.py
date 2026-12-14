@@ -31,6 +31,24 @@ def closest_tok_per_s(cfg, results):
     return best[1] if best else FALLBACK
 
 
+_SLOWDOWN = {}
+
+
+def mtp_slowdown(cfg):
+    """Analytic training-FLOP ratio of a run with MTP heads to the same run without (1.0 when mtp_depth is 0): from
+    ``GPT.counts()['flops_per_token_train'] / ['flops_per_token']``.  Wall time need not scale with FLOPs; this is the estimate."""
+    if not cfg.get('mtp_depth'):
+        return 1.0
+    from moelab.model import GPT
+    from moelab.train import model_cfg
+    mc = model_cfg(cfg)
+    key = json.dumps(mc.asdict(), sort_keys=True)
+    if key not in _SLOWDOWN:                                   # building the 140M-parameter model takes seconds: once per shape
+        n = GPT(mc).counts()
+        _SLOWDOWN[key] = n['flops_per_token_train'] / n['flops_per_token']
+    return _SLOWDOWN[key]
+
+
 def estimate_usd(tokens, tok_per_s):
     return tokens / tok_per_s * PRICE / 3600 * MARGIN
 
@@ -59,7 +77,7 @@ def main(argv):
         return 1
     cfg = full_cfg(runs[name])
     tokens = int(opt('--tokens', cfg['tokens']))
-    tps = closest_tok_per_s(cfg, load_results(rdir))
+    tps = closest_tok_per_s(cfg, load_results(rdir)) / mtp_slowdown(cfg)
     usd = estimate_usd(tokens, tps)
     print(f'{name}: {tokens:,} tokens at {tps:,.0f} tok/s -> ${usd:.2f} (limit ${max_usd:.2f})')
     if usd > max_usd:
