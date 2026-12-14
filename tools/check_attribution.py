@@ -5,7 +5,8 @@
 
 What counts is an AI named as the author or helper, so a tool name is matched in context, not on its own:
 
-  * a ``Co-authored-by:`` trailer whose name or address is an AI (a human co-author is fine);
+  * a ``Co-authored-by:`` trailer, anywhere on a line (also after a bullet, a quote mark or other text), whose name or
+    address is an AI or a bot (a human co-author, GitHub noreply address included, is fine);
   * a verb of authorship or help followed by an AI: "generated with Claude", "written by ChatGPT", "assisted by an AI",
     "with help from Copilot", "co-authored with Gemini";
   * the signature lines the coding tools add: "Generated with [Tool](url)", the robot emoji, ``Claude Code``, an address at
@@ -18,22 +19,43 @@ hash function", a human co-author) passes.  Comment lines (git's '#') are ignore
 import re
 import sys
 
-AI = r'(?:claude|anthropic|chatgpt|copilot|codex|gemini|openai)'
+# Assistants and vendors named as the author or helper of text.  Ambiguous first names (Devin, Jules, Cursor, Aider) are NOT in
+# these lists, because a human can carry them; they are caught through their addresses and signature lines instead.
+ASSIST = (r'(?:claude|anthropic|chatgpt|copilot|codex|gemini|openai|gpt-?\d+(?:\.\d+)?|sonnet|opus|haiku|grok|codeium|windsurf'
+          r'|cursor\s?agent)')
 GENERIC = r'(?:an?\s+|the\s+)?(?:AI|LLM|language model|AI assistant|coding assistant|chatbot)'
 VERB = r'(?:generated|written|created|authored|produced|drafted|assisted|co-?authored|made|built|coded|developed|reviewed)'
 PREP = r'(?:with|by|using|via|through|from)'
+# "Claude wrote ...", "ChatGPT helped ...": an assistant as the grammatical subject of authorship (company and open-model
+# names are left out here: "DeepSeek built a router" is a statement about a paper, not an attribution)
+SUBJECT = r'(?:claude|chatgpt|copilot|codex|gemini|gpt-?\d+(?:\.\d+)?|sonnet|opus|haiku|grok)'
+SUBJ_VERB = r'(?:wrote|written|generated|helped|authored|drafted|made|built|assisted|created|coded|co-?authored)'
 
 PATTERNS = [
-    rf'\b{VERB}\s+{PREP}\s+{AI}\b',                                             # "generated with Claude", "written by ChatGPT"
+    rf'\b{VERB}\s+{PREP}\s+{ASSIST}\b',                                           # "generated with Claude", "written by gpt-4"
     rf'\b(?:generated|written|assisted|co-?authored|drafted)\s+{PREP}\s+{GENERIC}\b',     # "written by an AI"
-    rf'\b(?:with (?:the )?help (?:from|of)|pair[- ]programm(?:ed|ing) with|thanks to)\s+{AI}\b',
+    rf'\b(?:with (?:the )?help (?:from|of)|pair[- ]programm(?:ed|ing) with|thanks to)\s+{ASSIST}\b',
+    rf'\b{SUBJECT}\s+{SUBJ_VERB}\b',                                              # "Claude wrote this", "ChatGPT helped"
     r'\bgenerated with\s*\[',                                                   # "Generated with [Tool](url)": the tools' own line
     r'\bclaude\s+code\b', r'claude\.com/claude-code', r'@(?:anthropic|openai)\.com\b',
     r'🤖', r'\bAI[- ](generated|assisted|written)\b', r'\bas an AI\b', r'\bLLM[- ]generated\b',
 ]
 RX = re.compile('|'.join(f'(?:{p})' for p in PATTERNS), re.I)
-TRAILER = re.compile(r'^\s*co-authored-by\s*:(.*)$', re.I)
-AI_IDENTITY = re.compile(rf'\b{AI}\b|@(?:anthropic|openai)\.com', re.I)
+# A co-author trailer may sit anywhere on a line ("- Co-authored-by: ...", "> ...", "Fix. Co-authored-by: ...").
+TRAILER = re.compile(r'co-authored-by\s*:(.*)$', re.I)
+STRONG_NAME = re.compile(ASSIST[:-1] + r'|deepseek|qwen|llama|mistral)', re.I)
+AMBIGUOUS_NAME = re.compile(r'^\W*(?:devin|jules|cursor|aider)(?:\s+(?:ai|bot|agent|\S*\d\S*))*\W*$', re.I)
+AI_EMAIL = re.compile(r'@(?:anthropic|openai|cursor|aider|codeium|windsurf|x|mistral|deepseek|devin|jules)\.(?:com|ai|chat|sh)\b'
+                      r'|^cursoragent@|\[bot\]@users\.noreply\.github\.com', re.I)
+
+
+def ai_identity(trailer):
+    """True if the text after ``Co-authored-by:`` names an AI by name or by address (a human, including a GitHub noreply
+    address of a person, is not)."""
+    name, _, rest = trailer.partition('<')
+    email = rest.split('>')[0].strip()
+    return bool(STRONG_NAME.search(name) or STRONG_NAME.search(email) or AMBIGUOUS_NAME.match(name.strip())
+                or AI_EMAIL.search(email))
 
 
 def offending(text):
@@ -42,8 +64,11 @@ def offending(text):
     for l in text.splitlines():
         if l.lstrip().startswith('#'):
             continue
-        t = TRAILER.match(l)
-        if (t and AI_IDENTITY.search(t.group(1))) or (not t and RX.search(l)):
+        t = TRAILER.search(l)
+        if t:
+            if ai_identity(t.group(1)) or RX.search(l[:t.start()]):
+                bad.append(l)
+        elif RX.search(l):
             bad.append(l)
     return bad
 

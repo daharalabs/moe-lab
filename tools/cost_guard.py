@@ -64,23 +64,61 @@ def load_results(d):
     return out
 
 
+class NoResultsDir(Exception):
+    """The volume exists but has no results directory for the profile yet: nothing has been trained there."""
+
+
 def list_modal_volume(volume, path):
-    """File paths under ``path`` of the Modal volume ``volume`` (the SDK's listdir; needs `pip install modal` and a login)."""
+    """File paths under ``path`` of the Modal volume ``volume`` (the SDK's listdir; needs `pip install modal` and a login).
+    A missing DIRECTORY on a reachable volume raises NoResultsDir (no results yet); a missing volume, no login or any other
+    error propagates, so the caller can tell the two apart."""
     import modal
-    return [e.path for e in modal.Volume.from_name(volume).listdir(path)]
+    vol = modal.Volume.from_name(volume)
+    try:
+        return [e.path for e in vol.listdir(path)]
+    except Exception as e:
+        if type(e).__name__ != 'NotFoundError' and not isinstance(e, FileNotFoundError):
+            raise
+        vol.listdir('/')          # raises (and propagates) if it was the volume that was not found
+        raise NoResultsDir(path) from e
 
 
 def volume_has_result(name, volume, profile, lister=None):
     """True if results/<profile>/run_<name>.json exists on the volume (MOELAB_RESULTS=/vol/results, see tools/modal_app.py).
     ``lister(volume, directory)`` returns the paths found there; any error it raises propagates to the caller."""
-    found = (lister or list_modal_volume)(volume, f'/results/{profile}')
+    try:
+        found = (lister or list_modal_volume)(volume, f'/results/{profile}')
+    except NoResultsDir:
+        return False
     return any(Path(p).name == f'run_{name}.json' for p in found)
 
 
+USAGE = 'usage: cost_guard.py NAME [--max-usd N] [--profile P] [--tokens N] [--volume NAME [--require-volume]]'
+
+
 def main(argv):
+    if not argv or argv[0].startswith('--'):
+        print(f'ERROR: a run NAME is the first argument\n{USAGE}')
+        return 2
+
+    def opt(k, d):
+        if k not in argv:
+            return d
+        i = argv.index(k)
+        if i + 1 >= len(argv) or argv[i + 1].startswith('--'):
+            raise ValueError(f'{k} needs a value')
+        return argv[i + 1]
     name = argv[0]
-    opt = lambda k, d: argv[argv.index(k) + 1] if k in argv else d       # noqa: E731
-    profile, max_usd = opt('--profile', 'full'), float(opt('--max-usd', 5))
+    try:
+        profile, max_usd = opt('--profile', 'full'), float(opt('--max-usd', 5))
+        volume, tokens_arg = opt('--volume', None), opt('--tokens', None)
+        tokens_arg = int(tokens_arg) if tokens_arg is not None else None
+    except ValueError as e:
+        print(f'ERROR: {e}\n{USAGE}')
+        return 2
+    if '--require-volume' in argv and not volume:
+        print(f'ERROR: --require-volume needs --volume NAME\n{USAGE}')
+        return 2
     from moelab import experiments
     from moelab.train import full_cfg
     rdir = ROOT / 'results' / profile
@@ -91,7 +129,6 @@ def main(argv):
     if name not in runs:
         print(f'REFUSED: unknown run {name!r}')
         return 1
-    volume = opt('--volume', None)
     if volume:
         try:
             on_volume = volume_has_result(name, volume, profile)
@@ -105,7 +142,7 @@ def main(argv):
                 print(f'REFUSED: {name} already has a result on the Modal volume {volume!r} (pull it instead of training again)')
                 return 1
     cfg = full_cfg(runs[name])
-    tokens = int(opt('--tokens', cfg['tokens']))
+    tokens = tokens_arg if tokens_arg is not None else int(cfg['tokens'])
     tps = closest_tok_per_s(cfg, load_results(rdir)) / mtp_slowdown(cfg)
     usd = estimate_usd(tokens, tps)
     print(f'{name}: {tokens:,} tokens at {tps:,.0f} tok/s -> ${usd:.2f} (limit ${max_usd:.2f})')

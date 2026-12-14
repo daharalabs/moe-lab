@@ -47,7 +47,13 @@ def git_show(ref, path):
 
 
 if __name__ == '__main__':
-    base = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else 'origin/main'
+    base = 'origin/main'
+    if '--base' in sys.argv:
+        i = sys.argv.index('--base')
+        if i + 1 >= len(sys.argv) or sys.argv[i + 1].startswith('--'):
+            print('ERROR: --base needs a git ref\nusage: check_no_removal.py [--base REF]')
+            sys.exit(2)
+        base = sys.argv[i + 1]
     try:
         old = (git_show(base, 'README.md'), git_show(base, 'docs/findings.js'))
     except BaseUnreadable as e:
