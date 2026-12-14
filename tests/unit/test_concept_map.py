@@ -180,3 +180,16 @@ def test_no_private_words_or_math_dollars():
     assert not re.search(r'\b(ERA|TSAI)\b', TEXT) and '/Users/' not in TEXT
     prose = re.sub(r'\$`[^`]+`\$', '', TEXT)
     assert not re.search(r'(?<!\\)\$(?=\d)', prose), 'unescaped currency dollar'
+
+
+def test_github_blocks_are_fresh_and_cover_every_row():
+    """GitHub squeezes the six-column table, so CONCEPT_MAP.md also carries one block per term, written from the table."""
+    assert MC.build_md(TEXT) == TEXT, 'run `python tools/make_concept_map.py`'
+    body = TEXT[TEXT.index(MC.BEGIN):TEXT.index(MC.END)]
+    heads = re.findall(r'^### (.+)$', body, re.M)
+    assert heads == [r['term']['label'] for r in ROWS]
+    for r, block in zip(ROWS, body.split('\n### ')[1:]):
+        for field in ('what', 'where', 'status', 'why'):
+            assert r[field].rstrip('.') in block, (r['term']['label'], field)
+        assert all(f"[{m['label']}](GLOSSARY.md#{m['anchor']})" in block for m in r['metrics'])
+    assert '| Term |' not in body, 'the table must stay outside the generated blocks'
