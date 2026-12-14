@@ -9,6 +9,15 @@ from moelab.data import Windows, data_dir
 pytestmark = pytest.mark.integration
 
 
+@pytest.fixture
+def one_thread():
+    """CPU reductions vary with the thread count (~1e-4) between otherwise identical runs: pin it for float comparisons."""
+    prev = torch.get_num_threads()
+    torch.set_num_threads(1)
+    yield
+    torch.set_num_threads(prev)
+
+
 @pytest.mark.parametrize('ffn', ['dense', 'moe'])
 def test_train_20_steps_then_checkpoint_roundtrip(ci_env, f32, ci_cfg, ffn):
     extra = dict(ffn='moe', n_experts=16, top_k=4) if ffn == 'moe' else {}
@@ -41,3 +50,30 @@ def test_expert_choice_trains_and_evaluates_causally(ci_env, f32, ci_cfg):
     assert model.moes()[0].c.router == 'expert_choice'
     val = Windows(data_dir() / 'val.bin', c['seq'], seed=99)
     assert train.evaluate(model, val, c, torch.device('cpu'), c['final_eval_tokens']) == pytest.approx(out['final_val'], abs=1e-4)
+
+
+@pytest.mark.parametrize('ffn', ['dense', 'moe'])
+def test_mixture_of_depths_trains_and_reports_the_eval_mismatch(ci_env, f32, ci_cfg, one_thread, ffn):
+    extra = dict(ffn='moe', n_experts=16, top_k=4) if ffn == 'moe' else {}
+    out = train.run(ci_cfg(name=f'mod-{ffn}', save=f'mod-{ffn}', mod_capacity=0.25, mod_every=2, **extra), verbose=False)
+    assert out['steps'] == 20 and not out['diverged'] and out['final_val'] < 8
+    assert out['counts']['mod'] > 0
+    final = out['evals']['mod'][-1]
+    assert set(final) == {'predictor', 'threshold', 'topk'}
+    assert final['predictor']['val'] == pytest.approx(out['final_val'], abs=1e-4)         # the reported val is the causal path
+    assert len(out['evals']['mod']) == len(out['evals']['val'])
+    assert len(out['curve']['mod_acc']) == len(out['curve']['loss'])
+    model, c = train.load_ckpt(f'mod-{ffn}', torch.device('cpu'))
+    assert [b.mod is not None for b in model.blocks] == [False, True]
+    val = Windows(data_dir() / 'val.bin', c['seq'], seed=99)
+    assert train.evaluate(model, val, c, torch.device('cpu'), c['final_eval_tokens']) == pytest.approx(out['final_val'], abs=1e-4)
+
+
+def test_run_without_mod_has_no_mod_keys(ci_env, f32, ci_cfg):
+    out = train.run(ci_cfg(name='nomod'), verbose=False)
+    assert 'mod' not in out['evals'] and 'mod' not in out['counts'] and 'mod_acc' not in out['curve']
+
+
+def test_run_rejects_monitor_with_mod_blocks(ci_env, f32, ci_cfg):
+    with pytest.raises(ValueError, match='Mixture-of-Depths'):
+        train.run(ci_cfg(name='mod-mon', ffn='moe', n_experts=16, top_k=4, mod_capacity=0.25, monitor=True), verbose=False)
