@@ -20,6 +20,7 @@ from torch.utils.checkpoint import checkpoint
 
 from .mod import EVAL_MODES, MoDRouting, mod_k
 from .moe import MoE, MoECfg, SwiGLU, relu_lambda_update
+from .mtp import MTPHead, shift as mtp_shift
 
 
 @dataclass
@@ -37,6 +38,8 @@ class ModelCfg:
     mod_capacity: float = 0.0       # Mixture-of-Depths (moelab/mod.py): fraction of tokens a MoD block processes; 0 = off
     mod_every: int = 2              # block i is a MoD block when mod_capacity > 0 and i % mod_every == mod_every - 1
     mod_eval: str = 'predictor'     # causal evaluation path: 'predictor' | 'threshold' ('topk' = non-causal oracle)
+    mtp_ce_chunk: int = 0           # rows per checkpointed slice of the MTP heads' loss (0 = use ce_chunk); saves their logits memory
+    mtp_depth: int = 0              # auxiliary multi-token-prediction heads (training only, see mtp.py); 0 = none built
 
     def asdict(self):
         d = asdict(self)
@@ -160,6 +163,8 @@ class GPT(nn.Module):
                              f'{c.mod_capacity}, {c.mod_every}, {c.mod_eval!r}')
         if c.moe.router == 'hash' and c.ffn == 'moe' and c.vocab > c.moe.hash_vocab:
             raise ValueError(f'vocab {c.vocab} exceeds moe.hash_vocab {c.moe.hash_vocab}')
+        if c.mtp_depth < 0:
+            raise ValueError(f'mtp_depth must be >= 0, got {c.mtp_depth}')
         s.wte = nn.Embedding(c.vocab, c.width)
         s.rotary = Rotary(c.width // c.n_head, c.rope_base)
         s.blocks = nn.ModuleList(Block(c, s.rotary, i) for i in range(c.n_layer))
@@ -180,6 +185,15 @@ class GPT(nn.Module):
                 nn.init.normal_(b.ffn.down.weight, std=0.02 / math.sqrt(2 * c.n_layer))
             elif b.ffn.shared is not None:
                 nn.init.normal_(b.ffn.shared.down.weight, std=0.02 / math.sqrt(2 * c.n_layer))
+        # built last, so the trunk's initialisation is bit-identical with and without heads for the same seed
+        s.mtp = nn.ModuleList(MTPHead(c, s.rotary) for _ in range(c.mtp_depth)) if c.mtp_depth else None
+        if s.mtp is not None:
+            for m in s.mtp.modules():
+                if isinstance(m, nn.Linear):
+                    nn.init.normal_(m.weight, std=0.02)
+            for h in s.mtp:
+                nn.init.normal_(h.block.proj.weight, std=0.02 / math.sqrt(2 * c.n_layer))
+                nn.init.normal_(h.block.ffn.down.weight, std=0.02 / math.sqrt(2 * c.n_layer))
 
     # ------------------------------------------------------------------ MoE plumbing
     def moes(s):
@@ -193,7 +207,7 @@ class GPT(nn.Module):
 
     def update_bias(s):
         ms = s.moes()
-        if ms and s.cfg.moe.router == 'relu':
+        if ms and s.cfg.moe.router == 'relu' and not ms[0].bias_frozen:     # a router freeze (bias too) holds lambda as well
             s._relu_controller(ms)
         for m in ms:
             m.update_bias()
@@ -232,7 +246,7 @@ class GPT(nn.Module):
         c = s.cfg
         emb = s.wte.weight.numel()
         attn = sum(b.qkv.weight.numel() + b.proj.weight.numel() for b in s.blocks)
-        norms = sum(p.numel() for n, p in s.named_parameters() if 'ln' in n)
+        norms = sum(p.numel() for n, p in s.named_parameters() if 'ln' in n and not n.startswith('mtp.'))
         ffn_total = ffn_active = router = 0
         for b in s.blocks:
             if isinstance(b.ffn, MoE):
@@ -270,6 +284,15 @@ class GPT(nn.Module):
                'flops_per_token': flops}
         if mods:
             out['mod'] = mod_params
+        if s.mtp is not None:
+            mp = sum(p.numel() for n, p in s.named_parameters() if n.startswith('mtp.'))
+            mg = sum(p.numel() for n, p in s.named_parameters() if n.startswith('mtp.') and p.dim() == 1)   # RMSNorm gains
+            # per head: its matmul weights + the tied output matrix (width x vocab) + attention scores, at 6 FLOPs per weight
+            # (+ 2 FLOPs per logits weight when the head's loss is chunked: the checkpointed slices recompute their logits in backward)
+            hflops = 6 * ((mp - mg) // len(s.mtp) + c.width * c.vocab) + 12 * c.width * 1024
+            hflops += 2 * c.width * c.vocab if (c.mtp_ce_chunk or c.ce_chunk) else 0
+            out['mtp'] = mp
+            out['flops_per_token_train'] = flops + len(s.mtp) * hflops
         return out
 
     # ------------------------------------------------------------------ forward
@@ -282,17 +305,36 @@ class GPT(nn.Module):
 
     def forward(s, idx, targets=None):
         h = s.hidden(idx)
-        W = s.wte.weight
         if targets is None:
-            return h @ W.t()
-        if s.cfg.ce_chunk:
+            return h @ s.wte.weight.t()
+        return s._lm_loss(h, targets)
+
+    def _lm_loss(s, h, targets, chunk=None):
+        W = s.wte.weight
+        chunk = s.cfg.ce_chunk if chunk is None else chunk
+        if chunk:
             hf, tf = h.reshape(-1, h.size(-1)), targets.reshape(-1)
-            n, ch, tot = tf.numel(), s.cfg.ce_chunk, 0.0
+            n, ch, tot = tf.numel(), chunk, 0.0
             for i in range(0, n, ch):
                 tot = tot + checkpoint(_ce_sum, hf[i:i + ch], W, tf[i:i + ch], use_reentrant=False)
             return tot / n
         logits = h @ W.t()
         return F.cross_entropy((logits if logits.dtype == torch.float64 else logits.float()).view(-1, logits.size(-1)), targets.reshape(-1))
+
+    def forward_mtp(s, idx, targets):
+        """Training forward with the auxiliary heads: ``(main_loss, [mtp_loss_1 .. mtp_loss_D])`` from ONE trunk pass.
+        ``main_loss`` is exactly ``forward(idx, targets)``; combine with ``mtp.combine``.  Not used for evaluation."""
+        h = s.hidden(idx)
+        main = s._lm_loss(h, targets)
+        if s.mtp is None:
+            return main, []
+        T = targets.size(1)
+        losses, prev = [], h
+        for k, head in enumerate(s.mtp, 1):
+            inp, tgt = mtp_shift(targets, k)
+            prev = head(prev[:, :T - k], s.wte(inp))
+            losses.append(s._lm_loss(prev, tgt, s.cfg.mtp_ce_chunk or s.cfg.ce_chunk))
+        return main, losses
 
     @torch.no_grad()
     def generate(s, idx, n_new, temperature=0.8, top_k=40):

@@ -340,6 +340,8 @@ class MoE(nn.Module):
         if c.aux_window > 1:      # per-forward expert counts of the previous W-1 passes, newest last; never saved
             s.register_buffer('hist', torch.zeros(c.aux_window - 1, E), persistent=False)
         s.ec_leaky = False        # router='expert_choice': True makes EVAL use the training (non-causal) selection: a footnote, not a result
+        s.router_frozen = False   # StableMoE stage 2 (stablemoe.py): router weights no longer trained
+        s.bias_frozen = False     # ... and the selection bias / quantile thresholds no longer updated
         s.prob_tau = 0.0          # > 0: probabilistic selection (Gumbel top-k over softmax(logits / tau))
         s.keep = None             # bool [E] mask of experts allowed to be chosen (pruning studies)
         s.capture = None          # list: append chosen experts and weights for analysis
@@ -438,11 +440,11 @@ class MoE(nn.Module):
         # 'quantile_oracle' solves on the batch it routes (20 alternations from zero): a token's route then depends on
         # later tokens, so it is non-causal and train/eval route differently.  Eval never updates: thresholds frozen.
         lagged = c.balance == 'quantile'
-        oracle = c.balance == 'quantile_oracle' and s.training and not c.force_even
+        oracle = c.balance == 'quantile_oracle' and s.training and not c.force_even and not s.bias_frozen
         if oracle:
             s._quantile_update(scores, k, c.quantile_iters, None)
         sel = scores.detach() + s.bias.to(scores.dtype)
-        if lagged and s.training and not c.force_even:
+        if lagged and s.training and not c.force_even and not s.bias_frozen:
             s._quantile_update(scores, k, 1, -s.bias)         # `sel` is already built: the new thresholds apply from the next step
         if c.router == 'sinkhorn' and s.training and not c.force_even:
             with torch.no_grad():
@@ -676,6 +678,15 @@ class MoE(nn.Module):
         return ys * wsel.to(ys.dtype).unsqueeze(-1)
 
     # ------------------------------------------------------------------ balancing + logging
+    def freeze_routing(s, freeze_bias: bool = True):
+        """StableMoE stage 2: stop training the router.  Its weights get no gradient from now on (so no optimiser step,
+        momentum or weight decay reaches them); ``freeze_bias`` also stops the selection bias / quantile thresholds
+        moving.  Irreversible within a run; not saved in checkpoints."""
+        s.router.requires_grad_(False)
+        s.router.grad = None
+        s.router_frozen = True
+        s.bias_frozen = s.bias_frozen or freeze_bias
+
     @torch.no_grad()
     def update_bias(s):
         """Auxiliary-loss-free balancing (DeepSeek-V3): b_i += gamma * sign(mean load - load_i), after every step.
@@ -683,7 +694,7 @@ class MoE(nn.Module):
         error down to -(E-1); it equals the sign step at |relative error| = 1, e.g. gamma 3e-3 matches the sign
         baseline's 1e-3 at a 1/3 relative error."""
         c = s.c
-        if c.balance == 'bias' and c.router != 'hash' and c.bias_gamma > 0 and s.step_counts.sum() > 0:
+        if c.balance == 'bias' and c.router != 'hash' and c.bias_gamma > 0 and not s.bias_frozen and s.step_counts.sum() > 0:
             cnt = s.step_counts
             err = cnt.mean() - cnt
             s.bias += c.bias_gamma * (torch.sign(err) if c.bias_update == 'sign' else err / cnt.mean())

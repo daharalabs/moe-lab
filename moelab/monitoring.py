@@ -186,7 +186,7 @@ def grad_health(model):
     steps only; read the tensors afterwards.  A parameter with no gradient counts as all zeros."""
     def grads(ps):
         return [p.grad if p.grad is not None else torch.zeros_like(p) for p in ps]
-    allp = list(model.parameters())
+    allp = [p for n, p in model.named_parameters() if not n.startswith('mtp.')]     # the trunk; MTP heads are not observed
     ex = [p for m in model.moes() for p in (m.w_gu, m.w_d)]
     out = {'param_norm': M.param_norm(allp), 'grad_zero': M.zero_fraction(grads(allp))}
     if ex:
