@@ -66,7 +66,9 @@ DEFAULTS = dict(
     # monitoring (issue #23), all opt-in: new log keys only, no change to training numerics.  monitor=True logs the
     # extra metrics of moelab/monitoring.py (rank metrics use monitor_ranks simulated EP ranks, node fan-out needs
     # monitor_nodes > 0); nonfinite_guard: 'off' | 'zero' (zero a non-finite gradient, no host read) | 'skip' (skip the
-    # optimizer step; one scalar host read per step)
+    # optimizer step; one scalar host read per step).  The guard acts on a non-finite gradient norm (a non-finite loss has one
+    # too): a guarded step is left out of the logged loss/gnorm window means, and the run is flagged 'diverged' only if every
+    # step of a log window was guarded.  With the guard off, a non-finite loss ends the run as 'diverged'.
     monitor=False, monitor_ranks=8, monitor_nodes=0, nonfinite_guard='off',
 )
 
@@ -301,7 +303,7 @@ def run(cfg: dict, verbose: bool = True) -> dict:
     traces = {'tokens': [], 'idx': []}
     seam_steps = set(SEAM) if c['seam'] else set()
     next_eval = c['t0'] + c['eval_every']
-    acc = {k: torch.zeros((), device=dev) for k in ('loss', 'aux', 'gn', 'rgn') + (('skipped',) if guard != 'off' else ())}
+    acc = {k: torch.zeros((), device=dev) for k in ('loss', 'aux', 'gn', 'rgn') + (('skipped', 'good') if guard != 'off' else ())}
     train_time, timed_tokens, diverged = 0.0, 0, False
     t_start = time.time()
     log.print(f"[{c['name']}] {steps} steps x {tok_step:,} tok from clock {c['t0'] / 1e6:.0f}M | ffn={c['ffn']}"
@@ -363,10 +365,21 @@ def run(cfg: dict, verbose: bool = True) -> dict:
         if step >= c['warmup_steps_timing'] or steps <= 2 * c['warmup_steps_timing']:
             train_time += dt
             timed_tokens += tok_step
-        acc['loss'] += lm.detach(); acc['aux'] += aux.detach(); acc['gn'] += gn.detach(); acc['rgn'] += rgn.detach()
+        if guard != 'off':          # a guarded step contributes nothing to the window means (its numbers may be nan/inf)
+            z = torch.zeros((), device=dev)
+            acc['loss'] += torch.where(ok, lm.detach(), z); acc['aux'] += torch.where(ok, aux.detach(), z)
+            acc['gn'] += torch.where(ok, gn.detach(), z); acc['rgn'] += torch.where(ok, rgn.detach(), z)
+            acc['good'] += ok.float()
+        else:
+            acc['loss'] += lm.detach(); acc['aux'] += aux.detach(); acc['gn'] += gn.detach(); acc['rgn'] += rgn.detach()
 
         if (step + 1) % c['log_every'] == 0 or step == steps - 1:
             n = (step % c['log_every']) + 1
+            if guard != 'off':
+                n_good = int(acc['good'].item())
+                if n_good == 0:       # every step of the window was guarded: nothing finite to average
+                    acc['loss'] += float('nan')
+                n = max(n_good, 1)
             lv = (acc['loss'] / n).item()
             row = {'step': step + 1, 'tokens': t + tok_step, 'loss': round(lv, 5), 'aux': round((acc['aux'] / n).item(), 6),
                    'lr': lr, 'gnorm': round((acc['gn'] / n).item(), 4), 'rgnorm': round((acc['rgn'] / n).item(), 5)}

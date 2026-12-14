@@ -203,8 +203,8 @@ def rank_maxvio(loads):
     """MaxVio over ranks: (max - mean) / mean of the per-rank loads.  In expert parallelism the slowest rank sets
     the step time, so 1 + this is the slowdown relative to perfectly even ranks (all-to-all aside)."""
     loads = np.asarray(loads, dtype=float)
-    mean = max(loads.mean(), EPS)
-    return float((loads.max() - mean) / mean)
+    mean = loads.mean()
+    return float((loads.max() - mean) / max(mean, EPS))      # all-zero loads: 0, like ``maxvio`` (not -1)
 
 
 # ------------------------------------------------------------------ 9. non-finite guard
@@ -246,8 +246,9 @@ def maxvio_noise_floor(n_tokens, E, k):
 
         floor ~ sqrt(2 ln E) * sqrt((1 - k/E) / (N k / E))
 
-    An approximation (it slightly overestimates the sampled maximum), for judging whether a MaxVio is above chance.
-    Use n_tokens = tokens per sequence for the per-sequence scope."""
+    A rough upper estimate, for judging whether a MaxVio is above chance, not a prediction: the Gaussian extreme-value step
+    overstates the sampled maximum, by up to about 30% at a few hundred assignments per expert (N = 256, E = 16, k = 4:
+    formula 0.255, simulated 0.196) and by less at thousands.  Use n_tokens = tokens per sequence for the per-sequence scope."""
     p = k / E
     if p >= 1:
         return 0.0

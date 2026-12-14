@@ -29,12 +29,15 @@ from . import metrics as M
 def enable_monitor(model, ranks=8, nodes=0):
     """Attach a LayerMonitor to every MoE layer.  ``ranks``: simulated expert-parallel ranks (contiguous placement,
     ``analysis.ep_sim``'s layout); ``nodes`` > 0 also reports fan-out over that many simulated nodes (ranks are split
-    evenly over nodes).  A rank count that does not divide the expert count disables the rank metrics."""
+    evenly over nodes).  ``ranks=0`` turns the rank metrics off; a rank count that does not divide the expert count, or a node
+    count that does not divide the rank count, raises ValueError (it would otherwise silently drop the metrics)."""
     for m in model.moes():
         E = m.c.n_experts
-        r = ranks if ranks and E % ranks == 0 else 0
-        n = nodes if r and nodes and r % nodes == 0 else 0
-        m.mon = LayerMonitor(E, m.c.top_k, r, n)
+        if ranks and E % ranks:
+            raise ValueError(f'monitor_ranks={ranks} does not divide n_experts={E}; use a divisor or monitor_ranks=0')
+        if nodes and (not ranks or ranks % nodes):
+            raise ValueError(f'monitor_nodes={nodes} needs monitor_ranks to be a positive multiple of it (got {ranks})')
+        m.mon = LayerMonitor(E, m.c.top_k, ranks, nodes)
     return model
 
 
@@ -198,31 +201,33 @@ def router_flip_probe(model, x, ctx=contextlib.nullcontext):
         hooks.append(m.register_forward_pre_hook(lambda mod, args, i=i: seen.__setitem__(i, args[0].detach())))
     was = model.training
     model.eval()
-    try:
-        with ctx():
-            model(x)
-    finally:
-        for h in hooks:
-            h.remove()
     out = []
-    for i, m in enumerate(moes):
-        if m.c.router == 'hash' or m.c.force_even:
-            out.append(None)
-            continue
-        xf = seen[i].reshape(-1, seen[i].shape[-1])
-        prev = m.c.router_fp32
+    try:
         try:
-            m.c.router_fp32 = True
-            ia = m.route(xf)[2]
-            m.c.router_fp32 = False
-            ib = m.route(xf)[2]
+            with torch.random.fork_rng(), ctx():          # force_even layers draw random logits: keep the global RNG untouched
+                model(x)
         finally:
-            m.c.router_fp32 = prev
-        r = M.topk_flip_rates(ia, ib)
-        out.append({'slot_flip': float(r['slot_flip']), 'token_flip': float(r['token_flip'])})
-        m.read_stats(reset=True)
-        m.step_counts.zero_()
-    model.train(was)
+            for h in hooks:
+                h.remove()
+        for i, m in enumerate(moes):
+            m.read_stats(reset=True)                       # the probe forward must leave no statistics behind
+            m.step_counts.zero_()
+            if m.c.router == 'hash' or m.c.force_even:
+                out.append(None)
+                continue
+            xf = seen[i].reshape(-1, seen[i].shape[-1])
+            prev = m.c.router_fp32
+            try:
+                m.c.router_fp32 = True
+                ia = m.route(xf)[2]
+                m.c.router_fp32 = False
+                ib = m.route(xf)[2]
+            finally:
+                m.c.router_fp32 = prev
+            r = M.topk_flip_rates(ia, ib)
+            out.append({'slot_flip': float(r['slot_flip']), 'token_flip': float(r['token_flip'])})
+    finally:
+        model.train(was)
     return out
 
 
@@ -233,16 +238,17 @@ def routing_snapshot(model, x, ctx=contextlib.nullcontext, force_even=False):
     per-sequence MaxVio (mean / p95 / max) and the selected-weight statistics.  ``force_even=True`` replaces every learned
     router by random logits (the layers' existing ``force_even`` switch; the selection bias is zeroed meanwhile because it
     is added to the random scores; switch, bias and the global random state are all restored afterwards), which is the
-    forced-uniform control."""
+    forced-uniform control.  ``force_even=False`` keeps each layer's own setting, so a run trained with ``force_even=True``
+    is still snapshotted as trained (random routing), not with an untrained learned router."""
     moes = model.moes()
     was = model.training
     model.eval()
     prev = [m.c.force_even for m in moes]
     bias = [m.bias.clone() for m in moes]
-    for m in moes:
+    for m, p in zip(moes, prev):
         m.capture = []
         if m.c.router != 'hash':
-            m.c.force_even = force_even
+            m.c.force_even = p or force_even
             if force_even:
                 m.bias.zero_()          # the selection bias is added to the random scores too: a trained bias would tilt the control
     try:
@@ -252,6 +258,7 @@ def routing_snapshot(model, x, ctx=contextlib.nullcontext, force_even=False):
         for m, p, b in zip(moes, prev, bias):
             m.c.force_even = p
             m.bias.copy_(b)
+        model.train(was)
     B, T = x.shape
     out = []
     for m in moes:
@@ -268,7 +275,6 @@ def routing_snapshot(model, x, ctx=contextlib.nullcontext, force_even=False):
         out.append({'mv_mb': float(mb), 'mv_seq_mean': float(mean), 'mv_seq_p95': float(p95), 'mv_seq_max': float(mx),
                     'q_max': float(st['max_q']), 'q_ent': float(st['ent_q']), 'q_rms': float(st['rms']),
                     'q_max1_max2': None if st['max1_max2'] is None else float(st['max1_max2'])})
-    model.train(was)
     return out
 
 
@@ -276,8 +282,8 @@ def uniform_control_probe(model, x, ctx=contextlib.nullcontext):
     """Actual routing versus forced-uniform routing on the same batch, plus the closed-form references.
 
     ``actual`` / ``uniform``: ``routing_snapshot`` per layer.  ``reference``: ``metrics.uniform_reference(E, k)``.
-    ``floor_mb`` / ``floor_seq``: ``metrics.maxvio_noise_floor`` for the micro-batch and per-sequence scopes (what random
-    routing reaches by sampling noise alone).  A trained router is reading as healthy when its MaxVio is near the floor
+    ``floor_mb`` / ``floor_seq``: ``metrics.maxvio_noise_floor`` for the micro-batch and per-sequence scopes (a rough upper estimate of what
+    random routing reaches by sampling noise alone).  A trained router is reading as healthy when its MaxVio is near the floor
     and its selected-weight statistics are NOT those of the uniform reference (a router that has learned nothing looks
     uniform)."""
     moes = model.moes()
