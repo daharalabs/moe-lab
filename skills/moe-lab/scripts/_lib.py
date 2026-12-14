@@ -26,6 +26,8 @@ INFO = {
            'expert-choice.md'),
     'ec-ctl': ('Controls for expert choice: token choice with raw softmax gates at top-8 and at top-16 (compute-matched to capacity factor 2).', '11',
                'expert-choice.md'),
+    'router-numerics': ('Do renormalisation, routed scale, logit soft-capping, input/logit normalisation or a bf16 router move loss?', '21',
+                        'router-numerics.md'),
     'shootout': ('Which balancer wins: quantile, linear-step bias, sigmoid+aux, softmax+z-loss, forced-even?', '20',
                  'balancer-shootout.md'),
     'gran': ('Expert granularity at fixed active parameters.', '', 'expert-granularity.md'),

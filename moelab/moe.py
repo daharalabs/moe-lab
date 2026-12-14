@@ -19,6 +19,13 @@ Every design choice is a field of ``MoECfg``:
     z_loss         ST-MoE router z-loss
     capacity_factor  0 = dropless; otherwise each expert keeps at most N*k/E*cf tokens and drops the rest (GShard / Switch)
     router_fp32    run the router in fp32 (Switch); False runs logits and softmax in bf16
+    router_in_norm   router sees a parameter-free RMS-normalised copy of x (Gemma-style input normalisation); the experts
+                   still get x.  Off by default
+    logit_norm     > 0: standardise each token's logits over the experts, logit_norm * (l - mean) / std (Skywork-MoE
+                   gating-logit normalisation); 0 = off
+    router_softcap > 0: logits become cap * tanh(logits / cap) (Grok-style soft-capping, bounded in (-cap, cap)); 0 = off.
+                   The three options above apply in that order (input norm, matmul, logit norm, soft-cap), in the router's own
+                   precision, before the score function; they are ignored by force_even and rejected for router='hash'
     router         'learned' (default) | 'hash' | 'sinkhorn': in TRAINING the top-k experts are picked from a Sinkhorn-Knopp
                    balanced copy of the batch's softmax scores (BASE Layers 2103.16716, S-BASE 2202.01169): rows -> 1, columns
                    -> N/E for ``sinkhorn_iters`` alternations (0 = plain top-k).  Gate WEIGHTS still come from the raw,
@@ -84,6 +91,9 @@ class MoECfg:
     z_loss: float = 0.0
     capacity_factor: float = 0.0
     router_fp32: bool = True
+    router_in_norm: bool = False    # router input: parameter-free RMSNorm of x (experts still read x)
+    logit_norm: float = 0.0         # > 0: standardise logits over experts, scaled by this factor
+    router_softcap: float = 0.0     # > 0: logits -> cap * tanh(logits / cap)
     router_init: float = 0.002
     backend: str = 'loop'
     n_group: int = 0                # group/node-limited routing (DeepSeek-V2/V3): experts split into n_group groups; 0 = off
@@ -241,6 +251,10 @@ class MoE(nn.Module):
             raise ValueError("balance='quantile' does not support group-limited routing (n_group > 0)")
         if c.force_even and c.router == 'hash':
             raise ValueError("force_even replaces the router's scores; it cannot combine with router='hash'")
+        if c.router_softcap < 0 or c.logit_norm < 0:
+            raise ValueError(f'router_softcap and logit_norm must be >= 0, got {c.router_softcap}, {c.logit_norm}')
+        if c.router == 'hash' and (c.router_softcap or c.logit_norm or c.router_in_norm):
+            raise ValueError("router='hash' has no router logits: router_softcap, logit_norm and router_in_norm do not apply")
         if c.bias_update not in ('sign', 'linear'):
             raise ValueError(f"bias_update must be 'sign' or 'linear', got {c.bias_update!r}")
         if c.router == 'hash' and c.n_group:
@@ -289,12 +303,13 @@ class MoE(nn.Module):
             scores = logits.softmax(-1) if c.score == 'softmax' else torch.sigmoid(logits)
         elif c.router_fp32:
             with torch.autocast(dt, enabled=False):
-                logits = F.linear(xf.float() if xf.dtype != torch.float64 else xf, s.router.to(
+                logits = F.linear(s._router_input(xf.float() if xf.dtype != torch.float64 else xf), s.router.to(
                     torch.float64 if xf.dtype == torch.float64 else torch.float32))
+                logits = s._shape_logits(logits)
                 scores = logits.softmax(-1) if c.score == 'softmax' else torch.sigmoid(logits)
         else:
             with torch.autocast(dt, enabled=False):
-                lb = F.linear(xf.bfloat16(), s.router.bfloat16())
+                lb = s._shape_logits(F.linear(s._router_input(xf.bfloat16()), s.router.bfloat16()))
                 sb = lb.softmax(-1) if c.score == 'softmax' else torch.sigmoid(lb)
             logits, scores = lb.float(), sb.float()
         return logits, scores
@@ -316,6 +331,23 @@ class MoE(nn.Module):
         return tok, e, scores[tok, e] * c.route_scale
 
     # ------------------------------------------------------------------ routing
+    def _router_input(s, x):
+        """Router input normalisation (router_in_norm): x / sqrt(mean(x^2) + 1e-6) in x's own dtype; identity when off."""
+        if not s.c.router_in_norm:
+            return x
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6)
+
+    def _shape_logits(s, l):
+        """Router logit shaping, in the logits' own dtype: standardise over the experts (logit_norm), then soft-cap
+        (router_softcap).  Identity, and bit-identical, when both are off."""
+        c = s.c
+        if c.logit_norm > 0:
+            mu = l.mean(-1, keepdim=True)
+            l = c.logit_norm * (l - mu) * torch.rsqrt((l - mu).pow(2).mean(-1, keepdim=True) + 1e-6)
+        if c.router_softcap > 0:
+            l = c.router_softcap * torch.tanh(l / c.router_softcap)
+        return l
+
     def route(s, xf, tokens=None):
         c = s.c
         E, k = c.n_experts, c.top_k

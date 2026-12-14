@@ -20,7 +20,22 @@ The handbook quotes validation loss 2.183 with renormalised top-k against 2.219 
 
 ## What moe-lab tests
 
-6 to 8 arms × 2 seeds (about USD 6): `norm_topk` on/off, `route_scale` sweep, logit soft-cap, input/logit normalisation; log the fp32-versus-bf16 flip rate. A test checks the soft-cap bounds the logits. Study [#21](https://github.com/sourav-dhar/moe-lab/issues/21).
+Eight arms, each changing one option of the baseline recipe `bal-bias` (sigmoid scores, sign-update bias balancing, no auxiliary loss, fp32 router, renormalised top-8, `route_scale` 1), two seeds each, so 16 new runs. The baseline's two seeds (`bal-bias`, `bal-bias-s1`) already have results and are not repeated. Wave `router-numerics`, defined in `moelab/arms/router_numerics.py`.
+
+| Arm | Option | What it asks |
+|---|---|---|
+| `rn-nonorm` | `norm_topk=False` | Keep the raw sigmoid scores instead of renormalising the kept top-8 to sum 1. |
+| `rn-scale-0p5`, `rn-scale-2p83`, `rn-scale-8` | `route_scale` 0.5, 2.83, 8 | Routed scale below 1, near $\sqrt{k}$ (here $\sqrt 8 = 2.83$) and at $k$. |
+| `rn-softcap-3` | `router_softcap=3` | Logits become $`3\tanh(\ell/3)`$. The cap is chosen to bind; Grok's 30 only bites near the cap. |
+| `rn-innorm` | `router_in_norm=True` | The router sees $x/\mathrm{rms}(x)$; the experts still read $x$. Parameter-free (Gemma's learned scale is not included). |
+| `rn-lognorm` | `logit_norm=1.0` | Each token's logits are standardised over the 64 experts (Skywork-style gating-logit normalisation). The factor 1.0 is our choice, not a published value. |
+| `rn-bf16` | `router_fp32=False` | The router matmul and score run in bf16. |
+
+The options are fields of `MoECfg`; with the defaults (`router_softcap=0`, `router_in_norm=False`, `logit_norm=0`) the routing code path and its numbers are bit-identical to before (tested). They apply in the order input norm, matmul, logit norm, soft-cap, score, in the router's own precision, and are rejected for `router='hash'` and ignored by the forced-even control. Tests (`tests/unit/test_router_numerics.py`) cover: soft-cap bounds and gradient, renormalised weights summing to `route_scale`, input-scale invariance of the normalised router, standardised logits, composition order, and a constructed example in which a bf16 router flips the winner of two near-tied experts on about half the tokens while the fp32 router (against a float64 reference) does not flip any.
+
+The fp32-versus-bf16 flip rate as a logged training-time probe is part of the monitoring work ([#23](https://github.com/sourav-dhar/moe-lab/issues/23)), not of this study's code.
+
+Cost: 16 runs at the logged mean of about \$0.34 per 30M-token H100 run is about \$5.4; the repo's cost guard estimates \$5.55 for the wave. Study [#21](https://github.com/sourav-dhar/moe-lab/issues/21).
 
 ## How to read the result
 
@@ -30,7 +45,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 
 ## Status
 
-**Not run yet ([open issue #21](https://github.com/sourav-dhar/moe-lab/issues/21); help wanted).** No code or results yet; this page is the pre-registration of what will be tested. To be updated with the results PR.
+**Not run yet ([open issue #21](https://github.com/sourav-dhar/moe-lab/issues/21)).** The options, arms and tests are in the repository; no result exists for the eight arms. This page is the pre-registration of what will be tested. To be updated with the results PR.
 
 ## Read further
 
