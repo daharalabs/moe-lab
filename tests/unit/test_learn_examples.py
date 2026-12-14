@@ -91,7 +91,7 @@ def test_arms_named_in_the_pages_exist_and_not_run_yet_means_no_result_file():
                 assert tok in runs or tok in arms.waves(), f'{name}: unknown arm or wave {tok}'
     for arm in ('ec-cf1', 'ec-cf2', 'rt-relu', 'rt-relu-s1', 'mod-c125', 'mod-moe-c125', 'stable-f6m', 'stable-f15m', 'stable-ctl', 'mtp-d1',
                 'mtp-d2', 'mtp-d1-w01', 'rn-nonorm', 'rn-scale-0p5', 'rn-scale-2p83', 'rn-scale-8', 'rn-softcap-3', 'rn-innorm',
-                'rn-lognorm', 'rn-bf16', 'mon-ref', 'mon-forced-even'):
+                'rn-lognorm', 'rn-bf16', 'mon-forced-even'):
         assert arm in runs and arm not in results, f'{arm}: "not run yet" requires a registered arm and no result file'
     assert 'ec' in arms.waves() and 'relu' in arms.waves()
 
@@ -307,21 +307,26 @@ def test_load_balancing_results():
     val = lambda n: run(n)['final_val']                                               # noqa: E731
     assert round(sum(run('bal-none')['curve']['dead'][-9:]) / 9) == 246
     assert round(run('bal-none')['tok_per_s']) == 47650 and round(run('bal-bias-seq')['tok_per_s']) == 103028 and round(run('bal-aux')['tok_per_s']) == 137185
-    assert f(val('bal-bias-fast')) == '4.7899' and f(val('bal-bias')) == '4.6067' and f'{val("bal-bias-fast") - val("bal-bias"):+.2f}' == '+0.18'
+    assert f(val('bal-bias-fast')) == '4.7899' and f(val('bal-bias')) == '4.6067' and f'{val("bal-bias-fast") - val("bal-bias"):+.3f}' == '+0.183'
+    assert f'{val("bal-bias-fast") - val("bal-bias-seq"):+.3f}' == '+0.133' and run('bal-bias-fast')['cfg']['seq_aux'] == run('bal-bias-seq')['cfg']['seq_aux'] == 1e-4
     assert (f(val('bal-aux-1e-1')), f(val('bal-aux')), f(val('bal-aux-1e-3'))) == ('4.7187', '4.7074', '4.6393')
     assert f(val('bal-none')) == '4.6670' and f(val('bal-bias-seq')) == '4.6569'
-    has('02-load-balancing', '246 of 768', '47,650', '103,028', '137,185', '4.7899', '4.6067', '+0.18', '4.7187', '4.7074', '4.6393', '4.6569')
+    has('02-load-balancing', '246 of 768', '47,650', '103,028', '137,185', '4.7899', '4.6067', '+0.133', '+0.183', '4.7187', '4.7074', '4.6393', '4.6569')
 
 
 # ------------------------------------------------------------------ priority 2 pages
 def test_expert_choice_example():
     e = X.expert_choice()
     assert e['c'] == math.ceil(6 * 2 / 3) == 4
-    assert e['picks'] == [[0, 1, 2, 3], [4, 3, 2, 5], [5, 4, 1, 2]] and all(len(p) == 4 for p in e['picks'])       # exactly c tokens per expert
-    assert e['experts_per_token'] == [1, 2, 3, 2, 2, 2] and sum(e['experts_per_token']) == 12
+    assert e['picks'] == [[0, 1, 2, 3], [4, 3, 2, 5], [5, 4, 2, 3]] and all(len(p) == 4 for p in e['picks'])       # exactly c tokens per expert
+    assert e['experts_per_token'] == [1, 1, 3, 3, 2, 2] and sum(e['experts_per_token']) == 12
     assert e['token_choice_load'] == [4, 6, 2] and all(len(r) == 2 for r in e['token_choice'])
-    has('expert-choice', '$`c=\\lceil6\\cdot2/3\\rceil=4`$', 'Expert 0 takes tokens 0, 1, 2, 3', 'expert 1 takes tokens 4, 3, 2, 5', 'expert 2 takes tokens 5, 4, 1, 2',
-        '$`[1,2,3,2,2,2]`$', '$`[4,6,2]`$')
+    import torch
+    by_topk = torch.tensor(e['scores']).topk(2, dim=-1).indices                          # the loads do not depend on the tie rule
+    assert torch.bincount(by_topk.reshape(-1), minlength=3).tolist() == [4, 6, 2]
+    assert all(len(set(col)) == 4 for col in e['picks'])
+    has('expert-choice', '$`c=\\lceil6\\cdot2/3\\rceil=4`$', 'Expert 0 takes tokens 0, 1, 2, 3', 'expert 1 takes tokens 4, 3, 2, 5', 'expert 2 takes tokens 5, 4, 2, 3',
+        '$`[1,1,3,3,2,2]`$', '$`[4,6,2]`$')
 
 
 def test_mixture_of_depths_example():
@@ -405,3 +410,34 @@ def test_monitoring_scopes_example():
     r = X.maxvio_scopes()
     assert r['micro'] == 0.0 and r['per_sequence'] == [1.0, 1.0] and r['per_sequence_counts'] == [[2, 2, 0, 0], [0, 0, 2, 2]]
     has('monitoring-metrics', 'MaxVio 0.0', 'MaxVio 1.0', 'Intuition')
+
+
+def test_aux_alpha_gaps_are_all_under_the_bar():
+    v = [run(n)['final_val'] for n in ('bal-aux-1e-1', 'bal-aux', 'bal-aux-1e-3')]
+    assert max(v) - min(v) < 0.09                                                          # every pairwise gap is under the bar
+    has('02-load-balancing', 'all under 0.09')
+
+
+def test_readme_seam_wording_matches_the_results():
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    t = X.seam_table()
+    gap = t['up-slice']['final'] - t['up-slice-noscale']['final']
+    assert f(gap, 3) == '0.047' and gap < 0.09
+    ranked = sorted((a for a in t if a.startswith('up-')), key=lambda a: t[a]['final'])
+    assert ranked.index('up-slice') == 4 and ranked.index('up-copy') == 6                   # fifth and seventh of seven
+    for s in ('finished 0.047 ahead of the exact slice, one seed and under the 0.09 bar, so inconclusive',
+              'the two exact arms finished fifth and seventh of seven',
+              'finished seventh and fifth of seven', 'I cannot say the no-scale arm is better',
+              'cannot attribute it to renormalisation alone', "I do not attribute `up-copy`'s last place (+0.110) to it",
+              'that is my leading explanation for the ranking, and no run isolates it',
+              'consistent with load evening out setting the ranking (one seed, not isolated)', 'tie at the growth step', '| bias γ = 1e-2 + seq 1e-4 |'):
+        assert s in readme, s
+    for s in ('does not decide the outcome', 'finished *behind* the inexact ones', 'relearns faster from the shock', 'that, not the seam, decided',
+              '23–45M'):
+        assert s not in readme, s
+    m = {a: round(v / 1e6, 1) for a, v in X.maxvio_below_one().items()}
+    assert (m['up-slice-noscale'], m['up-drop'], m['up-partition'], m['up-slice'], m['up-shared']) == (22.9, 35.1, 36.4, 36.4, 44.2)
+    for s in ('no-scale slice at 72.9M, drop at 85.1M, partition and exact slice at 86.4M, shared at 94.2M', '23M to 44M'):
+        assert s in readme, s
+    # the second seed of the pair that was repeated agrees within 0.001
+    assert abs(run('up-shared')['final_val'] - run('up-shared-s1')['final_val']) < 0.001 and abs(run('dense-cont')['final_val'] - run('dense-cont-s1')['final_val']) < 0.001

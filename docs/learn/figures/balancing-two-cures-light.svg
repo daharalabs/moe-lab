@@ -23,7 +23,7 @@
 <text x="348" y="98.5" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#f5f0e6">1</text>
 <text x="368" y="99" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#1c1a16">auxiliary loss</text>
 <text x="344" y="124" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" fill="#1c1a16">L_aux = α · E · Σ f_i P_i</text>
-<text x="344" y="144" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" fill="#1c1a16">= 1.2 here, 1.0 if even</text>
+<text x="344" y="144" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" fill="#1c1a16">= 1.2 here (α = 1), 1.0 if even</text>
 <text x="344" y="164" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">adds a penalty to the loss;</text>
 <text x="344" y="184" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">its gradient moves the router</text>
 <rect x="330" y="202" width="290" height="118" rx="3" fill="#d9e6e3" stroke="#2d5f66" stroke-width="1"/>

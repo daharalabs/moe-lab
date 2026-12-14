@@ -46,6 +46,8 @@ A block is MoD when `i % mod_every == mod_every - 1`, so with `mod_every=2` bloc
 
 ## What we measured here
 
+**What you can take away today:** skipped tokens pass through exactly unchanged and the FLOP saving is about 27%; whether quality holds at equal FLOPs is not measured yet.
+
 **Implemented, not run yet ([open issue #14](https://github.com/sourav-dhar/moe-lab/issues/14)).** The code, unit tests (capacity counts, skipped tokens copied unchanged, gradient to the router, causality of the evaluation path, bit-identical defaults) and the arms are in. No GPU run has been made, so there is no loss or throughput result. This page is the pre-registration of what will be tested; it will be updated with the results.
 
 Fields `ModelCfg.mod_capacity` (0 = off), `mod_every` and `mod_eval`; code in `moelab/mod.py`, arms in `moelab/arms/mod.py`. With the default `mod_capacity=0` every number is unchanged (checked bit for bit). Arms, 30M tokens, capacity 12.5%, every other block, two seeds each:

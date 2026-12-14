@@ -6,7 +6,7 @@
 
 Imagine steering a boat with one huge oar and one tiny one. AdamW scales each *individual number* of the update by its own gradient history, but a whole weight matrix can still end up being pushed almost entirely along one dominant direction, while the other directions barely move. **Muon** treats the whole matrix as one object: it takes the momentum matrix and *evens out how hard it pushes in every direction*, so the small oar pulls as hard as the big one.
 
-For an MoE there is a second question. Every expert is its own matrix. Muon can orthogonalise each expert separately, so a rarely picked expert moves as far per step as a busy one, but with few tokens in a step its update is noisy, and under AdamW an idle expert keeps drifting on momentum while under Muon it is frozen. That is part of why the study is interesting for MoE.
+For an MoE there is a second question. Every expert is its own matrix. In this repo's Muon each expert is orthogonalised separately, so a rarely picked expert moves as far per step as a busy one, but with few tokens in a step its update is noisy, and under AdamW an idle expert keeps drifting on momentum while under Muon it is frozen. That is part of why the study is interesting for MoE.
 
 ## Mechanism
 

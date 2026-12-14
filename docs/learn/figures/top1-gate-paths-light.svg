@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 336" role="img" aria-labelledby="t d"><title id="t">Why a renormalised top-1 router gets no gradient</title><desc id="d">With renormalisation the one chosen weight is always exactly 1, so the output does not depend on the router scores; with the raw gate it does.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a453a"/></marker></defs><rect width="640" height="336" fill="#f5f0e6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 356" role="img" aria-labelledby="t d"><title id="t">Why a renormalised top-1 router gets no gradient</title><desc id="d">With renormalisation the one chosen weight is always exactly 1, so the output does not depend on the router scores; with the raw gate it does.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a453a"/></marker></defs><rect width="640" height="356" fill="#f5f0e6"/>
 <text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#1c1a16">Why a renormalised top-1 router cannot learn</text>
 <line x1="20" y1="38" x2="620" y2="38" stroke="#1c1a16" stroke-width="1"/>
 <text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">toy layer, 4 experts, one token set, gradient of the output loss on the router</text>
@@ -40,4 +40,5 @@
 <text x="508" y="176" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">learns</text>
 <text x="20" y="300" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">In the runs: up-copy router gradient 1.10e-04 vs 1.26e-01 for up-copy-switch,</text>
 <text x="20" y="320" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">about 1,152 times smaller (mean of the logged windows, results/full).</text>
+<text x="20" y="340" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">The arms also differ in score, scale and balancer: not renormalisation alone.</text>
 </svg>
