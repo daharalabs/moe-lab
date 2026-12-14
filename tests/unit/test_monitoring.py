@@ -205,7 +205,8 @@ def _run(ci_env, ci_cfg, name, **kw):
     return train.run(cfg, verbose=False)
 
 
-OLD_CURVE = ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm', 'maxvio', 'maxvio_max', 'dead', 'entropy', 'z', 'dropped')
+OLD_CURVE = ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm', 'maxvio', 'maxvio_max', 'dead', 'entropy', 'z', 'dropped',
+             'zero_tok')
 
 
 @pytest.mark.parametrize('kw', [dict(balance='bias'), dict(d_shared=16, capacity_factor=1.0),
@@ -254,7 +255,7 @@ def test_site_exporter_ignores_the_new_keys(ci_env, f32, ci_cfg):
     from tools import export_site
     out = _run(ci_env, ci_cfg, 'exp', monitor=True)
     view = export_site.run_view(out)
-    assert set(view['curve']) == set(OLD_CURVE)  - {'lr'}              # exactly the keys the page already had
+    assert set(view['curve']) == set(OLD_CURVE) - {'lr', 'zero_tok'}              # exactly the keys the page already had
     assert not any(k.startswith('mon_') or k in monitoring.GLOBAL_KEYS or k == 'skipped' for k in view['curve'])
 
 
@@ -425,3 +426,32 @@ def test_enable_monitor_rejects_ranks_that_do_not_divide_the_experts(ci_env, f32
 def test_guarded_step_is_left_out_of_the_window_mean(ci_env, f32, ci_cfg, inject_nan):
     out = _run(ci_env, ci_cfg, 'g-mean', nonfinite_guard='skip')
     assert all(v == v for v in out['curve']['loss'] + out['curve']['gnorm'])         # no nan leaked into the logged means
+
+
+# ------------------------------------------------------------------ expert choice (no per-token top-k in training)
+def test_expert_choice_layer_skips_token_choice_metrics(f64):
+    m = layer(d_shared=8, router='expert_choice', balance='none', seq_aux=0.0, score='softmax')
+    x = torch.randn(2, 16, 16)
+    y = m(x)
+    out = m.mon.read(m.read_stats()['counts'])
+    for k in ('mv_mb_mean', 'mv_mb_p95', 'mv_mb_max', 'mv_seq_mean', 'mv_seq_p95', 'mv_seq_max',
+              'q_max', 'q_ent', 'q_max1_max2', 'q_rms', 'topk_mass'):
+        assert out[k] is None, k
+    assert not any(k.startswith(('fan_', 'cap_')) for k in out)
+    assert out['aux'] == pytest.approx(0.0) and out['shared_zero_den'] == 0 and out['shared_ratio'] > 0
+    assert len(out['expert_norm']) == 8 and all(v > 0 for v in out['expert_norm'])   # every expert gets exactly c tokens
+    assert sum(out['rank_load']) == 2 * 16 * 2 and out['rank_maxvio'] == 0.0           # c per expert: even by construction
+    m2 = layer(d_shared=8, router='expert_choice', balance='none', seq_aux=0.0, score='softmax', mon=False)
+    assert torch.equal(y, m2(x))                                                        # observing changes nothing
+
+
+def test_expert_choice_run_trains_identically_with_monitor_and_probes_work(ci_env, f32, ci_cfg):
+    kw = dict(router='expert_choice', balance='none', seq_aux=0.0, score='softmax', d_shared=16)
+    a = _run(ci_env, ci_cfg, 'ec-off', **kw)
+    b = _run(ci_env, ci_cfg, 'ec-on', monitor=True, **kw)
+    for key in OLD_CURVE:
+        assert a['curve'][key] == b['curve'][key], key
+    assert all(v is None for v in b['curve']['mon_mv_seq_p95'] + b['curve']['mon_q_max'])      # skipped, not zero
+    assert all(v is not None for v in b['curve']['mon_shared_ratio'] + b['curve']['mon_en_max_med'])
+    p = b['monitor']['probes']['probe'][-1]
+    assert len(p['flip']) == 2 and len(p['uniform']['actual']) == 2                              # eval is token choice: probes run
