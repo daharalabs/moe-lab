@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 288" role="img" aria-labelledby="t d"><title id="t">The shared expert share of the layer output</title><desc id="d">With the shared expert at weight 1 and routed weights summing to f, the shared share is 1 over 1 plus f: 28.6 percent at f 2.5 and 50 percent at f 1.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a453a"/></marker></defs><rect width="640" height="288" fill="#f5f0e6"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#1c1a16">How much of the layer output is the shared expert?</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#1c1a16" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">shared expert at weight 1, routed weights sum to f: share = 1 / (1 + f)</text>
+<text x="20" y="112" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" fill="#1c1a16">f = 2.5</text>
+<rect x="120" y="90" width="131.429" height="34" rx="2" fill="#a8321f"/>
+<rect x="251.429" y="90" width="328.571" height="34" rx="2" fill="#2d5f66"/>
+<text x="185.714" y="112" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#f5f0e6">shared 28.6%</text>
+<text x="415.714" y="112" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#f5f0e6">routed 71.4%</text>
+<text x="120" y="144" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">norm ratio shared / output = 0.2857 (identical experts)</text>
+<text x="20" y="196" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" fill="#1c1a16">f = 1</text>
+<rect x="120" y="174" width="230" height="34" rx="2" fill="#a8321f"/>
+<rect x="350" y="174" width="230" height="34" rx="2" fill="#2d5f66"/>
+<text x="235" y="196" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#f5f0e6">shared 50.0%</text>
+<text x="465" y="196" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#f5f0e6">routed 50.0%</text>
+<text x="120" y="228" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">norm ratio shared / output = 0.5000 (identical experts)</text>
+<text x="20" y="270" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">so the routed scaling factor decides how much the always-on expert carries</text>
+</svg>

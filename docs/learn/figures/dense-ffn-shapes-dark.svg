@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 316" role="img" aria-labelledby="t d"><title id="t">A dense SwiGLU feed-forward network and its shapes</title><desc id="d">x of width 384 goes through a gate matrix and an up matrix of 1,024 by 384, the silu of the gate is multiplied elementwise by up, and a down matrix of 384 by 1,024 returns to width 384.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c5bdab"/></marker></defs><rect width="640" height="316" fill="#151310"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#ece6d8">One dense SwiGLU feed-forward network</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#ece6d8" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">the 12-layer x 384 model: 384 → 1,024 → 384</text>
+<rect x="20" y="96" width="64" height="112" rx="3" fill="#25221c" stroke="#4a453a" stroke-width="1"/>
+<text x="52" y="144" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="20" font-style="italic" text-anchor="middle" fill="#ece6d8">x</text>
+<text x="52" y="168" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">384</text>
+<rect x="112" y="96" width="140" height="50" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="182" y="117" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">1  gate matrix</text>
+<text x="182" y="136" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">1,024 × 384</text>
+<rect x="112" y="158" width="140" height="50" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="182" y="179" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">2  up matrix</text>
+<text x="182" y="198" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">1,024 × 384</text>
+<line x1="84" y1="152" x2="112" y2="121" stroke="#c5bdab" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="84" y1="152" x2="112" y2="183" stroke="#c5bdab" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="284" y="96" width="130" height="112" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<text x="349" y="134" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">3  silu(gate)</text>
+<text x="349" y="156" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" text-anchor="middle" fill="#ece6d8">⊙ up</text>
+<text x="349" y="182" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">1,024 numbers</text>
+<line x1="252" y1="121" x2="284" y2="141" stroke="#c5bdab" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="252" y1="183" x2="284" y2="164" stroke="#c5bdab" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="446" y="102" width="108" height="100" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="500" y="140" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">4  down</text>
+<text x="500" y="164" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">384 × 1,024</text>
+<line x1="414" y1="152" x2="446" y2="152" stroke="#c5bdab" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="586" y="96" width="34" height="112" rx="3" fill="#25221c" stroke="#4a453a" stroke-width="1"/>
+<text x="603" y="144" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="20" font-style="italic" text-anchor="middle" fill="#ece6d8">y</text>
+<text x="603" y="168" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">384</text>
+<line x1="554" y1="152" x2="586" y2="152" stroke="#c5bdab" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="20" y="252" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#ece6d8">Weights: 3 × 384 × 1,024 = 1,179,648 per layer,</text>
+<text x="20" y="274" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#ece6d8">× 12 layers = 14,155,776 (the FFN of the whole dense model).</text>
+<text x="20" y="300" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">Row j of gate, row j of up and column j of down are one hidden unit (a neuron).</text>
+</svg>

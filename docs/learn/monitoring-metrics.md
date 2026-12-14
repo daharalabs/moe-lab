@@ -2,7 +2,14 @@
 
 *Study [#23](https://github.com/sourav-dhar/moe-lab/issues/23), code in [PR #83](https://github.com/sourav-dhar/moe-lab/pull/83), follow-up [#85](https://github.com/sourav-dhar/moe-lab/issues/85). Part of the [technique guide](README.md).*
 
-## The idea in one paragraph
+## Intuition
+
+A pilot does not fly on the speedometer alone. The loss is the speedometer: it says how fast you are learning, and it stays calm while an engine quietly fails. An MoE has quiet failures too: a router can collapse onto a few experts, an expert can die or grow rogue, a bf16 router can start making different choices from an fp32 one, and the loss can look flat through all of it. Monitoring metrics are the other dials on the panel, each one cheap to read and each one aimed at one quiet failure.
+
+The fourteen dials fall into three groups. **Balance gauges** say how evenly work is spread (MaxVio at two scopes, simulated per-rank load, fan-out, dropped assignments under capacity). **Gate and output gauges** say what the router and experts are doing with it (selected-weight statistics, shared-to-routed norm ratio, per-expert output norms, per-layer auxiliary loss, router flip rate). **Health gauges** say whether training itself is sane (parameter norm and zero-gradient fraction, the non-finite gradient guard, and the forced-uniform control that tells you what "random" would read). Every dial needs a reference value to be read against, which is why items 13 and the MaxVio noise floor matter more than they look.
+
+## What this study adds
+
 
 Loss alone hides MoE failures: routing can collapse or an expert can die while the loss stays flat. The handbook lists fourteen things worth logging instead. Twelve are implemented here as opt-in logging (`monitor=True`, `nonfinite_guard`) that adds no host synchronisation to a training step (except `nonfinite_guard='skip'`, which reads one scalar per step); two (items 10 and 11) are **not implemented** and are tracked in [#85](https://github.com/sourav-dhar/moe-lab/issues/85). One monitored run has been made on a GPU (`mon-ref`, one seed, descriptive only; its numbers are in [`results/full/ana_mon_ref.json`](../../results/full/ana_mon_ref.json) and the [README section](../../README.md#monitoring-metrics-23-the-first-monitored-run)). The items it exercised say what it read under *Where used*; the others are labelled *not run yet*, and where an older, related number exists in the repo it is cited and labelled as related.
 
@@ -30,6 +37,11 @@ One row per handbook item. "Function" is the formula in [`moelab/metrics.py`](..
 **Where each key lands.** `L.mon.<key>` is `layers[i]["mon"][key]` in `logs/<profile>/<run>.jsonl`; `curve.<key>` is the key in the result file's `curve` (mean over layers unless stated); `probe.<key>` is in `result["monitor"]["probes"]`. Window MaxVio (`maxvio`, `dead`, `entropy`, `dropped`) was logged before this study and is unchanged. Turning monitoring on does not change training: a monitored run is identical to an unmonitored one within CPU-thread noise (curves to 1e-3, final loss to 1e-5), and the layer outputs and gradients are identical bit for bit in float64 (tested in `tests/unit/test_monitoring.py`).
 
 ## How it works
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="figures/maxvio-scopes-dark.svg"><img src="figures/maxvio-scopes-light.svg" alt="Two sequences that each use two of four experts give counts 2, 2, 0, 0 and 0, 0, 2, 2, each with MaxVio 1.0; together they give 2, 2, 2, 2 with MaxVio 0.0." width="100%"></picture>
+
+The figure is item 1 in one picture: the same routing is perfectly even for the batch and lopsided inside every sequence. Each item below follows the same fixed fields (definition, formula as implemented, worked example, healthy or unhealthy, where used, pitfalls), and every worked example is a real function applied to a tiny hand-checkable input.
+
 
 Notation, as in the docstrings. A layer routes $`N`$ tokens, each to $`k`$ of $`E`$ experts. $`c_e`$ is the number of (token, expert) assignments that went to expert $`e`$, so $`\sum_e c_e = Nk`$, and the even load is $`\bar c = Nk/E`$. $`q_t`$ is the $`k`$ selected gate weights of token $`t`$ divided by their sum. Each worked example below is computed by a test (`tests/unit/test_monitoring_docs.py`) from the function named in its formula line, in float64 on the CPU.
 
@@ -174,6 +186,20 @@ Two arms in wave `monitor` (`moelab/arms/monitor.py`), 30M tokens each, one seed
 A metric passes its test when it equals a hand-computed value on a synthetic input; that is done. There is no loss verdict. The checks are: the monitored run's loss and window MaxVio equal the unmonitored `bal-bias-seq` run within seed noise (monitoring must not change training), and the micro-batch MaxVio is read against its floor (item 13). For `mon-ref` against `bal-bias-seq` (same seed 0): final validation loss 4.6625 against 4.6569 (+0.0056; the five unmonitored seeds end between 4.6113 and 4.6852); window MaxVio, mean of the last 10 logs, 0.367 against 0.402 (five seeds 0.323 to 0.413). Three training-curve keys lie outside the five-seed range: entropy (3.618 against 3.686; seeds 3.648 to 3.722) and the logged log-sum-exp square `z` (16.24 against 17.47; 17.23 to 18.99) below, `maxvio_max` (the largest window MaxVio of any layer, 0.977 against 0.737; 0.654 to 0.922) above. The summed `aux` is above the range by 0.000004 and tokens per second is below it (99,071 to 111,393). One monitored run cannot say whether that is run-to-run variation. The full comparison is in the [README section](../../README.md#monitoring-metrics-23-the-first-monitored-run). `mon-forced-even` has no result.
 
 Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and both seeds agree in sign (seed noise at 30M tokens is 0.03 to 0.09); a mechanism metric (MaxVio, dead experts, GPUs per token, …) counts if it changes at least 2× on both seeds; anything else is reported as *inconclusive*.
+
+## Common mistakes
+
+1. **Reading a MaxVio without its noise floor.** At a small scope random routing is already far from 0 (0.238 for a 1,024-token sequence at $`E=64`$, $`k=8`$, item 1).
+2. **Comparing window MaxVio with micro-batch MaxVio.** They average over different numbers of assignments and are not on one scale.
+3. **Trusting the loss alone.** Collapse, dead experts and rogue experts look like a flat loss (handbook 3.6).
+4. **Assuming the metrics cost nothing.** They add no host synchronisation, but a monitored run costs one extra norm over the expert outputs per layer per step, not yet measured on a GPU.
+5. **Quoting a metric from a run that has not happened.** Every item here is *implemented, not run yet*; the older related numbers are labelled as related.
+
+## Where it is in the code
+
+[`moelab/metrics.py`](../../moelab/metrics.py): the pure functions (`maxvio`, `maxvio_by_scope`, `summarize`, `selected_weight_stats`, `topk_mass`, `param_norm`, `zero_fraction`, `shared_routed_ratio`, `topk_flip_rates`, `segment_norm_sums`, `expert_norm_ratios`, `contiguous_placement`, `greedy_placement`, `rank_loads`, `rank_maxvio`, `is_finite_scalar`, `fanout`, `uniform_reference`, `maxvio_noise_floor`, `capacity_overflow`). [`moelab/monitoring.py`](../../moelab/monitoring.py): the collector `LayerMonitor` and the probes (`enable_monitor`). The `monitor` wave is in [`moelab/arms/monitor.py`](../../moelab/arms/monitor.py). Item 1's example: [`tools/learn_examples.py`](../../tools/learn_examples.py) (`maxvio_scopes`), checked by `tests/unit/test_learn_examples.py`.
+
+**Glossary links:** [MaxVio](../GLOSSARY.md#maxvio) · [MaxVio scopes](../GLOSSARY.md#maxvio-scopes-micro-batch-and-per-sequence) · [MaxVio noise floor](../GLOSSARY.md#maxvio-noise-floor) · [Selected-weight statistics](../GLOSSARY.md#selected-weight-statistics) · [Expert output-norm ratios](../GLOSSARY.md#expert-output-norm-ratios) · [Shared-to-routed norm ratio](../GLOSSARY.md#shared-to-routed-norm-ratio) · [Router precision and flip rate](../GLOSSARY.md#router-precision-and-flip-rate) · [Uniform reference](../GLOSSARY.md#uniform-reference-forced-uniform-comparison) · [Forced-even control](../GLOSSARY.md#forced-even-control) · [Dead experts](../GLOSSARY.md#dead-experts)
 
 ## Status
 

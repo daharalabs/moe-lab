@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 336" role="img" aria-labelledby="t d"><title id="t">Two ways to even out expert load</title><desc id="d">Loads 40, 30, 20 and 10 with mean 25; an auxiliary loss changes the loss, a bias nudge changes only which experts are selected.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c5bdab"/></marker></defs><rect width="640" height="336" fill="#151310"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#ece6d8">Two ways to even out the load</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#ece6d8" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">four experts, loads 40, 30, 20, 10 tokens (mean 25)</text>
+<rect x="40" y="110" width="44" height="120" rx="2" fill="#e8836b"/>
+<text x="62" y="104" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">40</text>
+<text x="62" y="250" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e0</text>
+<rect x="102" y="140" width="44" height="90" rx="2" fill="#e8836b"/>
+<text x="124" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">30</text>
+<text x="124" y="250" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e1</text>
+<rect x="164" y="170" width="44" height="60" rx="2" fill="#86b5b5"/>
+<text x="186" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">20</text>
+<text x="186" y="250" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e2</text>
+<rect x="226" y="200" width="44" height="30" rx="2" fill="#86b5b5"/>
+<text x="248" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">10</text>
+<text x="248" y="250" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e3</text>
+<line x1="30" y1="230" x2="290" y2="230" stroke="#ece6d8" stroke-width="1"/>
+<line x1="30" y1="155" x2="290" y2="155" stroke="#c5bdab" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="290" y="149" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="end" fill="#a39b86">mean 25</text>
+<text x="20" y="278" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" fill="#ece6d8">MaxVio = (40 − 25) / 25 = 0.6</text>
+<rect x="330" y="74" width="290" height="118" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<circle cx="348" cy="94" r="11" fill="#e8836b"/>
+<text x="348" y="98.5" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#151310">1</text>
+<text x="368" y="99" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ece6d8">auxiliary loss</text>
+<text x="344" y="124" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" fill="#ece6d8">L_aux = α · E · Σ f_i P_i</text>
+<text x="344" y="144" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" fill="#ece6d8">= 1.2 here, 1.0 if even</text>
+<text x="344" y="164" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">adds a penalty to the loss;</text>
+<text x="344" y="184" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">its gradient moves the router</text>
+<rect x="330" y="202" width="290" height="118" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<circle cx="348" cy="222" r="11" fill="#e8836b"/>
+<text x="348" y="226.5" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#151310">2</text>
+<text x="368" y="227" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#ece6d8">bias nudge</text>
+<text x="344" y="252" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" fill="#ece6d8">b_i ← b_i + u · sign(mean − T_i)</text>
+<text x="344" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" fill="#ece6d8">steps: −1 −1 +1 +1 (×10⁻³)</text>
+<text x="344" y="292" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">changes who is SELECTED;</text>
+<text x="344" y="312" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">the loss never sees it</text>
+</svg>

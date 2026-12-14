@@ -1,73 +1,92 @@
 # Soft MoE and ReMoE
 
-*Study [#15](https://github.com/sourav-dhar/moe-lab/issues/15). Part of the [technique guide](README.md).*
+*Study [#15](https://github.com/sourav-dhar/moe-lab/issues/15). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md) and [router scoring](01-router-scoring.md).*
 
-## The idea in one paragraph
+## Intuition
 
-Top-k selection is a hard, non-differentiable choice. Two ways around it. Soft MoE never selects: each expert slot receives a weighted average of all tokens, which is fully smooth but mixes tokens together and so cannot be used for causal language modelling. ReMoE replaces the softmax-then-top-k with a ReLU: an expert is active when its logit is positive and silent otherwise, so the choice is smooth, per-token and causal.
+Top-$`k`$ routing is a hard yes/no: the waiter either sends the order to a cook or he does not, and a yes/no has no slope, so the router can only learn through the weights. There are two ways to make the choice smooth.
 
-## How it works
+**Soft MoE** never chooses. Every cook receives a *smoothie* of all the orders, blended with weights, and every order's plate is a smoothie of what the cooks made. Nothing is hard, everything is differentiable. The problem for a language model is that the smoothie contains the orders that come *later in the same sentence*, so a plate can carry information about the word it is supposed to predict.
 
-**Soft MoE** (reference code in `moelab/softmoe.py`, not wired into the model). With logits $L=X\Phi$ of shape [tokens, slots], every slot input is a softmax-over-*tokens* mixture of the sequence and every token output is a softmax-over-*slots* mixture of the slot outputs:
+**ReMoE** gives every cook a switch that is on when the waiter's rating is positive and off otherwise (a ReLU). The choice is smooth in the rating, per-order (so causal), and the number of cooks per order can vary. A thermostat keeps the fraction of switched-off cooks near a target.
 
-```
-slot input   X~_s = sum_t softmax_t(L[:, s]) x_t        (dispatch: each slot averages ALL tokens)
-slot output  Y~_s = expert(X~_s)                        (expert e owns slots e*p .. (e+1)*p - 1)
-token output y_t  = sum_s softmax_s(L[t, :]) Y~_s       (combine)
-```
+## Mechanism
 
-**ReMoE** (`router='relu'` in `moelab/moe.py`). The gate of expert $e$ is $g_e=\text{ReLU}(\ell_e)$ and the layer output is $\text{route\_scale}\cdot\sum_e g_e E_e(x)$. An expert is active exactly when its gate is positive, so the number of active experts varies per token and per layer. Sparsity is steered by an extra loss term and an adaptive coefficient:
+### Soft MoE (reference code, not a training arm)
 
-```
-L = L_lm + lambda * L_reg          L_reg = (1/L) sum_layers  mean_t sum_e f_e g_te      (Eq. 10; relu_lb=False: plain L1, Eq. 9)
-f_e = E / (k N) * #{tokens with g_e > 0}   (no gradient; N tokens in the batch; > 1 for experts busier than k/E)
-lambda <- lambda * alpha ** sign((1 - k/E) - S)       S = share of gates that are zero, averaged over all ReLU layers (Eq. 7-8)
-```
+With token-slot logits $`L=X\Phi`$ of shape [tokens, slots]:
 
-`lambda` starts at `relu_lambda0` = 1e-8 and `alpha` = `relu_alpha` = 1.2 (the paper's values). `k` (`top_k`) is only the sparsity *target* $\frac{E-k}{E}$; no token is cut off at $k$ experts.
+1. **Dispatch.** Each slot's input is a softmax-over-*tokens* mixture of the whole sequence.
+2. **Experts.** Expert $`e`$ owns a block of $`p`$ slots and processes those slot inputs.
+3. **Combine.** Each token's output is a softmax-over-*slots* mixture of the slot outputs.
 
-Worked examples (each checked by a test).
+Every slot depends on every token, later ones included: this is the leak. The paper lists it as a limitation of auto-regressive use (section 6) and suggests causal masks; the repo ships a prefix-restricted variant as a diagnostic.
 
-- ReMoE gates: logits $[1.2,-0.4,0.3,-2.0,0.8]$ give gates $[1.2,0,0.3,0,0.8]$, 3 active of 5.
-- ReMoE regulariser: two tokens, three experts, $k=1$, gates $[[1,0,2],[0,0,3]]$. Active counts are $[1,0,2]$, so $f=\frac{3}{1\cdot 2}[1,0,2]=[1.5,0,3]$ and $L_{reg}=\frac12(1.5\cdot1+3\cdot2+3\cdot3)=8.25$; the plain L1 value is $(3+3)/2=3$. The gradient on every active gate is $f_e/N$, zero on inactive gates.
-- Controller: sparsity below the target multiplies $\lambda$ by $\alpha$, above divides by $\alpha$, exactly on target leaves it, a step with no training tokens leaves it.
+### ReMoE (`router='relu'`)
 
-## Does Soft MoE work for autoregressive decoding? No, and here is the test
+1. **Gates.** The gate of expert $`e`$ is $`g_e=\text{ReLU}(\ell_e)`$; an expert is active exactly when its gate is positive.
+2. **Output.** $`\text{route\_scale}\cdot\sum_eg_eE_e(x)`$: the number of active experts varies per token and per layer.
+3. **Penalty.** A regulariser $`\lambda L_{reg}`$ is added to the loss to push gates towards zero.
+4. **Controller.** After every step the coefficient $`\lambda`$ is multiplied or divided by $`\alpha`$ so that the share of zero gates moves to the target $`1-k/E`$; `top_k` is only the *target*, not a hard limit.
 
-The paper lists this as a limitation (section 6, "Auto-regressive decoding"): learning to merge all tokens makes causality between past and future tokens hard to preserve, and it suggests causal masks as a direction it leaves for future work. `tests/unit/test_soft_moe.py` demonstrates the leak.
+<picture><source media="(prefers-color-scheme: dark)" srcset="figures/relu-controller-loop-dark.svg"><img src="figures/relu-controller-loop-light.svg" alt="The ReMoE sparsity controller as a loop: gates are ReLU outputs, the share of zero gates is measured and compared with the target 0.875, the coefficient lambda is raised or lowered by a factor 1.2, the penalty shrinks open gates and the sparsity changes." width="100%"></picture>
 
-Worked example (verified). Two slots whose parameters are the identity, slot 0 scoring tokens by their first coordinate and slot 1 by their second; three tokens $[1,0],[0,1],[1,1]$. The slot inputs are $[0.845,0.578]$ and $[0.578,0.845]$. Change only token 3 from $[1,1]$ to $[5,-3]$: slot 0's input becomes $[4.896,-2.920]$ and slot 1's $[0.331,0.682]$. Every slot depends on every token, later ones included, so the output at position 1 changes although tokens 1 and 2 did not.
+### When it helps, when it fails
 
-What the tests establish:
+ReMoE is reported (paper) to be fully differentiable and to scale better than top-$`k`$ routing. Failure modes: the number of active experts per token varies and must be controlled; the regulariser both steers sparsity and balances load; and ReLU gates can all die (an expert whose gate is zero for every token gets no gradient from the language loss, and lowering $`\lambda`$ cannot reopen it). In a CPU toy on uniform random tokens (no signal to pull gates back open) the controller overshot to 0.9 to 1.0 sparsity for several seeds and $`\lambda`$ ran to its floor; on a learnable Markov source the same toy held the target for every seed tried. So the achieved-sparsity and $`\lambda`$ curves are the thing to watch, and a collapse there is a finding, not noise. At initialisation about half the gates are open (a near-dense start the paper also describes), so early steps cost several times a top-$`k`$ layer's expert work.
 
-- **The plain layer leaks.** The standard causality check (perturb only the tokens after position $t$, require identical outputs up to $t$) fails for Soft MoE and passes for a SwiGLU control; the Jacobian of an earlier output with respect to every later input is non-zero for every (earlier, later) pair.
-- **The leak survives in a real block.** Replacing only the feed-forward layer of the repo's transformer block (causal attention, residual) by Soft MoE makes the whole block fail the same check.
-- **Why it would matter for training (reasoning, not measured).** If the output at position $t$ can carry information about token $t+1$, which is the training target, a language model could in principle lower its training loss by reading the answer instead of predicting it, and generation has no future to read. The paper states that causality between past and future tokens has to be preserved during training. No model was trained here, so no loss effect is shown.
-- **A prefix-restricted variant is causal** (`soft_moe_forward(..., causal=True)`, `SoftMoE(..., causal=True)`): position $t$ gets its own slot inputs, a softmax over tokens $j\le t$ only, and uses only those. It passes the same check, matches the plain version exactly at the last position, and with identity experts reproduces its own token at the first position. **The price:** experts run on slot inputs of shape [tokens, slots] instead of [slots], so expert work grows by the sequence length and is slots/k times that of a top-k layer, and the dispatch weights need tokens x tokens x slots memory. It is a diagnostic written to show what causality costs, not an efficient layer, and nothing here says it trains well. I did not search for prior work on it beyond the paper and do not claim it is new. Incremental decoding with it was not implemented or tested.
+## Math
 
-## Why it might help and when it fails
+**Soft MoE.** With $`L\in\mathbb{R}^{T\times S}`$:
 
-ReMoE is reported (paper) to be fully differentiable and to scale better than top-k routing. Failure modes: the number of active experts per token varies and must be controlled (the controller above, with `lambda` clamped to [1e-30, 1e6] as a numerical guard only), the regulariser both steers sparsity and balances load, and ReLU gates can all die (an expert whose gate is zero for every token receives no gradient from the language loss). A dead gate cannot be revived by the controller: a ReLU gate that is closed for every token gets no gradient, so if sparsity overshoots badly, lowering `lambda` does not reopen it. In a CPU toy on uniform random tokens (no learnable signal to pull gates back open) the controller overshot to 0.9 to 1.0 sparsity for several seeds and `lambda` ran to its floor; on a learnable Markov source the same toy held the target for every seed tried. So the achieved-sparsity and `lambda` curves of the arms are the thing to watch, and a collapse there is a finding, not noise. At initialisation about half the gates are open (a near-dense start that the paper also describes), so early steps cost several times a top-k layer's expert work.
+$$\tilde X_s=\sum_t\operatorname{softmax}_t(L_{:,s})\,x_t,\qquad \tilde Y_s=\text{expert}(\tilde X_s),\qquad y_t=\sum_s\operatorname{softmax}_s(L_{t,:})\,\tilde Y_s$$
 
-Deviations from the paper's recipe, so nobody reads more into the arms than is there: one coefficient for the whole network with $L$ the number of ReLU layers (as in the paper's formulas); router weights use the repo's usual `router_init` (0.002) rather than anything tuned for ReLU; fp32 router; `top_k` as the target is the only place $k$ enters; no expert capacity and no shared-expert coupling; the paper's model, data and Megatron-LM implementation are not reproduced.
+**ReMoE.** For $`N`$ tokens, $`E`$ experts and $`L`$ ReLU layers, with the activation count $`f_e=\frac{E}{kN}\#\{t:g_{te}>0\}`$ (no gradient):
 
-## What moe-lab tests
+$$L=L_{lm}+\lambda L_{reg},\qquad L_{reg}=\frac1L\sum_{\text{layers}}\frac1N\sum_t\sum_ef_e\,g_{te},\qquad \lambda\leftarrow\lambda\,\alpha^{\operatorname{sign}\left((1-k/E)-S\right)}$$
 
-Implemented here: `router='relu'` (fields `relu_lambda0`, `relu_alpha`, `relu_lb`), the controller in `GPT.update_bias` (all on the device, no host synchronisation), logging of `sparsity` (share of zero gates), `active_mean` (experts per token) and `relu_lambda` per layer, and the Soft MoE reference with its leakage tests. Soft MoE has no training arm.
+$`S`$ is the share of zero gates averaged over all ReLU layers; $`\lambda`$ starts at `relu_lambda0` $`=10^{-8}`$ and $`\alpha=1.2`$ (the paper's values). `relu_lb=False` gives the plain L1 norm. The gradient of $`L_{reg}`$ on every active gate is $`f_e/N`$ (or $`1/N`$ for plain L1) and zero on inactive gates.
 
-Run plan, not run yet. Arms `rt-relu` (seed 0) and `rt-relu-s1` (seed 1), 64 x 128 experts with sparsity target 1 - 8/64 = 0.875, 30M tokens, AdamW 2e-3, the same recipe and data as the `bal-*` arms, `recompute=True` and `ce_chunk=4096` as the k=32 growth arm because the early near-dense phase has about 4x the rows (memory precaution, to be confirmed on the first run). Baselines already on main: `bal-bias` / `bal-bias-s1` (sigmoid + bias update) and `bal-aux-1e-3` / `bal-aux-1e-3-s1` (softmax + Switch loss). Launch: `modal run tools/modal_app.py --task wave --names relu`. Cost: `make ablation NAME=rt-relu` prints \$0.88 per run, but it borrows the throughput of `bal-none-sigmoid` (48,486 tokens/s, a collapsed-routing run), so it is an upper-side figure; the logged mean for a 30M-token H100 run is about \$0.34. The ReMoE throughput itself is unmeasured (early near-dense steps and recompute make it slower than a top-8 arm), so the pair is expected between \$0.7 and \$1.8. Metrics: val, achieved sparsity (`curve['sparsity']`), MaxVio (`curve['maxvio']`, computed from active-gate counts per expert), plus experts per token.
+## Worked example
 
-## How to read the result
+All three examples are recomputed by the test with the repo's functions.
 
-Win: achieved sparsity averaged over the last third of training within 0.05 of 0.875 (a pre-declared tolerance; a run is only about 915 steps, and a toy CPU check of the controller stayed within about 0.03 of its target, so a tighter bar would mostly measure step noise), and val within 0.09 of `bal-bias` on both seeds, or better by more than 0.09 on both. Loss: val worse by more than 0.09 on both seeds. Inconclusive: sparsity ends outside that 0.05 band (a miss is read as inconclusive, not as a loss for ReMoE), or never settles near the target (then the comparison is not at equal compute), or the seeds disagree. A MaxVio change counts only if it moves at least 2x on both seeds. ReMoE's per-token expert count varies, so equal *average* sparsity is not equal per-token compute; say so when reporting.
+**ReMoE gates.** Logits $`[1.2,-0.4,0.3,-2.0,0.8]`$ give gates $`[1.2,0,0.3,0,0.8]`$: 3 of 5 active.
 
-Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and both seeds agree in sign (seed noise at 30M tokens is 0.03 to 0.09); a mechanism metric (MaxVio, dead experts, GPUs per token, …) counts if it changes at least 2× on both seeds; anything else is reported as *inconclusive*.
+**ReMoE regulariser.** Two tokens, three experts, $`k=1`$, gates $`[[1,0,2],[0,0,3]]`$. Active counts are $`[1,0,2]`$, so $`f=\frac{3}{1\cdot2}[1,0,2]=[1.5,0,3]`$ and $`L_{reg}=\frac12(1.5\cdot1+3\cdot2+3\cdot3)=8.25`$; the plain L1 value is $`(3+3)/2=3`$.
 
-## Status
+**The controller.** With the target 0.875: sparsity 0.5 (below) multiplies $`\lambda`$ by 1.2; sparsity 0.95 (above) divides it by 1.2 (to 0.8333); exactly on target leaves it at 1.0; a step with no training tokens leaves it.
 
-**Code and tests done, training arms not run yet ([open issue #15](https://github.com/sourav-dhar/moe-lab/issues/15)).** Soft MoE: leakage demonstrated by test (no training). ReMoE: implemented and tested on CPU (hand-computed gates, regulariser, gradient and controller; causality; sparsity reaches the target on a tiny model fed a learnable Markov source (paper defaults `relu_lambda0`=1e-8 and `relu_alpha`=1.2, four seeds in the test, twelve checked by hand: last-quarter sparsity 0.744 to 0.760 against 0.75, never clamped; this 450-step, 2-layer, 8-expert toy shows the rule can hold a target, not how a 915-step run of the real model behaves); defaults bit-identical); `rt-relu` and `rt-relu-s1` have no results yet.
+**Soft MoE leaks.** Two slots whose parameters are the identity (slot 0 scores tokens by their first coordinate, slot 1 by their second); three tokens $`[1,0],[0,1],[1,1]`$. The slot inputs are $`[0.845,0.578]`$ and $`[0.578,0.845]`$. Change only token 3 from $`[1,1]`$ to $`[5,-3]`$: slot 0's input becomes $`[4.896,-2.920]`$ and slot 1's $`[0.331,0.682]`$. The output at position 1 moves from $`[0.773,0.649]`$ to $`[3.668,-1.951]`$ although tokens 1 and 2 did not change (the largest change in the first two outputs is 2.895). The prefix-restricted variant (`causal=True`) leaves the first two outputs unchanged (change 0.0).
+
+## What we measured here
+
+**Soft MoE: no training arm; the leak is demonstrated by tests** (`tests/unit/test_soft_moe.py`): the plain layer fails the standard causality check (perturb only the tokens after position $`t`$, require identical outputs up to $`t`$) while a SwiGLU control passes; the Jacobian of an earlier output with respect to every later input is non-zero for every pair; the leak survives in a real block (replace only the FFN of the repo's transformer block by Soft MoE and the whole block fails the check). *Why it would matter for training* is reasoning, not measurement: if the output at position $`t`$ can carry information about token $`t+1`$, a language model could lower its training loss by reading the answer instead of predicting it. No model was trained here, so no loss effect is shown. The **prefix-restricted variant is causal** (`soft_moe_forward(..., causal=True)`); the price is that experts run on slot inputs of shape [tokens, slots], so expert work grows by the sequence length and is slots/$`k`$ times that of a top-$`k`$ layer, with tokens x tokens x slots memory for the dispatch weights. It is a diagnostic, nothing says it trains well, I did not search for prior work on it beyond the paper and do not claim it is new, and incremental decoding with it was not implemented or tested.
+
+**ReMoE: implemented and tested on CPU, training arms not run yet ([open issue #15](https://github.com/sourav-dhar/moe-lab/issues/15)).** Tests cover hand-computed gates, regulariser, gradient and controller, causality, bit-identical defaults, and that sparsity reaches the target on a tiny model fed a learnable Markov source (paper defaults, four seeds in the test, twelve checked by hand: last-quarter sparsity 0.744 to 0.760 against 0.75, never clamped; this 450-step, 2-layer, 8-expert toy shows the rule can hold a target, not how a 915-step run of the real model behaves). `rt-relu` and `rt-relu-s1` have no results yet.
+
+Run plan, not run yet. Arms `rt-relu` (seed 0) and `rt-relu-s1` (seed 1), 64 x 128 experts with sparsity target $`1-8/64=0.875`$, 30M tokens, AdamW 2e-3, the same recipe and data as the `bal-*` arms, `recompute=True` and `ce_chunk=4096` as the k=32 growth arm because the early near-dense phase has about 4x the rows (a memory precaution, to be confirmed on the first run). Baselines already on main: `bal-bias` / `bal-bias-s1` (sigmoid and bias update) and `bal-aux-1e-3` / `bal-aux-1e-3-s1` (softmax and Switch loss). Launch: `modal run tools/modal_app.py --task wave --names relu`. Cost: `make ablation NAME=rt-relu` prints \$0.88 per run, but it borrows the throughput of `bal-none-sigmoid` (48,486 tokens/s, a collapsed-routing run), so it is an upper-side figure; the logged mean for a 30M-token H100 run is about \$0.34. The ReMoE throughput itself is unmeasured, so the pair is expected between \$0.7 and \$1.8. Metrics: val, achieved sparsity (`curve['sparsity']`), MaxVio (`curve['maxvio']`, computed from active-gate counts per expert), plus experts per token.
+
+Deviations from the paper's recipe, so nobody reads more into the arms than is there: one coefficient for the whole network with $`L`$ the number of ReLU layers; router weights use the repo's usual `router_init` (0.002); fp32 router; `top_k` as the target is the only place $`k`$ enters; no expert capacity and no shared-expert coupling; the paper's model, data and Megatron-LM implementation are not reproduced.
+
+**How to read the result.** Win: achieved sparsity averaged over the last third of training within 0.05 of 0.875 (a pre-declared tolerance; a run is only about 915 steps, and a toy CPU check stayed within about 0.03 of its target) and val within 0.09 of `bal-bias` on both seeds, or better by more than 0.09 on both. Loss: val worse by more than 0.09 on both seeds. Inconclusive: sparsity ends outside that 0.05 band (a miss is read as inconclusive, not as a loss for ReMoE), never settles near the target (then the comparison is not at equal compute), or the seeds disagree. A MaxVio change counts only if it moves at least 2x on both seeds. Equal *average* sparsity is not equal per-token compute; say so when reporting. The pass rule applies as everywhere (|Δval| above 0.09 on both seeds; 2x for mechanism metrics; otherwise *inconclusive*).
+
+## Common mistakes
+
+1. **Using Soft MoE in a language model.** It leaks the future; only the diagnostic prefix variant is causal, at a large cost.
+2. **Reading `top_k` as a limit in ReMoE.** It is the sparsity *target*; individual tokens can use more or fewer experts.
+3. **Comparing at equal average sparsity and calling it equal compute.** The per-token expert count varies.
+4. **Treating a dead ReLU gate as something the controller can fix.** A gate that is closed for every token gets no gradient.
+5. **Starting ReMoE with `router_init=0`.** Zero logits give zero gates and zero gradients (the layer refuses it).
+
+Deviations: see the list above (single coefficient, usual router init, fp32 router, no capacity, no shared-expert coupling).
+
+## Where it is in the code
+
+[`moelab/softmoe.py`](../../moelab/softmoe.py): `soft_moe_forward` and `SoftMoE` (reference, `causal=True` for the prefix variant). [`moelab/moe.py`](../../moelab/moe.py): `MoECfg` fields `router='relu'`, `relu_lambda0`, `relu_alpha`, `relu_lb`; `MoE.route_relu` (gates), `relu_reg` (the regulariser), `relu_lambda_update` (the controller step) and `GPT.update_bias` in [`moelab/model.py`](../../moelab/model.py) (the controller runs on the device, no host synchronisation). Logged per layer: `sparsity`, `active_mean`, `relu_lambda`. Arms in [`moelab/arms/relu.py`](../../moelab/arms/relu.py). Examples: [`tools/learn_examples.py`](../../tools/learn_examples.py) (`relu_routing`, `soft_moe_leak`), checked by `tests/unit/test_learn_examples.py`.
+
+**Glossary links:** [ReMoE (ReLU routing)](../GLOSSARY.md#remoe-relu-routing) · [Soft MoE](../GLOSSARY.md#soft-moe) · [Top-k](../GLOSSARY.md#top-k) · [Dead experts](../GLOSSARY.md#dead-experts) · [MaxVio](../GLOSSARY.md#maxvio) · [Load balancing](../GLOSSARY.md#load-balancing)
 
 ## Read further
 
 - From Sparse to Soft Mixtures of Experts [2308.00951](https://arxiv.org/abs/2308.00951); ReMoE [2412.14711](https://arxiv.org/abs/2412.14711) section 3; DSelect-k [2106.03760](https://arxiv.org/abs/2106.03760). Papers: [`papers/moe/INDEX.md`](../../papers/moe/INDEX.md) (*02_routing_and_balancing*).
-- Papers: local library in [`papers/moe/INDEX.md`](../../papers/moe/INDEX.md).

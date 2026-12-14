@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 566" role="img" aria-labelledby="t d"><title id="t">Seven ways to turn a dense FFN into experts</title><desc id="d">A four-step flow, then one row per conversion: what an expert holds, how the weights are scaled and the jump in validation loss at the seam.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a453a"/></marker></defs><rect width="640" height="566" fill="#f5f0e6"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#1c1a16">Seven ways to turn one dense FFN into experts</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#1c1a16" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">dark cell = a dense slice an expert holds; red = redrawn at random</text>
+<circle cx="31" cy="86" r="11" fill="#a8321f"/>
+<text x="31" y="90.5" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#f5f0e6">1</text>
+<text x="48" y="91" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#1c1a16">copy or cut</text>
+<path d="M128 80 L133 86 L128 92" fill="none" stroke="#6a6354" stroke-width="1.4"/>
+<circle cx="153" cy="86" r="11" fill="#a8321f"/>
+<text x="153" y="90.5" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#f5f0e6">2</text>
+<text x="170" y="91" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#1c1a16">set router, scale</text>
+<path d="M290 80 L295 86 L290 92" fill="none" stroke="#6a6354" stroke-width="1.4"/>
+<circle cx="315" cy="86" r="11" fill="#a8321f"/>
+<text x="315" y="90.5" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#f5f0e6">3</text>
+<text x="332" y="91" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#1c1a16">check at the seam</text>
+<path d="M454 80 L459 86 L454 92" fill="none" stroke="#6a6354" stroke-width="1.4"/>
+<circle cx="479" cy="86" r="11" fill="#a8321f"/>
+<text x="479" y="90.5" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#f5f0e6">4</text>
+<text x="496" y="91" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#1c1a16">keep training</text>
+<line x1="20" y1="106" x2="620" y2="106" stroke="#cfc6b3" stroke-width="1"/>
+<text x="20" y="136" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" font-weight="600" fill="#1c1a16">up-copy</text>
+<text x="20" y="156" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">8 copies, k=1</text>
+<rect x="182" y="132" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="182" y="132" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="196" y="132" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="196" y="132" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="210" y="132" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="132" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="224" y="132" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="224" y="132" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="238" y="132" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="238" y="132" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="252" y="132" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="252" y="132" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="266" y="132" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="266" y="132" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="280" y="132" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="280" y="132" width="12" height="14" rx="1" fill="#2d5f66"/>
+<text x="304" y="136" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#1c1a16">weight = 1 (renormalised)</text>
+<text x="304" y="156" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">any k copies = dense</text>
+<rect x="530" y="126" width="90" height="30" rx="15" fill="#d9e6e3" stroke="#2d5f66" stroke-width="1"/>
+<text x="575" y="146" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#1c1a16">exact</text>
+<line x1="20" y1="170" x2="620" y2="170" stroke="#cfc6b3" stroke-width="0.6"/>
+<text x="20" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" font-weight="600" fill="#1c1a16">up-copy-switch</text>
+<text x="20" y="214" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">8 copies, k=1</text>
+<rect x="182" y="190" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="182" y="190" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="196" y="190" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="196" y="190" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="210" y="190" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="190" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="224" y="190" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="224" y="190" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="238" y="190" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="238" y="190" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="252" y="190" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="252" y="190" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="266" y="190" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="266" y="190" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="280" y="190" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="280" y="190" width="12" height="14" rx="1" fill="#2d5f66"/>
+<text x="304" y="194" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#1c1a16">raw softmax gate x 8</text>
+<text x="304" y="214" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">about 1 when scores are flat</text>
+<rect x="530" y="184" width="90" height="30" rx="15" fill="#f1d9d3" stroke="#a8321f" stroke-width="1"/>
+<text x="575" y="204" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#1c1a16">+0.0026</text>
+<line x1="20" y1="228" x2="620" y2="228" stroke="#cfc6b3" stroke-width="0.6"/>
+<text x="20" y="252" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" font-weight="600" fill="#1c1a16">up-slice</text>
+<text x="20" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">8 slices x 8 clones</text>
+<rect x="182" y="248" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="196" y="248" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="248" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="248" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="224" y="248" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="238" y="248" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="252" y="248" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="266" y="248" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="280" y="248" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<text x="304" y="252" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#1c1a16">8 picks x 1/8 x 8 = 1</text>
+<text x="304" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">zero router, ties to clone 0</text>
+<rect x="530" y="242" width="90" height="30" rx="15" fill="#d9e6e3" stroke="#2d5f66" stroke-width="1"/>
+<text x="575" y="262" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#1c1a16">exact</text>
+<line x1="20" y1="286" x2="620" y2="286" stroke="#cfc6b3" stroke-width="0.6"/>
+<text x="20" y="310" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" font-weight="600" fill="#1c1a16">up-slice-noscale</text>
+<text x="20" y="330" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">8 slices x 8 clones</text>
+<rect x="182" y="306" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="196" y="306" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="306" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="306" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="224" y="306" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="238" y="306" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="252" y="306" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="266" y="306" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="280" y="306" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<text x="304" y="310" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#1c1a16">8 picks x 1/8, no x 8</text>
+<text x="304" y="330" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">output is dense / 8</text>
+<rect x="530" y="300" width="90" height="30" rx="15" fill="#f1d9d3" stroke="#a8321f" stroke-width="1"/>
+<text x="575" y="320" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#1c1a16">+4.0439</text>
+<line x1="20" y1="344" x2="620" y2="344" stroke="#cfc6b3" stroke-width="0.6"/>
+<text x="20" y="368" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" font-weight="600" fill="#1c1a16">up-partition</text>
+<text x="20" y="388" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">64 random 128-sets</text>
+<rect x="182" y="364" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="186" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="191" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="196" y="364" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="198" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="203" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="210" y="364" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="214" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="219" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="224" y="364" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="226" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="231" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="238" y="364" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="242" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="247" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="252" y="364" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="254" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="259" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="266" y="364" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="270" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="275" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="280" y="364" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="282" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="287" y="364" width="2" height="14" rx="0" fill="#2d5f66"/>
+<text x="304" y="368" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#1c1a16">x 8, right on average</text>
+<text x="304" y="388" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">not for one token</text>
+<rect x="530" y="358" width="90" height="30" rx="15" fill="#f1d9d3" stroke="#a8321f" stroke-width="1"/>
+<text x="575" y="378" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#1c1a16">+0.3875</text>
+<line x1="20" y1="402" x2="620" y2="402" stroke="#cfc6b3" stroke-width="0.6"/>
+<text x="20" y="426" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" font-weight="600" fill="#1c1a16">up-drop</text>
+<text x="20" y="446" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">slice, half redrawn</text>
+<rect x="182" y="422" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="196" y="422" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="422" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="422" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="429" width="12" height="7" rx="1" fill="#a8321f"/>
+<rect x="210" y="422" width="12" height="7" rx="1" fill="#2d5f66"/>
+<rect x="224" y="422" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="238" y="422" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="252" y="422" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="266" y="422" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="280" y="422" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<text x="304" y="426" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#1c1a16">x 8, half the units new</text>
+<text x="304" y="446" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">deliberately not exact</text>
+<rect x="530" y="416" width="90" height="30" rx="15" fill="#f1d9d3" stroke="#a8321f" stroke-width="1"/>
+<text x="575" y="436" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#1c1a16">+1.0353</text>
+<line x1="20" y1="460" x2="620" y2="460" stroke="#cfc6b3" stroke-width="0.6"/>
+<text x="20" y="484" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" font-weight="600" fill="#1c1a16">up-shared</text>
+<text x="20" y="504" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">512 shared + 60 x 128</text>
+<rect x="182" y="470" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="182" y="470" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="196" y="470" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="196" y="470" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="210" y="470" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="470" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="224" y="470" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="224" y="470" width="12" height="14" rx="1" fill="#2d5f66"/>
+<rect x="238" y="470" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="252" y="470" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="266" y="470" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="280" y="470" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="182" y="490" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="196" y="490" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="210" y="490" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="224" y="490" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="238" y="490" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="242" y="490" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="247" y="490" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="252" y="490" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="254" y="490" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="259" y="490" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="266" y="490" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="270" y="490" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="275" y="490" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="280" y="490" width="12" height="14" rx="1" fill="#ebe4d3" stroke="#cfc6b3" stroke-width="1"/>
+<rect x="282" y="490" width="2" height="14" rx="0" fill="#2d5f66"/>
+<rect x="287" y="490" width="2" height="14" rx="0" fill="#2d5f66"/>
+<text x="304" y="484" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#1c1a16">shared + 4 routed x 4</text>
+<text x="304" y="504" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">right on average</text>
+<rect x="530" y="474" width="90" height="30" rx="15" fill="#f1d9d3" stroke="#a8321f" stroke-width="1"/>
+<text x="575" y="494" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#1c1a16">+0.1651</text>
+<line x1="20" y1="518" x2="620" y2="518" stroke="#cfc6b3" stroke-width="0.6"/>
+<text x="20" y="542" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">Chip: jump in validation loss at the seam, from 4.4555 (results/full).</text>
+</svg>

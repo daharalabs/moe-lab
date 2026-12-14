@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 356" role="img" aria-labelledby="t d"><title id="t">Token choice and expert choice on the same score matrix</title><desc id="d">Six tokens and three experts. Token choice lets each row keep two experts and the loads come out 4, 6, 2; expert choice lets each column keep four tokens and every expert gets 4.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c5bdab"/></marker></defs><rect width="640" height="356" fill="#151310"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#ece6d8">Token choice and expert choice on the same scores</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#ece6d8" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">6 tokens, 3 experts, 2 experts per token on average, capacity c = 4</text>
+<text x="20" y="84" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#ece6d8">token choice: each row keeps 2</text>
+<text x="106" y="108" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e0</text>
+<text x="168" y="108" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e1</text>
+<text x="230" y="108" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e2</text>
+<text x="58" y="136" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t0</text>
+<rect x="82" y="116" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="110" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.90</text>
+<rect x="144" y="116" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="172" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.05</text>
+<rect x="206" y="116" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="234" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.05</text>
+<text x="58" y="166" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t1</text>
+<rect x="82" y="146" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="110" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.80</text>
+<rect x="144" y="146" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="172" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.10</text>
+<rect x="206" y="146" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="234" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
+<text x="58" y="196" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t2</text>
+<rect x="82" y="176" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="110" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.70</text>
+<rect x="144" y="176" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="172" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.20</text>
+<rect x="206" y="176" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="234" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
+<text x="58" y="226" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t3</text>
+<rect x="82" y="206" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="110" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.60</text>
+<rect x="144" y="206" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="172" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.30</text>
+<rect x="206" y="206" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="234" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
+<text x="58" y="256" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t4</text>
+<rect x="82" y="236" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="110" y="254" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.20</text>
+<rect x="144" y="236" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="172" y="254" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.50</text>
+<rect x="206" y="236" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="234" y="254" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.30</text>
+<text x="58" y="286" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t5</text>
+<rect x="82" y="266" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="110" y="284" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
+<rect x="144" y="266" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="172" y="284" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.20</text>
+<rect x="206" y="266" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="234" y="284" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.70</text>
+<text x="320" y="84" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#ece6d8">expert choice: each column keeps 4</text>
+<text x="406" y="108" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e0</text>
+<text x="468" y="108" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e1</text>
+<text x="530" y="108" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">e2</text>
+<text x="358" y="136" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t0</text>
+<rect x="382" y="116" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="410" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.90</text>
+<rect x="444" y="116" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="472" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.05</text>
+<rect x="506" y="116" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="534" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.05</text>
+<text x="358" y="166" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t1</text>
+<rect x="382" y="146" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="410" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.80</text>
+<rect x="444" y="146" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="472" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
+<rect x="506" y="146" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="534" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.10</text>
+<text x="358" y="196" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t2</text>
+<rect x="382" y="176" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="410" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.70</text>
+<rect x="444" y="176" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="472" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.20</text>
+<rect x="506" y="176" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="534" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.10</text>
+<text x="358" y="226" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t3</text>
+<rect x="382" y="206" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="410" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.60</text>
+<rect x="444" y="206" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="472" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.30</text>
+<rect x="506" y="206" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="534" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
+<text x="358" y="256" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t4</text>
+<rect x="382" y="236" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="410" y="254" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.20</text>
+<rect x="444" y="236" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="472" y="254" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.50</text>
+<rect x="506" y="236" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="534" y="254" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.30</text>
+<text x="358" y="286" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t5</text>
+<rect x="382" y="266" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="410" y="284" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
+<rect x="444" y="266" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="472" y="284" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.20</text>
+<rect x="506" y="266" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="534" y="284" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.70</text>
+<text x="20" y="316" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#ece6d8">expert load: 4 6 2  (uneven)</text>
+<text x="20" y="338" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a39b86">experts per token: 2 2 2 2 2 2</text>
+<text x="320" y="316" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#ece6d8">expert load: 4 4 4  (even)</text>
+<text x="320" y="338" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a39b86">experts per token: 1 2 3 2 2 2</text>
+</svg>
