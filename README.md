@@ -323,7 +323,14 @@ Qwen3-30B-A3B places 128 experts on 8 GPUs under expert parallelism. The same la
 
 Expert-level balance (MaxVio 0.32 here: the mean over the 12 layers of max/mean − 1 of expert load on these 131k held-out tokens; the training log of the same run averages 0.50 over its last 20 logs) mostly averages out across 8 experts per GPU, and placing by measured load removes 90% of what is left. That is DeepSeek's EPLB idea working on a model 10⁴× smaller.
 
-<p align="center"><img src="figures/05_ep.png" width="90%" alt="Two heatmaps of tokens per GPU divided by the mean, by layer and GPU: experts placed in order (MaxVio 0.04) and experts placed by load (MaxVio 0.00)."></p>
+<p align="center"><img src="figures/05_ep_v2.png" width="90%" alt="Two heatmaps of tokens per GPU divided by the mean, by layer and GPU: experts placed in order (MaxVio 0.04) and experts placed by load (MaxVio 0.00)."></p>
+
+<details>
+<summary>The first version of this figure (kept; its two titles overprint each other)</summary>
+
+<p align="center"><img src="figures/05_ep.png" width="90%" alt="First version of the two heatmaps of tokens per GPU divided by the mean, with overlapping titles: experts placed in order and experts placed by load."></p>
+
+</details>
 
 ---
 
@@ -747,7 +754,14 @@ Greedy placement removes most of the imbalance when traffic looks like what it w
 
 Dropping to k'=6 is cheap (+0.008 to +0.028); k'=2 is not (+0.18 to +0.72, a counted loss on every checkpoint). k'=4 depends on how the model was balanced: the bias-balanced models lose more (+0.206 and +0.141) than the aux-loss ones (+0.046 and +0.038). The choice of weight denominator (renormalise, keep the original mass, or none) has no consistent winner; using no denominator at all is far worse.
 
-<p align="center"><img src="figures/studies_k_at_serving_v2.png" width="92%" alt="Validation loss change against serving k for each checkpoint and weight denominator"></p>
+<p align="center"><img src="figures/studies_k_at_serving_v3.png" width="92%" alt="Five panels, one per checkpoint, of the change in validation loss against serving k' = 8, 6, 4 and 2 on a symmetric-log axis, for three weight denominators: renormalised and original-mass rise from 0 at k' = 8 to 0.18 to 0.72 at k' = 2, while no normalisation is already 0.2 to 1.2 above the baseline at every k'."></p>
+
+<details>
+<summary>The same five panels in one row (first version, small text)</summary>
+
+<p align="center"><img src="figures/studies_k_at_serving_v2.png" width="92%" alt="The same five panels in one row: validation loss change against serving k for each checkpoint and weight denominator."></p>
+
+</details>
 
 **More experts than trained (analysis, `ana_model_*.json`).** The same question in the other direction: a model trained with top-8 is asked for k' = 16 or 24 experts per token (the layer's own routing rule with only `top_k` changed, kept scores renormalised). On six from-scratch checkpoints with learned routers (`moe-scratch`, `bal-aux-1e-3-s1`, `bal-gb-w8`, `bal-gb-w8-s1`, `bal-gb-w64`, `bal-gb-w64-s1`) the loss goes **up**, by +0.016 to +0.035 at k' = 16 and +0.043 to +0.087 at k' = 24 against k' = 8 (262,144 held-out tokens, one evaluation per checkpoint). More experts is not free quality, plausibly because the extra experts were never trained to be mixed in. (`up-shared`, trained with top-4 plus a shared expert and tested only up to k' = 12, is not included.) The upcycled `up-partition` rises more (+0.074 and +0.270) and the two hash-routed runs far more (+0.32 at k' = 16, +0.95 and +0.98 at k' = 24; a fixed table has no scores to rank the extra experts). The curves are in the "Top-k at inference" cell of [notebook 05](notebooks/05_inside_the_experts.ipynb); `docs/phase2.json` (`facts.more_experts_at_serving`) holds every value.
 
