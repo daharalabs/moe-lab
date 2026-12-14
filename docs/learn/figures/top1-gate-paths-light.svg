@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 336" role="img" aria-labelledby="t d"><title id="t">Why a renormalised top-1 router gets no gradient</title><desc id="d">With renormalisation the one chosen weight is always exactly 1, so the output does not depend on the router scores; with the raw gate it does.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a453a"/></marker></defs><rect width="640" height="336" fill="#f5f0e6"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#1c1a16">Why a renormalised top-1 router cannot learn</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#1c1a16" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">toy layer, 4 experts, one token set, gradient of the output loss on the router</text>
+<text x="20" y="84" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#1c1a16">renormalised gate  w = s / s = 1</text>
+<rect x="20" y="96" width="170" height="22" rx="3" fill="#faf6ee" stroke="#cfc6b3" stroke-width="1"/>
+<text x="105" y="112" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">scores s</text>
+<rect x="20" y="132" width="170" height="22" rx="3" fill="#faf6ee" stroke="#cfc6b3" stroke-width="1"/>
+<text x="105" y="148" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">pick the top one</text>
+<line x1="105" y1="120" x2="105" y2="132" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="20" y="168" width="170" height="22" rx="3" fill="#faf6ee" stroke="#cfc6b3" stroke-width="1"/>
+<text x="105" y="184" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">divide by its own sum</text>
+<line x1="105" y1="156" x2="105" y2="168" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="20" y="204" width="170" height="22" rx="3" fill="#f1d9d3" stroke="#a8321f" stroke-width="1"/>
+<text x="105" y="220" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">w = 1 exactly</text>
+<line x1="105" y1="192" x2="105" y2="204" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="20" y="240" width="170" height="22" rx="3" fill="#f1d9d3" stroke="#a8321f" stroke-width="1"/>
+<text x="105" y="256" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">output = 1 x expert(x)</text>
+<line x1="105" y1="228" x2="105" y2="240" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="202" y="130" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">router gradient</text>
+<text x="202" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" fill="#1c1a16">6.5e-26</text>
+<text x="202" y="176" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">zero (rounding)</text>
+<text x="326" y="84" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#1c1a16">raw gate  w = s (Switch)</text>
+<rect x="326" y="96" width="170" height="22" rx="3" fill="#faf6ee" stroke="#cfc6b3" stroke-width="1"/>
+<text x="411" y="112" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">scores s</text>
+<rect x="326" y="132" width="170" height="22" rx="3" fill="#faf6ee" stroke="#cfc6b3" stroke-width="1"/>
+<text x="411" y="148" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">pick the top one</text>
+<line x1="411" y1="120" x2="411" y2="132" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="326" y="168" width="170" height="22" rx="3" fill="#faf6ee" stroke="#cfc6b3" stroke-width="1"/>
+<text x="411" y="184" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">keep the raw score</text>
+<line x1="411" y1="156" x2="411" y2="168" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="326" y="204" width="170" height="22" rx="3" fill="#d9e6e3" stroke="#2d5f66" stroke-width="1"/>
+<text x="411" y="220" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">w = s</text>
+<line x1="411" y1="192" x2="411" y2="204" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="326" y="240" width="170" height="22" rx="3" fill="#d9e6e3" stroke="#2d5f66" stroke-width="1"/>
+<text x="411" y="256" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#1c1a16">output = s x expert(x)</text>
+<line x1="411" y1="228" x2="411" y2="240" stroke="#4a453a" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="508" y="130" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">router gradient</text>
+<text x="508" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" fill="#1c1a16">2.7e-09</text>
+<text x="508" y="176" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">learns</text>
+<text x="20" y="300" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">In the runs: up-copy router gradient 1.10e-04 vs 1.26e-01 for up-copy-switch,</text>
+<text x="20" y="320" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#6a6354">about 1,152 times smaller (mean of the logged windows, results/full).</text>
+</svg>

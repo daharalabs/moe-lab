@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 344" role="img" aria-labelledby="t d"><title id="t">MaxVio at micro-batch and per-sequence scope</title><desc id="d">Two sequences that each use two of four experts give counts 2, 2, 0, 0 and 0, 0, 2, 2, each with MaxVio 1.0; together they give 2, 2, 2, 2 with MaxVio 0.0.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a453a"/></marker></defs><rect width="640" height="344" fill="#f5f0e6"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#1c1a16">Even or lopsided, depending on the scope</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#1c1a16" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">2 sequences of 2 tokens, 4 experts, k = 2: each sequence uses only two experts</text>
+<text x="20" y="84" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#1c1a16">sequence 0</text>
+<rect x="28" y="156" width="32" height="68" rx="2" fill="#a8321f"/>
+<text x="44" y="150" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">2</text>
+<text x="44" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e0</text>
+<rect x="72" y="156" width="32" height="68" rx="2" fill="#a8321f"/>
+<text x="88" y="150" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">2</text>
+<text x="88" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e1</text>
+<text x="132" y="218" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">0</text>
+<text x="132" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e2</text>
+<text x="176" y="218" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">0</text>
+<text x="176" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e3</text>
+<line x1="20" y1="224" x2="204" y2="224" stroke="#1c1a16" stroke-width="1"/>
+<text x="20" y="268" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" fill="#1c1a16">MaxVio = 1.0</text>
+<text x="230" y="84" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#1c1a16">sequence 1</text>
+<text x="254" y="218" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">0</text>
+<text x="254" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e0</text>
+<text x="298" y="218" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">0</text>
+<text x="298" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e1</text>
+<rect x="326" y="156" width="32" height="68" rx="2" fill="#a8321f"/>
+<text x="342" y="150" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">2</text>
+<text x="342" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e2</text>
+<rect x="370" y="156" width="32" height="68" rx="2" fill="#a8321f"/>
+<text x="386" y="150" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">2</text>
+<text x="386" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e3</text>
+<line x1="230" y1="224" x2="414" y2="224" stroke="#1c1a16" stroke-width="1"/>
+<text x="230" y="268" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" fill="#1c1a16">MaxVio = 1.0</text>
+<text x="440" y="84" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#1c1a16">micro-batch (sum)</text>
+<rect x="448" y="156" width="32" height="68" rx="2" fill="#2d5f66"/>
+<text x="464" y="150" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">2</text>
+<text x="464" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e0</text>
+<rect x="492" y="156" width="32" height="68" rx="2" fill="#2d5f66"/>
+<text x="508" y="150" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">2</text>
+<text x="508" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e1</text>
+<rect x="536" y="156" width="32" height="68" rx="2" fill="#2d5f66"/>
+<text x="552" y="150" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">2</text>
+<text x="552" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e2</text>
+<rect x="580" y="156" width="32" height="68" rx="2" fill="#2d5f66"/>
+<text x="596" y="150" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#1c1a16">2</text>
+<text x="596" y="242" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">e3</text>
+<line x1="440" y1="224" x2="624" y2="224" stroke="#1c1a16" stroke-width="1"/>
+<text x="440" y="268" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" fill="#1c1a16">MaxVio = 0.0</text>
+<text x="206" y="150" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="22" text-anchor="middle" fill="#6a6354">+</text>
+<text x="416" y="150" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="22" text-anchor="middle" fill="#6a6354">=</text>
+<text x="20" y="306" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">Balanced for the batch, lopsided inside each sequence: log both scopes and read each</text>
+<text x="20" y="326" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">against its own noise floor (monitoring item 1 and 13).</text>
+</svg>

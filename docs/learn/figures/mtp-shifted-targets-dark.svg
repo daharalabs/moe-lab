@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 346" role="img" aria-labelledby="t d"><title id="t">Multi-token prediction: shifted targets</title><desc id="d">At each position the main head predicts the next token and the extra head, which also reads the next token embedding, predicts the token after it.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c5bdab"/></marker></defs><rect width="640" height="346" fill="#151310"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#ece6d8">Multi-token prediction: the targets are shifted</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#ece6d8" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">token ids t_i = 100 + i; position i reads t_i</text>
+<text x="20" y="112" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a39b86">position i</text>
+<text x="20" y="152" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#ece6d8">trunk reads</text>
+<text x="20" y="192" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#ece6d8">main head predicts</text>
+<text x="20" y="232" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#ece6d8">MTP head embeds</text>
+<text x="20" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#ece6d8">MTP head predicts</text>
+<text x="212" y="112" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#a39b86">0</text>
+<rect x="186" y="132" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="212" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">100</text>
+<rect x="186" y="172" width="52" height="30" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="212" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">101</text>
+<rect x="186" y="212" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="212" y="232" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">101</text>
+<rect x="186" y="252" width="52" height="30" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<text x="212" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">102</text>
+<text x="274" y="112" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#a39b86">1</text>
+<rect x="248" y="132" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="274" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">101</text>
+<rect x="248" y="172" width="52" height="30" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="274" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">102</text>
+<rect x="248" y="212" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="274" y="232" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">102</text>
+<rect x="248" y="252" width="52" height="30" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<text x="274" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">103</text>
+<text x="336" y="112" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#a39b86">2</text>
+<rect x="310" y="132" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="336" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">102</text>
+<rect x="310" y="172" width="52" height="30" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="336" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">103</text>
+<rect x="310" y="212" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="336" y="232" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">103</text>
+<rect x="310" y="252" width="52" height="30" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<text x="336" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">104</text>
+<text x="398" y="112" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#a39b86">3</text>
+<rect x="372" y="132" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="398" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">103</text>
+<rect x="372" y="172" width="52" height="30" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="398" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">104</text>
+<rect x="372" y="212" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="398" y="232" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">104</text>
+<rect x="372" y="252" width="52" height="30" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<text x="398" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">105</text>
+<text x="460" y="112" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#a39b86">4</text>
+<rect x="434" y="132" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="460" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">104</text>
+<rect x="434" y="172" width="52" height="30" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="460" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">105</text>
+<rect x="434" y="212" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="460" y="232" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">105</text>
+<rect x="434" y="252" width="52" height="30" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<text x="460" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">106</text>
+<text x="522" y="112" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#a39b86">5</text>
+<rect x="496" y="132" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="522" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">105</text>
+<rect x="496" y="172" width="52" height="30" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="522" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">106</text>
+<rect x="496" y="212" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="522" y="232" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">106</text>
+<rect x="496" y="252" width="52" height="30" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<text x="522" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">107</text>
+<text x="584" y="112" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#a39b86">6</text>
+<rect x="558" y="132" width="52" height="30" rx="3" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="584" y="152" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">106</text>
+<rect x="558" y="172" width="52" height="30" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="584" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">107</text>
+<rect x="558" y="212" width="52" height="30" rx="3" fill="#151310" stroke="#4a453a" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="584" y="232" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">—</text>
+<rect x="558" y="252" width="52" height="30" rx="3" fill="#151310" stroke="#4a453a" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="584" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">—</text>
+<text x="20" y="308" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#ece6d8">MTP targets are the main targets shifted left: head k predicts t_{i+k+1}.</text>
+<text x="20" y="328" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" fill="#a39b86">4.00 + 0.3 × 4.60 = 5.38  (weight 0.1: 4.46)</text>
+</svg>

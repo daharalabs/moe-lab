@@ -17,7 +17,7 @@ window.MOELAB_LEARN = {
    "status": "primer",
    "pr": "",
    "one": "Many small feed-forward experts and a router that picks a few per token.",
-   "idea": "A transformer block has two halves: attention, which mixes information between tokens, and a feed-forward network (FFN), which transforms each token on its own. In a dense model the FFN is one big block of weights that every token uses. A mixture-of-experts (MoE) layer replaces that one block by many smaller FFNs, called **experts**, plus a small **router** that looks at each token and picks only a few experts for it. The model therefore holds many more weights (more *capacity*) than any single token ever touches (the *active* weights), so total parameters can grow without the per-token compute growing with them.",
+   "idea": "A dense model is one cook who handles every order. A mixture-of-experts layer is many smaller cooks (**experts**) and a head waiter (the **router**) who sends each order, a *token*, to just a few of them. The feed-forward network is a sum over its hidden units, so cutting it into groups gives experts that add up to exactly the original; the layer then stores many more weights (total parameters) than any one token touches (active parameters). The page goes from the dense SwiGLU, with its three matrices and its shapes for the 12-layer x 384 model, to the expert layer, with a tiny worked example checked by a test.",
    "formula": "y = shared(x) + γ · Σ_{i∈TopK} wᵢ · Eᵢ(x)",
    "viz": "moe"
   },
@@ -31,7 +31,7 @@ window.MOELAB_LEARN = {
    "status": "primer",
    "pr": "",
    "one": "Softmax makes experts compete; sigmoid scores each independently, which suits bias balancing.",
-   "idea": "The router turns each token into one number per expert (a *logit*) and then has to decide how strongly each expert \"wants\" the token. **Softmax** makes the experts compete: scores sum to one, so raising one lowers the others. **Sigmoid** scores each expert independently between 0 and 1, so several experts can all be confident at once. The choice matters because the scores become the mixing weights, and because the balancing method you can use depends on it: the aux-loss-free *bias* method of DeepSeek-V3 is built for sigmoid scores.",
+   "idea": "The router rates the experts for each token. **Softmax** is a pie: the experts share 100% of the credit, so raising one lowers the others. **Sigmoid** is a show of hands: each expert gets an independent score between 0 and 1. The scores become the mixing weights, and the balancing method you can use depends on them: the aux-loss-free *bias* method of DeepSeek-V3 is built for sigmoid scores. The page also covers renormalising the kept weights, the routed scaling factor and why a renormalised top-1 router gets no gradient.",
    "formula": "softmax sᵢ = e^ℓᵢ / Σⱼ e^ℓⱼ;  sigmoid sᵢ = 1 / (1 + e^−ℓᵢ)",
    "viz": "score"
   },
@@ -45,7 +45,7 @@ window.MOELAB_LEARN = {
    "status": "primer",
    "pr": "",
    "one": "Penalise uneven load in the loss, or nudge a per-expert bias after each step.",
-   "idea": "A router trained alone drifts toward a few favourite experts: they get more tokens, so they learn faster, so the router likes them more. The rest starve (\"dead experts\") and the model wastes the capacity it paid for. There are two standard cures. An **auxiliary loss** adds a penalty to the training loss whenever load is uneven. The **bias method** (also called *auxiliary-loss-free*) leaves the loss alone and, after every step, nudges a per-expert bias up for under-used experts and down for over-used ones.",
+   "idea": "A router trained alone drifts toward a few favourite experts: they get more tokens, so they learn faster, so the router likes them more, and the rest starve (\"dead experts\"). Two standard cures: an **auxiliary loss** is a fine added to the training loss whenever load is uneven; the **bias method** (auxiliary-loss-free) is a thumb on the scale, nudging a per-expert bias up for under-used experts and down for over-used ones so that only *who is chosen* changes. The page has a tiny bias loop that evens out a skewed router.",
    "formula": "L_aux = α·E·Σᵢ fᵢPᵢ;   bᵢ ← bᵢ + u·sign(mean T − Tᵢ)",
    "viz": "bias"
   },
@@ -57,7 +57,7 @@ window.MOELAB_LEARN = {
    "status": "primer",
    "pr": "",
    "one": "Turn a trained dense FFN into experts, or clone experts to grow, and keep training.",
-   "idea": "Training an MoE from scratch is expensive, but you may already own a trained dense model. **Upcycling** converts that checkpoint into an MoE by turning its FFN into experts (copies or slices of the original weights), so the new model starts exactly where the dense one stopped and keeps training. **Growth** does the same step again inside an MoE, for example turning 16 experts into 64 by cloning.",
+   "idea": "You own a finished dense model; **upcycling** turns its feed-forward network into experts so training starts exactly where it stopped: full copies, slices, random subsets, slices with half redrawn, or a shared expert plus routed ones. Exactness at step 0 is bookkeeping: the chosen weights must sum to one and the routed scaling factor must restore the output size. **Growth** clones each expert (16 to 64) and keeps training; with top-8 a token then sees 2 families instead of 8, and only top-32 stays exact. The page walks through each variant with a tiny worked example, the measured jump at the seam and the single-seed caveats.",
    "formula": "slice: dense(x) = Σₛ yₛ;  with weights 1/S and γ = S the MoE equals the dense output",
    "viz": "slice"
   },

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 332" role="img" aria-labelledby="t d"><title id="t">Why slice upcycling needs the routed scaling factor</title><desc id="d">Eight slice outputs sum to 3.5; at weight 1/8 each they sum to 0.4375; multiplied by 8 they give 3.5 again.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a453a"/></marker></defs><rect width="640" height="332" fill="#f5f0e6"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#1c1a16">Why the routed scaling factor is 8</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#1c1a16" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#6a6354">eight slice outputs for one coordinate: the dense output is their sum</text>
+<rect x="60" y="101.25" width="110" height="148.75" rx="2" fill="#2d5f66"/>
+<text x="115" y="93.25" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" text-anchor="middle" fill="#1c1a16">3.5000</text>
+<text x="115" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#1c1a16">dense FFN</text>
+<text x="115" y="292" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">sum of the 8 slices</text>
+<rect x="250" y="231.406" width="110" height="18.5938" rx="2" fill="#a8321f"/>
+<text x="305" y="223.406" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" text-anchor="middle" fill="#1c1a16">0.4375</text>
+<text x="305" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#1c1a16">slices at 1/8 each</text>
+<text x="305" y="292" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">no scaling factor</text>
+<rect x="440" y="101.25" width="110" height="148.75" rx="2" fill="#2d5f66"/>
+<text x="495" y="93.25" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" text-anchor="middle" fill="#1c1a16">3.5000</text>
+<text x="495" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#1c1a16">slices at 1/8, x 8</text>
+<text x="495" y="292" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#6a6354">with the factor</text>
+<line x1="30" y1="250" x2="610" y2="250" stroke="#1c1a16" stroke-width="1"/>
+<text x="20" y="316" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" fill="#6a6354">slice outputs: 0.5, -1, 2, 0.25, 1, -0.5, 0.75, 0.5</text>
+</svg>

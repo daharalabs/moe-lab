@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" role="img" aria-labelledby="t d"><title id="t">The FFN is a sum over its hidden units</title><desc id="d">Four hidden units each add a vector to the output; the first two form expert A, the last two expert B; the two experts add up to the dense output.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c5bdab"/></marker></defs><rect width="640" height="330" fill="#151310"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#ece6d8">The FFN is a sum over its hidden units</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#ece6d8" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">one token, a toy FFN with 4 hidden units and 2 outputs (numbers from the code)</text>
+<rect x="20" y="78" width="150" height="76" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="95" y="100" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">hidden unit 0</text>
+<text x="95" y="124" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">[2.193, 0.000]</text>
+<text x="95" y="144" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">adds to y</text>
+<rect x="170" y="78" width="150" height="76" rx="3" fill="#21302f" stroke="#86b5b5" stroke-width="1"/>
+<text x="245" y="100" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">hidden unit 1</text>
+<text x="245" y="124" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">[−0.881, −1.762]</text>
+<text x="245" y="144" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">adds to y</text>
+<rect x="320" y="78" width="150" height="76" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<text x="395" y="100" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">hidden unit 2</text>
+<text x="395" y="124" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">[−1.429, 1.429]</text>
+<text x="395" y="144" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">adds to y</text>
+<rect x="470" y="78" width="150" height="76" rx="3" fill="#3b2620" stroke="#e8836b" stroke-width="1"/>
+<text x="545" y="100" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">hidden unit 3</text>
+<text x="545" y="124" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">[0.000, 5.848]</text>
+<text x="545" y="144" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle" fill="#a39b86">adds to y</text>
+<path d="M24 166 V176 H314 V166" fill="none" stroke="#86b5b5" stroke-width="1.6"/>
+<text x="165" y="198" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">expert A = the units in this group</text>
+<text x="165" y="222" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">y_A = [1.312, −1.762]</text>
+<path d="M324 166 V176 H614 V166" fill="none" stroke="#e8836b" stroke-width="1.6"/>
+<text x="465" y="198" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#ece6d8">expert B = the units in this group</text>
+<text x="465" y="222" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">y_B = [−1.429, 7.277]</text>
+<line x1="20" y1="240" x2="620" y2="240" stroke="#4a453a" stroke-width="1"/>
+<text x="320" y="266" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="15" font-weight="600" text-anchor="middle" fill="#ece6d8">y_A + y_B = [−0.116, 5.516]</text>
+<text x="320" y="290" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" text-anchor="middle" fill="#a39b86">the dense FFN output, to 16 decimals (cut anywhere, add the pieces)</text>
+<text x="20" y="316" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">so any set of hidden units is itself a small SwiGLU, and an expert is that set</text>
+</svg>

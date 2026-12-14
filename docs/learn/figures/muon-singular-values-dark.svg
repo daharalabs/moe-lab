@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 346" role="img" aria-labelledby="t d"><title id="t">Muon equalises singular values</title><desc id="d">A momentum matrix has singular values 3.208 and 0.031; the exact orthogonal factor has 1 and 1; five Newton-Schulz steps give 0.696 and 0.688.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c5bdab"/></marker></defs><rect width="640" height="346" fill="#151310"/>
+<text x="20" y="28" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="18" font-weight="600" fill="#ece6d8">Muon equalises the singular values of the update</text>
+<line x1="20" y1="38" x2="620" y2="38" stroke="#ece6d8" stroke-width="1"/>
+<text x="20" y="58" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">one momentum matrix G = [[3, 1], [0.5, 0.2]]: its two singular values</text>
+<rect x="30" y="140.94" width="44" height="109.06" rx="2" fill="#e8836b"/>
+<text x="52" y="134.94" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">3.208</text>
+<rect x="90" y="248.94" width="44" height="2" rx="2" fill="#e8836b"/>
+<text x="112" y="242.94" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">0.031</text>
+<text x="26" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#ece6d8">G (the momentum matrix)</text>
+<rect x="230" y="216" width="44" height="34" rx="2" fill="#86b5b5"/>
+<text x="252" y="210" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">1.000</text>
+<rect x="290" y="216" width="44" height="34" rx="2" fill="#86b5b5"/>
+<text x="312" y="210" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">1.000</text>
+<text x="226" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#ece6d8">U V^T (exact, from an SVD)</text>
+<rect x="430" y="226.32" width="44" height="23.6805" rx="2" fill="#86b5b5"/>
+<text x="452" y="220.32" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">0.696</text>
+<rect x="490" y="226.592" width="44" height="23.4078" rx="2" fill="#86b5b5"/>
+<text x="512" y="220.592" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="13" text-anchor="middle" fill="#ece6d8">0.688</text>
+<text x="426" y="272" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#ece6d8">5 Newton-Schulz steps</text>
+<line x1="20" y1="250" x2="620" y2="250" stroke="#ece6d8" stroke-width="1"/>
+<text x="20" y="308" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" fill="#ece6d8">ratio of the two: 103 for G, 1.01 after 5 steps</text>
+<text x="20" y="330" font-family="Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Times New Roman',serif" font-size="13" font-style="italic" fill="#a39b86">the small direction now moves as far as the big one</text>
+</svg>
