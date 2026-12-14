@@ -2,9 +2,9 @@
 
 For every technique or term in moe-lab, one entry: what it is, the metrics used to judge it, where it appears in this repository (README section, arm names, result files, issues and pull requests), its status, and one line on why or how. Use it to go from "what is this called" to "which number tells me whether it worked, and where did we run it".
 
-**Status, in three kinds.** *Tested* means a result exists: the row cites the results file, the key inside it and the value, so the number can be found and rechecked. *Implemented, not run yet* means the code and its tests are on `main` but no training run has been made, so the row states no result. *Not done* means nothing was built; the row cites the open issue. Verdict words (wins, loses, inconclusive) are the pass rule's, copied from the README scoreboard: a loss difference counts only if |Δval| > 0.09 and both seeds agree in sign.
+**Status, in three kinds.** *Tested* means a result exists: the entry cites the results file, the key inside it and the value, so the number can be found and rechecked. *Implemented, not run yet* means the code and its tests are on `main` but no training run has been made, so the entry states no result. *Not done* means nothing was built; the entry cites the open issue. Verdict words (wins, loses, inconclusive) are the pass rule's, copied from the README scoreboard: a loss difference counts only if |Δval| > 0.09 and both seeds agree in sign.
 
-**How the map is kept honest.** `tests/unit/test_concept_map.py` fails if a term or metric is not an entry of the [glossary](GLOSSARY.md) (the data of its page section, `docs/glossary.js`), if a cited arm, wave, file or README heading does not exist, if an issue or pull request number is higher than any the repository mentions, if a *tested* value no longer matches its results file, if an arm that a row calls *not run yet* has a result file, or if the page data `docs/concept_map.js` is stale (`python tools/make_concept_map.py`). `docs/phase2.json` is rebuilt from `results/` by `tools/export_phase2.py` and checked in CI, so a number cited from it traces to a results file as well. Where several values are cited, each is checked.
+**How the map is kept honest.** `tests/unit/test_concept_map.py` fails if a term or metric is not an entry of the [glossary](GLOSSARY.md) (the data of its page section, `docs/glossary.js`), if a cited arm, wave, file or README heading does not exist, if an issue or pull request number is higher than any the repository mentions, if a *tested* value no longer matches its results file, if an arm that an entry calls *not run yet* has a result file, or if the page data `docs/concept_map.js` is stale (`python tools/make_concept_map.py`). `docs/phase2.json` is rebuilt from `results/` by `tools/export_phase2.py` and checked in CI, so a number cited from it traces to a results file as well. Where several values are cited, each is checked.
 
 Each entry below is one block: a heading with the term, then what it is, the metrics that judge it, where it lives, its status, and why or how. The same data as a single wide table is at the end, in a collapsed section (it is the source the blocks and the companion page are built from).
 
@@ -14,7 +14,7 @@ Each entry below is one block: a heading with the term, then what it is, the met
 
 ### Auxiliary loss (Switch)
 
-A penalty on uneven load added to the training loss. [Glossary entry](GLOSSARY.md#auxiliary-loss-switch)
+A penalty on uneven load added to the training loss ([glossary entry](GLOSSARY.md#auxiliary-loss-switch))
 
 - **Judged by:** [MaxVio](GLOSSARY.md#maxvio); [Dead experts](GLOSSARY.md#dead-experts); [Router entropy](GLOSSARY.md#router-entropy); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "3 · Balance: collapse, and what stops it"; arms `bal-aux`, `bal-aux-1e-3`, `bal-aux-1e-1`
@@ -23,7 +23,7 @@ A penalty on uneven load added to the training loss. [Glossary entry](GLOSSARY.m
 
 ### Aux-loss-free bias balancing
 
-A per-expert bias nudged after each step, no loss term. [Glossary entry](GLOSSARY.md#aux-loss-free-bias-balancing)
+A per-expert bias nudged after each step, no loss term ([glossary entry](GLOSSARY.md#aux-loss-free-bias-balancing))
 
 - **Judged by:** [MaxVio](GLOSSARY.md#maxvio); [Dead experts](GLOSSARY.md#dead-experts); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "3 · Balance: collapse, and what stops it"; arms `bal-bias`, `bal-bias-seq`, `bal-bias-fast`
@@ -32,7 +32,7 @@ A per-expert bias nudged after each step, no loss term. [Glossary entry](GLOSSAR
 
 ### Quantile balancing (lagged vs oracle)
 
-Solve each expert's bias so exactly its share of tokens picks it. [Glossary entry](GLOSSARY.md#quantile-balancing-lagged-vs-oracle)
+Solve each expert's bias so exactly its share of tokens picks it ([glossary entry](GLOSSARY.md#quantile-balancing-lagged-vs-oracle))
 
 - **Judged by:** [MaxVio](GLOSSARY.md#maxvio); [Dead experts](GLOSSARY.md#dead-experts); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Tokens per second](GLOSSARY.md#tokens-per-second)
 - **Where:** README "Balancer shootout (#20)"; arms `sh-quantile-lag`, `sh-quantile`, `sh-quantile-ema`; #20
@@ -41,7 +41,7 @@ Solve each expert's bias so exactly its share of tokens picks it. [Glossary entr
 
 ### Sinkhorn routing
 
-Iteratively rescale scores into a balanced assignment during training. [Glossary entry](GLOSSARY.md#sinkhorn-routing)
+Iteratively rescale scores into a balanced assignment during training ([glossary entry](GLOSSARY.md#sinkhorn-routing))
 
 - **Judged by:** [MaxVio](GLOSSARY.md#maxvio); [Dead experts](GLOSSARY.md#dead-experts); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "Sinkhorn routing (#12)"; arm `rt-sinkhorn`; #12; `results/sinkhorn/`
@@ -50,7 +50,7 @@ Iteratively rescale scores into a balanced assignment during training. [Glossary
 
 ### Hash routing
 
-A fixed table maps each token id to its experts; nothing is learned. [Glossary entry](GLOSSARY.md#hash-routing)
+A fixed table maps each token id to its experts; nothing is learned ([glossary entry](GLOSSARY.md#hash-routing))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Tokens per second](GLOSSARY.md#tokens-per-second); [MaxVio](GLOSSARY.md#maxvio)
 - **Where:** README "Hash routing (#10)"; arms `rt-hash`, `rt-hash-s1`; #10, PR #38
@@ -59,7 +59,7 @@ A fixed table maps each token id to its experts; nothing is learned. [Glossary e
 
 ### Group-limited routing and GPUs per token
 
-Each token may only use experts from m of 8 groups. [Glossary entry](GLOSSARY.md#group-limited-routing-and-gpus-per-token)
+Each token may only use experts from m of 8 groups ([glossary entry](GLOSSARY.md#group-limited-routing-and-gpus-per-token))
 
 - **Judged by:** [GPUs per token](GLOSSARY.md#gpus-per-token); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [MaxVio](GLOSSARY.md#maxvio)
 - **Where:** README "Group-limited routing (#9)"; arms `rt-group-g8-m4`, `rt-group-g8-m2`, `rt-group-g8-m1`; #9, PR #37
@@ -68,7 +68,7 @@ Each token may only use experts from m of 8 groups. [Glossary entry](GLOSSARY.md
 
 ### Global-batch balancing
 
-Count load over many micro-batches, not one. [Glossary entry](GLOSSARY.md#global-batch-balancing)
+Count load over many micro-batches, not one ([glossary entry](GLOSSARY.md#global-batch-balancing))
 
 - **Judged by:** [In-sequence expert entropy](GLOSSARY.md#in-sequence-expert-entropy); [MaxVio](GLOSSARY.md#maxvio); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "Global-batch balancing (#8)"; arms `bal-gb-w8`, `bal-gb-w64`; #8, PR #44
@@ -77,7 +77,7 @@ Count load over many micro-batches, not one. [Glossary entry](GLOSSARY.md#global
 
 ### Shared expert
 
-An always-on expert next to the routed ones. [Glossary entry](GLOSSARY.md#shared-expert)
+An always-on expert next to the routed ones ([glossary entry](GLOSSARY.md#shared-expert))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [MaxVio](GLOSSARY.md#maxvio); [Shared-to-routed norm ratio](GLOSSARY.md#shared-to-routed-norm-ratio)
 - **Where:** README "Shared experts (#18)"; README "Seed wave: five seeds for the pre-registered comparisons"; arms `shared-rs1`, `shared-rs2.5`; #18, PR #46
@@ -86,7 +86,7 @@ An always-on expert next to the routed ones. [Glossary entry](GLOSSARY.md#shared
 
 ### Dense-first layers
 
-The first layer or layers are ordinary dense FFNs. [Glossary entry](GLOSSARY.md#dense-first-layers)
+The first layer or layers are ordinary dense FFNs ([glossary entry](GLOSSARY.md#dense-first-layers))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [MaxVio](GLOSSARY.md#maxvio); [Tokens per second](GLOSSARY.md#tokens-per-second)
 - **Where:** README "Dense-first layers (#19)"; arms `df-1`, `df-3`, `df-alt`; #19, PR #46
@@ -95,7 +95,7 @@ The first layer or layers are ordinary dense FFNs. [Glossary entry](GLOSSARY.md#
 
 ### Fine-grained experts
 
-Cut the same FFN width into more, smaller experts. [Glossary entry](GLOSSARY.md#fine-grained-experts)
+Cut the same FFN width into more, smaller experts ([glossary entry](GLOSSARY.md#fine-grained-experts))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Tokens per second](GLOSSARY.md#tokens-per-second); [Padding factor](GLOSSARY.md#padding-factor)
 - **Where:** README "Expert granularity (#17)"; arms `gran-8x1024`, `gran-256x32`; #17, PR #46
@@ -104,7 +104,7 @@ Cut the same FFN width into more, smaller experts. [Glossary entry](GLOSSARY.md#
 
 ### Copy upcycling
 
-Eight full copies of the dense FFN, top-1, renormalised. [Glossary entry](GLOSSARY.md#copy-upcycling)
+Eight full copies of the dense FFN, top-1, renormalised ([glossary entry](GLOSSARY.md#copy-upcycling))
 
 - **Judged by:** [The seam and the jump](GLOSSARY.md#the-seam-and-the-jump); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Router gradient norm](GLOSSARY.md#router-gradient-norm)
 - **Where:** README "2 · The seam: every conversion keeps training"; arms `up-copy`, `up-copy-switch`
@@ -113,7 +113,7 @@ Eight full copies of the dense FFN, top-1, renormalised. [Glossary entry](GLOSSA
 
 ### Slice upcycling
 
-Cut the dense FFN into slices and clone each slice into experts. [Glossary entry](GLOSSARY.md#slice-upcycling)
+Cut the dense FFN into slices and clone each slice into experts ([glossary entry](GLOSSARY.md#slice-upcycling))
 
 - **Judged by:** [The seam and the jump](GLOSSARY.md#the-seam-and-the-jump); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "2 · The seam: every conversion keeps training"; arms `up-slice`, `up-slice-noscale`
@@ -122,7 +122,7 @@ Cut the dense FFN into slices and clone each slice into experts. [Glossary entry
 
 ### Partition upcycling
 
-Each expert gets a random subset of the dense neurons. [Glossary entry](GLOSSARY.md#partition-upcycling)
+Each expert gets a random subset of the dense neurons ([glossary entry](GLOSSARY.md#partition-upcycling))
 
 - **Judged by:** [The seam and the jump](GLOSSARY.md#the-seam-and-the-jump); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "2 · The seam: every conversion keeps training"; arm `up-partition`
@@ -131,7 +131,7 @@ Each expert gets a random subset of the dense neurons. [Glossary entry](GLOSSARY
 
 ### Drop-upcycling
 
-Slice, then redraw half of every expert. [Glossary entry](GLOSSARY.md#drop-upcycling)
+Slice, then redraw half of every expert ([glossary entry](GLOSSARY.md#drop-upcycling))
 
 - **Judged by:** [The seam and the jump](GLOSSARY.md#the-seam-and-the-jump); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "2 · The seam: every conversion keeps training"; arm `up-drop`
@@ -140,7 +140,7 @@ Slice, then redraw half of every expert. [Glossary entry](GLOSSARY.md#drop-upcyc
 
 ### Shared upcycling
 
-A random half becomes a shared expert, the rest routed experts. [Glossary entry](GLOSSARY.md#shared-upcycling)
+A random half becomes a shared expert, the rest routed experts ([glossary entry](GLOSSARY.md#shared-upcycling))
 
 - **Judged by:** [The seam and the jump](GLOSSARY.md#the-seam-and-the-jump); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "2 · The seam: every conversion keeps training"; arm `up-shared`
@@ -149,7 +149,7 @@ A random half becomes a shared expert, the rest routed experts. [Glossary entry]
 
 ### Growth
 
-Clone 16 experts into 64 and keep training. [Glossary entry](GLOSSARY.md#growth)
+Clone 16 experts into 64 and keep training ([glossary entry](GLOSSARY.md#growth))
 
 - **Judged by:** [Distinct families per token](GLOSSARY.md#distinct-families-per-token); [The seam and the jump](GLOSSARY.md#the-seam-and-the-jump); [Dead experts](GLOSSARY.md#dead-experts)
 - **Where:** README "4 · Growing: 16 experts into 64, and the clone families"; arms `grow-clone`, `grow-clone-k32`, `grow-noise`
@@ -158,7 +158,7 @@ Clone 16 experts into 64 and keep training. [Glossary entry](GLOSSARY.md#growth)
 
 ### Muon
 
-Orthogonalise each weight matrix's update. [Glossary entry](GLOSSARY.md#muon)
+Orthogonalise each weight matrix's update ([glossary entry](GLOSSARY.md#muon))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Delta val](GLOSSARY.md#delta-val); [MaxVio](GLOSSARY.md#maxvio); [Dead experts](GLOSSARY.md#dead-experts)
 - **Where:** README "Muon against AdamW (#22)"; arms `opt-muon`, `opt-muon-lr1e-3`; #22
@@ -167,7 +167,7 @@ Orthogonalise each weight matrix's update. [Glossary entry](GLOSSARY.md#muon)
 
 ### Expert parallelism (EP)
 
-Shard the experts over GPUs and exchange tokens with an all-to-all. [Glossary entry](GLOSSARY.md#expert-parallelism-ep)
+Shard the experts over GPUs and exchange tokens with an all-to-all ([glossary entry](GLOSSARY.md#expert-parallelism-ep))
 
 - **Judged by:** [Tokens per second](GLOSSARY.md#tokens-per-second); [All-to-all](GLOSSARY.md#all-to-all); [Step-time breakdown](GLOSSARY.md#step-time-breakdown)
 - **Where:** README "Real expert parallelism: measured vs simulated"; `results/ep/bench_h100x8.json`; #24, #25, PR #43, PR #47
@@ -176,7 +176,7 @@ Shard the experts over GPUs and exchange tokens with an all-to-all. [Glossary en
 
 ### Expert placement
 
-Which GPU holds which expert: in order, greedy by load, or with replicas. [Glossary entry](GLOSSARY.md#expert-placement)
+Which GPU holds which expert: in order, greedy by load, or with replicas ([glossary entry](GLOSSARY.md#expert-placement))
 
 - **Judged by:** [Max over mean load and imbalance excess](GLOSSARY.md#max-over-mean-load-and-imbalance-excess); [GPUs per token](GLOSSARY.md#gpus-per-token)
 - **Where:** README "Placement and serving studies (#26, #27)"; `results/studies/`; #26, PR #43
@@ -185,7 +185,7 @@ Which GPU holds which expert: in order, greedy by load, or with replicas. [Gloss
 
 ### Simulated per-rank load (rank MaxVio)
 
-The same placement idea logged during training from the expert counts. [Glossary entry](GLOSSARY.md#simulated-per-rank-load-rank-maxvio)
+The same placement idea logged during training from the expert counts ([glossary entry](GLOSSARY.md#simulated-per-rank-load-rank-maxvio))
 
 - **Judged by:** [Simulated per-rank load (rank MaxVio)](GLOSSARY.md#simulated-per-rank-load-rank-maxvio); [Fan-out (distinct units per token)](GLOSSARY.md#fan-out-distinct-units-per-token)
 - **Where:** `moelab/metrics.py`; `docs/learn/monitoring-metrics.md`; README "Monitoring metrics (#23): the first monitored run"; arm `mon-ref`; #23, PR #83
@@ -194,7 +194,7 @@ The same placement idea logged during training from the expert counts. [Glossary
 
 ### Expert pruning (REAP-style score, frequency, random)
 
-Remove experts by a score and measure the loss. [Glossary entry](GLOSSARY.md#expert-pruning-reap-style-score-frequency-random)
+Remove experts by a score and measure the loss ([glossary entry](GLOSSARY.md#expert-pruning-reap-style-score-frequency-random))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "5 · Inside the experts"; `results/full/ana_model_up-shared.json`
@@ -203,7 +203,7 @@ Remove experts by a score and measure the loss. [Glossary entry](GLOSSARY.md#exp
 
 ### Deletion tuning
 
-Train a mask that deletes weights to fit a new domain. [Glossary entry](GLOSSARY.md#deletion-tuning)
+Train a mask that deletes weights to fit a new domain ([glossary entry](GLOSSARY.md#deletion-tuning))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "Deletion tuning on an MoE (#13)"; `results/deletion/v2/`; #13
@@ -212,7 +212,7 @@ Train a mask that deletes weights to fit a new domain. [Glossary entry](GLOSSARY
 
 ### Expert quantisation (int8, int4, MXFP4)
 
-Fake-quantise the expert weights and measure the loss change. [Glossary entry](GLOSSARY.md#expert-quantisation-int8-int4-mxfp4)
+Fake-quantise the expert weights and measure the loss change ([glossary entry](GLOSSARY.md#expert-quantisation-int8-int4-mxfp4))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "Placement and serving studies (#26, #27)"; `results/studies/`; #27, PR #43
@@ -221,7 +221,7 @@ Fake-quantise the expert weights and measure the loss change. [Glossary entry](G
 
 ### FP8 e4m3 and block scales
 
-Run the expert matmuls in 8-bit or 4-bit floating point. [Glossary entry](GLOSSARY.md#fp8-e4m3-and-block-scales)
+Run the expert matmuls in 8-bit or 4-bit floating point ([glossary entry](GLOSSARY.md#fp8-e4m3-and-block-scales))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Tokens per second](GLOSSARY.md#tokens-per-second)
 - **Where:** `docs/learn/fp8-fp4-experts.md`; #29
@@ -230,7 +230,7 @@ Run the expert matmuls in 8-bit or 4-bit floating point. [Glossary entry](GLOSSA
 
 ### Expert-choice routing
 
-Each expert picks its top-c tokens, so load is even by construction. [Glossary entry](GLOSSARY.md#expert-choice-routing)
+Each expert picks its top-c tokens, so load is even by construction ([glossary entry](GLOSSARY.md#expert-choice-routing))
 
 - **Judged by:** [MaxVio](GLOSSARY.md#maxvio); [Dead experts](GLOSSARY.md#dead-experts); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Tokens per second](GLOSSARY.md#tokens-per-second)
 - **Where:** README "Implemented, not run yet (needs GPU time)"; arms `ec-cf1`, `ec-cf2`, `ec-ctl-k8`, `ec-ctl-k16`; #11, PR #79
@@ -239,7 +239,7 @@ Each expert picks its top-c tokens, so load is even by construction. [Glossary e
 
 ### ReMoE (ReLU routing)
 
-ReLU gates, with sparsity steered by an adaptive L1 term. [Glossary entry](GLOSSARY.md#remoe-relu-routing)
+ReLU gates, with sparsity steered by an adaptive L1 term ([glossary entry](GLOSSARY.md#remoe-relu-routing))
 
 - **Judged by:** [MaxVio](GLOSSARY.md#maxvio); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "Implemented, not run yet (needs GPU time)"; arms `rt-relu`, `rt-relu-s1`; #15, PR #80
@@ -248,7 +248,7 @@ ReLU gates, with sparsity steered by an adaptive L1 term. [Glossary entry](GLOSS
 
 ### Soft MoE
 
-Every expert slot averages all tokens, every token averages all slots. [Glossary entry](GLOSSARY.md#soft-moe)
+Every expert slot averages all tokens, every token averages all slots ([glossary entry](GLOSSARY.md#soft-moe))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** `moelab/softmoe.py`; `tests/unit/test_soft_moe.py`; README "Implemented, not run yet (needs GPU time)"; #15, PR #80
@@ -257,7 +257,7 @@ Every expert slot averages all tokens, every token averages all slots. [Glossary
 
 ### Mixture-of-Depths (MoD)
 
-Only the top fraction of tokens go through a block. [Glossary entry](GLOSSARY.md#mixture-of-depths-mod)
+Only the top fraction of tokens go through a block ([glossary entry](GLOSSARY.md#mixture-of-depths-mod))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Tokens per second](GLOSSARY.md#tokens-per-second)
 - **Where:** README "Implemented, not run yet (needs GPU time)"; arms `mod-c125`, `mod-moe-c125`, `mod-fm-dense`, `mod-fm-moe`; #14, PR #82
@@ -266,7 +266,7 @@ Only the top fraction of tokens go through a block. [Glossary entry](GLOSSARY.md
 
 ### StableMoE router freeze
 
-Stop training the router after a set number of tokens. [Glossary entry](GLOSSARY.md#stablemoe-router-freeze)
+Stop training the router after a set number of tokens ([glossary entry](GLOSSARY.md#stablemoe-router-freeze))
 
 - **Judged by:** [Routing fluctuation](GLOSSARY.md#routing-fluctuation); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "Implemented, not run yet (needs GPU time)"; arms `stable-ctl`, `stable-f6m`, `stable-f15m`; #16, PR #81
@@ -275,7 +275,7 @@ Stop training the router after a set number of tokens. [Glossary entry](GLOSSARY
 
 ### Multi-token prediction (MTP)
 
-Extra heads that predict the token after next. [Glossary entry](GLOSSARY.md#multi-token-prediction-mtp)
+Extra heads that predict the token after next ([glossary entry](GLOSSARY.md#multi-token-prediction-mtp))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Tokens per second](GLOSSARY.md#tokens-per-second)
 - **Where:** README "Implemented, not run yet (needs GPU time)"; arms `mtp-d1`, `mtp-d2`, `mtp-d1-w01`; #16, PR #81
@@ -284,7 +284,7 @@ Extra heads that predict the token after next. [Glossary entry](GLOSSARY.md#mult
 
 ### Router precision and flip rate
 
-Run the router in bf16 instead of fp32 and count the experts that change. [Glossary entry](GLOSSARY.md#router-precision-and-flip-rate)
+Run the router in bf16 instead of fp32 and count the experts that change ([glossary entry](GLOSSARY.md#router-precision-and-flip-rate))
 
 - **Judged by:** [Router precision and flip rate](GLOSSARY.md#router-precision-and-flip-rate); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "Placement and serving studies (#26, #27)"; arms `bal-bf16-router`, `rn-bf16`; #27, #21
@@ -293,7 +293,7 @@ Run the router in bf16 instead of fp32 and count the experts that change. [Gloss
 
 ### Router soft-cap
 
-Squash the router logits with a tanh. [Glossary entry](GLOSSARY.md#router-soft-cap)
+Squash the router logits with a tanh ([glossary entry](GLOSSARY.md#router-soft-cap))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Router entropy](GLOSSARY.md#router-entropy)
 - **Where:** README "Implemented, not run yet (needs GPU time)"; arm `rn-softcap-3`; #21, PR #77
@@ -302,7 +302,7 @@ Squash the router logits with a tanh. [Glossary entry](GLOSSARY.md#router-soft-c
 
 ### Router input and logit normalisation
 
-Rescale what the router sees, or standardise its logits. [Glossary entry](GLOSSARY.md#router-input-and-logit-normalisation)
+Rescale what the router sees, or standardise its logits ([glossary entry](GLOSSARY.md#router-input-and-logit-normalisation))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Router entropy](GLOSSARY.md#router-entropy)
 - **Where:** README "Implemented, not run yet (needs GPU time)"; arms `rn-innorm`, `rn-lognorm`; #21, PR #77
@@ -311,7 +311,7 @@ Rescale what the router sees, or standardise its logits. [Glossary entry](GLOSSA
 
 ### Raw vs renormalised gates
 
-Use the kept scores as they are, or divide them to sum to 1. [Glossary entry](GLOSSARY.md#raw-vs-renormalised-gates)
+Use the kept scores as they are, or divide them to sum to 1 ([glossary entry](GLOSSARY.md#raw-vs-renormalised-gates))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token); [Router gradient norm](GLOSSARY.md#router-gradient-norm)
 - **Where:** README "2 · The seam: every conversion keeps training"; arms `rn-nonorm`, `ec-ctl-k8`; #21, #11, PR #77
@@ -320,7 +320,7 @@ Use the kept scores as they are, or divide them to sum to 1. [Glossary entry](GL
 
 ### Capacity factor and dropped tokens
 
-A cap on tokens per expert; the rest are dropped. [Glossary entry](GLOSSARY.md#capacity-factor-and-dropped-tokens)
+A cap on tokens per expert; the rest are dropped ([glossary entry](GLOSSARY.md#capacity-factor-and-dropped-tokens))
 
 - **Judged by:** [Capacity factor and dropped tokens](GLOSSARY.md#capacity-factor-and-dropped-tokens); [Intended demand over capacity](GLOSSARY.md#intended-demand-over-capacity); [Tokens per second](GLOSSARY.md#tokens-per-second)
 - **Where:** README "3 · Balance: collapse, and what stops it"; arms `bal-cf1`, `bal-cf125`; #28
@@ -329,7 +329,7 @@ A cap on tokens per expert; the rest are dropped. [Glossary entry](GLOSSARY.md#c
 
 ### Dispatch backends
 
-How tokens are grouped for the experts: loop, padded bmm, grouped GEMM. [Glossary entry](GLOSSARY.md#dispatch-backends)
+How tokens are grouped for the experts: loop, padded bmm, grouped GEMM ([glossary entry](GLOSSARY.md#dispatch-backends))
 
 - **Judged by:** [Tokens per second](GLOSSARY.md#tokens-per-second); [Padding factor](GLOSSARY.md#padding-factor)
 - **Where:** README "Dispatch backends and capacity factor (#28)"; `results/dispatch/run1.jsonl`; #28
@@ -338,7 +338,7 @@ How tokens are grouped for the experts: loop, padded bmm, grouped GEMM. [Glossar
 
 ### k at serving
 
-Run a model trained with top-k using a different k' at inference. [Glossary entry](GLOSSARY.md#k-at-serving)
+Run a model trained with top-k using a different k' at inference ([glossary entry](GLOSSARY.md#k-at-serving))
 
 - **Judged by:** [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "Placement and serving studies (#26, #27)"; `results/full/ana_model_moe-scratch.json`; #27
@@ -347,7 +347,7 @@ Run a model trained with top-k using a different k' at inference. [Glossary entr
 
 ### Super experts
 
-A few experts whose activations are far larger than the rest. [Glossary entry](GLOSSARY.md#super-experts)
+A few experts whose activations are far larger than the rest ([glossary entry](GLOSSARY.md#super-experts))
 
 - **Judged by:** [Expert output-norm ratios](GLOSSARY.md#expert-output-norm-ratios); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "5 · Inside the experts"; `results/full/ana_model_moe-scratch.json`
@@ -356,7 +356,7 @@ A few experts whose activations are far larger than the rest. [Glossary entry](G
 
 ### Public-model evaluation
 
-Run these analyses on released MoE models. [Glossary entry](GLOSSARY.md#public-model-evaluation)
+Run these analyses on released MoE models ([glossary entry](GLOSSARY.md#public-model-evaluation))
 
 - **Judged by:** [Max over mean load and imbalance excess](GLOSSARY.md#max-over-mean-load-and-imbalance-excess); [Near-dead experts](GLOSSARY.md#near-dead-experts); [Validation loss](GLOSSARY.md#validation-loss-nats-per-token)
 - **Where:** README "Public models (#30)"; `results/public/olmoe/`; #30
@@ -365,7 +365,7 @@ Run these analyses on released MoE models. [Glossary entry](GLOSSARY.md#public-m
 
 ### Forced-even control
 
-Route on random logits so load is even in expectation. [Glossary entry](GLOSSARY.md#forced-even-control)
+Route on random logits so load is even in expectation ([glossary entry](GLOSSARY.md#forced-even-control))
 
 - **Judged by:** [Tokens per second](GLOSSARY.md#tokens-per-second); [MaxVio noise floor](GLOSSARY.md#maxvio-noise-floor); [Uniform reference (forced-uniform comparison)](GLOSSARY.md#uniform-reference-forced-uniform-comparison)
 - **Where:** README "Balancer shootout (#20)"; arms `sh-forced-even`, `mon-forced-even`; #20, #23
@@ -374,7 +374,7 @@ Route on random logits so load is even in expectation. [Glossary entry](GLOSSARY
 
 ### MaxVio scopes (micro-batch and per-sequence)
 
-MaxVio over one forward call and over each sequence. [Glossary entry](GLOSSARY.md#maxvio-scopes-micro-batch-and-per-sequence)
+MaxVio over one forward call and over each sequence ([glossary entry](GLOSSARY.md#maxvio-scopes-micro-batch-and-per-sequence))
 
 - **Judged by:** [MaxVio scopes (micro-batch and per-sequence)](GLOSSARY.md#maxvio-scopes-micro-batch-and-per-sequence); [MaxVio noise floor](GLOSSARY.md#maxvio-noise-floor)
 - **Where:** `docs/learn/monitoring-metrics.md`; README "Monitoring metrics (#23): the first monitored run"; arm `mon-ref`; #23, PR #83
@@ -383,7 +383,7 @@ MaxVio over one forward call and over each sequence. [Glossary entry](GLOSSARY.m
 
 ### Non-finite gradient guard
 
-Zero or skip a step whose gradient is nan or inf. [Glossary entry](GLOSSARY.md#non-finite-gradient-guard)
+Zero or skip a step whose gradient is nan or inf ([glossary entry](GLOSSARY.md#non-finite-gradient-guard))
 
 - **Judged by:** [Non-finite gradient guard](GLOSSARY.md#non-finite-gradient-guard); [Parameter norm and zero-gradient fraction](GLOSSARY.md#parameter-norm-and-zero-gradient-fraction)
 - **Where:** `moelab/train.py`; `docs/learn/monitoring-metrics.md`; #23, PR #83

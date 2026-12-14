@@ -15,15 +15,11 @@ import json
 import sys
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import numpy as np
 
+# matplotlib is imported inside the two drawing functions, so the data functions (and the tests of them) need only numpy
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from moelab import viz  # noqa: E402
 
 FIG = ROOT / 'figures'
 EP_MODEL = 'up-partition'
@@ -52,7 +48,19 @@ def serving_data():
     return out
 
 
+def _mpl():
+    import matplotlib
+
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    from moelab import viz
+
+    return plt, viz
+
+
 def ep_figure():
+    plt, viz = _mpl()
     viz.style()
     plt.rcParams.update({'font.size': 13, 'axes.titlesize': 14, 'axes.labelsize': 13, 'xtick.labelsize': 12, 'ytick.labelsize': 12,
                          'axes.titlelocation': 'center'})
@@ -70,6 +78,7 @@ def ep_figure():
 
 
 def serving_figure():
+    plt, viz = _mpl()
     viz.style()
     plt.rcParams.update({'font.size': 13, 'axes.titlesize': 14, 'axes.labelsize': 13, 'xtick.labelsize': 12, 'ytick.labelsize': 12,
                          'legend.fontsize': 12, 'axes.titlelocation': 'left'})
@@ -90,7 +99,7 @@ def serving_figure():
     note.axis('off')
     handles = [plt.Line2D([], [], color=c, marker='o', lw=1.8) for c in DENOM_COLOR.values()]
     note.legend(handles, [DENOM_NOTE[d] for d in DENOM_COLOR], loc='upper left', frameon=False, title='weight denominator', alignment='left')
-    note.text(0.0, 0.2, 'Dotted line: 0.09, the pass rule.\nThe y axis is symmetric-log\n(linear below 0.01).', transform=note.transAxes,
+    note.text(0.0, 0.26, "Dotted line: 0.09, the pass rule.\nThe y axis is symmetric-log\n(linear below 0.01).\n'none' is above 0 already at k'=8:\nit applies the raw scores to a model\ntrained with renormalised gates.", transform=note.transAxes,
               fontsize=12, color=viz.INK2, va='top')
     return fig
 
@@ -100,7 +109,7 @@ def main():
     for fn, name, dpi in ((ep_figure, '05_ep_v2', 160), (serving_figure, 'studies_k_at_serving_v3', 130)):
         fig = fn()
         fig.savefig(FIG / f'{name}.png', dpi=dpi)
-        plt.close(fig)
+        _mpl()[0].close(fig)
         print('wrote', FIG / f'{name}.png')
 
 
