@@ -42,6 +42,10 @@ Each `run_<name>.json` has `final_val` (validation loss), `tok_per_s`, `cost_usd
 - Model memory and tokens/s are comparable only on one GPU type. Runs ask for H100 (`MOELAB_GPU`); Modal may serve an H200, so record the card with the result (see `references/TROUBLESHOOTING.md`).
 - Public repo: no secrets, no local absolute paths, never edit existing files under `results/`, `logs/`, `figures/`.
 
+## Public-model analyses (inference only)
+
+`moelab/hf_moe.py` hooks the routers of released MoEs (registry `FAMILIES`: `olmoe`, `qwen4_moe`, `qwen2_moe` = Qwen1.5-MoE-A2.7B, `deepseek_v2` = DeepSeek-V2-Lite); `tools/modal_public.py` runs router statistics, simulated expert placement and pruning on one GPU, with the stages in `moelab/public_study.py`. Committed results exist for OLMoE and Qwen4 only; Qwen1.5-MoE and DeepSeek-V2-Lite are registered and tested on tiny random checkpoints but have **not** been run on the real weights. Rehearse for free: `python -m pytest tests/unit/test_hf_moe_public_families.py tests/unit/test_public_study.py -q`. A real run needs the Modal volume `moe-lab-hf-cache` and downloads the weights; set `MOELAB_HF_MODEL` and `MOELAB_PUBLIC_TAG` (see the docstring of `tools/modal_public.py`) and cap the spend yourself, since `cost_guard.py` covers training runs only. Check the model licence before publishing: statistics only, no weights or text.
+
 ## Adding a technique
 
 Tests first, then one file `moelab/arms/<name>.py` defining `runs()` and `waves()`; never edit `experiments.py`. Recipe and a tested toy example: `references/ADDING_A_TECHNIQUE.md`.
