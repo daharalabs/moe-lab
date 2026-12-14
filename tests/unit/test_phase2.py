@@ -278,7 +278,7 @@ def test_scoreboard_is_ordered_by_issue_and_covers_the_new_studies(P):
     issues = [int(r['issue'][1:]) for r in P['scoreboard']]
     assert issues == sorted(issues)
     assert {'#20', '#22', '#28', '#30'} <= {r['issue'] for r in P['scoreboard']}
-    assert all(r['verdict'] in ('wins', 'loses', 'inconclusive') for r in P['scoreboard'])
+    assert all(r['verdict'] in ('wins', 'loses', 'inconclusive', 'met (by construction)') for r in P['scoreboard'])
 
 
 # ---------------------------------------------------------------- phase-2c: Sinkhorn (#12), deletion tuning (#13), seed noise

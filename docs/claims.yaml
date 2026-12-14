@@ -8536,3 +8536,28 @@ claims:
     file: docs/phase2.json
     key: remoe.seed_gap
     fmt: "+.3f"
+  - id: p2f-remoe-third-first-tokens
+    text: "19.99M"
+    file: docs/phase2.json
+    key: remoe.seeds.0.third_first_tokens
+    fmt: ".2f"
+    scale: 0.000001
+    suffix: "M"
+  - id: p2f-remoe-third-points
+    text: "32"
+    file: docs/phase2.json
+    key: remoe.seeds.0.third_points
+    fmt: "d"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-log-points-last-third
+    text: "92"
+    file: docs/phase2.json
+    key: remoe.seeds.0.log_points
+    fmt: "d"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-ec-ctl-dead-early-max
+    text: "174"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.dead_max_all
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"

@@ -5617,6 +5617,7 @@
     "recompute": false,
     "val_train_gap": 0.071115,
     "dead_max_last20": 0,
+    "dead_max_all": 0,
     "zero_tok": 0.00013,
     "zero_tok_layer_max": 0.001543,
     "zero_tok_layer_argmax": 1
@@ -5637,6 +5638,7 @@
     "recompute": false,
     "val_train_gap": 0.081067,
     "dead_max_last20": 0,
+    "dead_max_all": 0,
     "zero_tok": 0.000851,
     "zero_tok_layer_max": 0.008175,
     "zero_tok_layer_argmax": 2
@@ -5657,6 +5659,7 @@
     "recompute": false,
     "val_train_gap": 0.138381,
     "dead_max_last20": 0,
+    "dead_max_all": 0,
     "zero_tok": 1e-06,
     "zero_tok_layer_max": 1.9e-05,
     "zero_tok_layer_argmax": 2
@@ -5677,6 +5680,7 @@
     "recompute": false,
     "val_train_gap": 0.135356,
     "dead_max_last20": 0,
+    "dead_max_all": 0,
     "zero_tok": 0.0,
     "zero_tok_layer_max": 0.0,
     "zero_tok_layer_argmax": 0
@@ -5697,6 +5701,7 @@
     "recompute": false,
     "val_train_gap": 0.056093,
     "dead_max_last20": 1,
+    "dead_max_all": 170,
     "zero_tok": 0.0,
     "zero_tok_layer_max": 0.0,
     "zero_tok_layer_argmax": 0
@@ -5717,6 +5722,7 @@
     "recompute": false,
     "val_train_gap": 0.054765,
     "dead_max_last20": 1,
+    "dead_max_all": 174,
     "zero_tok": 0.0,
     "zero_tok_layer_max": 0.0,
     "zero_tok_layer_argmax": 0
@@ -5737,6 +5743,7 @@
     "recompute": true,
     "val_train_gap": 0.054657,
     "dead_max_last20": 0,
+    "dead_max_all": 101,
     "zero_tok": 0.0,
     "zero_tok_layer_max": 0.0,
     "zero_tok_layer_argmax": 0
@@ -5757,6 +5764,7 @@
     "recompute": true,
     "val_train_gap": 0.053691,
     "dead_max_last20": 0,
+    "dead_max_all": 10,
     "zero_tok": 0.0,
     "zero_tok_layer_max": 0.0,
     "zero_tok_layer_argmax": 0
@@ -5779,6 +5787,7 @@
     "recompute": false,
     "val_train_gap": 0.054053,
     "dead_max_last20": 0,
+    "dead_max_all": 93,
     "zero_tok": null
    },
    "bal-aux-1e-3-s1": {
@@ -5797,6 +5806,7 @@
     "recompute": false,
     "val_train_gap": 0.055464,
     "dead_max_last20": 1,
+    "dead_max_all": 133,
     "zero_tok": null
    },
    "bal-bias": {
@@ -5815,6 +5825,7 @@
     "recompute": false,
     "val_train_gap": 0.056114,
     "dead_max_last20": 6,
+    "dead_max_all": 328,
     "zero_tok": null
    },
    "bal-bias-s1": {
@@ -5833,6 +5844,7 @@
     "recompute": false,
     "val_train_gap": 0.053589,
     "dead_max_last20": 17,
+    "dead_max_all": 270,
     "zero_tok": null
    }
   },
@@ -6251,6 +6263,7 @@
     "recompute": true,
     "val_train_gap": 0.060858,
     "dead_max_last20": 370,
+    "dead_max_all": 370,
     "zero_tok": 0.281295,
     "zero_tok_layer_max": 0.991366,
     "zero_tok_layer_argmax": 5,
@@ -6258,6 +6271,7 @@
     "sparsity_last_third_min": 0.92469,
     "sparsity_last_third_max": 0.93326,
     "third_points": 32,
+    "third_first_tokens": 19988480,
     "sparsity_final": 0.92469,
     "sparsity_peak": 0.93735,
     "sparsity_peak_tokens": 10813440,
@@ -6363,6 +6377,7 @@
     "recompute": true,
     "val_train_gap": 0.056613,
     "dead_max_last20": 343,
+    "dead_max_all": 448,
     "zero_tok": 0.097991,
     "zero_tok_layer_max": 0.435402,
     "zero_tok_layer_argmax": 7,
@@ -6370,6 +6385,7 @@
     "sparsity_last_third_min": 0.90879,
     "sparsity_last_third_max": 0.92305,
     "third_points": 32,
+    "third_first_tokens": 19988480,
     "sparsity_final": 0.90879,
     "sparsity_peak": 0.93157,
     "sparsity_peak_tokens": 10485760,
@@ -6583,6 +6599,7 @@
      "recompute": false,
      "val_train_gap": 0.056114,
      "dead_max_last20": 6,
+     "dead_max_all": 328,
      "zero_tok": null
     },
     {
@@ -6601,6 +6618,7 @@
      "recompute": false,
      "val_train_gap": 0.053589,
      "dead_max_last20": 17,
+     "dead_max_all": 270,
      "zero_tok": null
     }
    ],
@@ -6621,6 +6639,7 @@
      "recompute": false,
      "val_train_gap": 0.054053,
      "dead_max_last20": 0,
+     "dead_max_all": 93,
      "zero_tok": null
     },
     {
@@ -6639,6 +6658,7 @@
      "recompute": false,
      "val_train_gap": 0.055464,
      "dead_max_last20": 1,
+     "dead_max_all": 133,
      "zero_tok": null
     }
    ]
@@ -8436,7 +8456,7 @@
    "id": "ec-mech",
    "issue": "#11",
    "question": "Does the expert-choice training path even out expert load at least 2\u00d7 better than token choice with an aux loss?",
-   "verdict": "wins",
+   "verdict": "met (by construction)",
    "headline": "MaxVio 0.000 / 0.000 (cf1) against 0.852 / 0.860 (ec-ctl-k8), 0.000 / 0.000 (cf2) against 0.763 / 0.540 (ec-ctl-k16); zero by construction on the training path; the serving path was not measured",
    "study": "expert_choice"
   },
@@ -8509,7 +8529,7 @@
    "issue": "#15",
    "question": "Does ReMoE (ReLU routing, sparsity target 0.875) match the loss of sign bias, with the sparsity on target?",
    "verdict": "inconclusive",
-   "headline": "\u0394val +0.085 / +0.063 against bal-bias; achieved sparsity 0.929 / 0.916 over the last third (seed 0 outside the 0.05 band, so inconclusive by the pre-declared rule)",
+   "headline": "\u0394val +0.085 / +0.063 against bal-bias; achieved sparsity 0.929 / 0.916 over the last third (inconclusive: both gaps are under 0.09, and the sparsity target was also missed on seed 0, against the 0.875 \u00b1 0.05 band)",
    "study": "remoe"
   },
   {

@@ -145,7 +145,7 @@ window.MOELAB_LEARN = {
    ],
    "status": "results",
    "pr": "Part II",
-   "verdict": "Inconclusive on loss (+0.085 / +0.063 against sign bias) because the sparsity target was missed on seed 0 (0.929 against 0.875); the controller's coefficient reached its floor on both seeds and the load is far less even than with sign bias (MaxVio 26.0 / 17.2 against 1.2 / 1.7). Soft MoE was not trained.",
+   "verdict": "Inconclusive on loss: both gaps (+0.085 / +0.063 against sign bias) are under 0.09, and the sparsity target was also missed on seed 0 (0.929 against the 0.875 ± 0.05 band); the controller's coefficient reached its floor on both seeds and the load is far less even than with sign bias (MaxVio 26.0 / 17.2 against 1.2 / 1.7). Soft MoE was not trained.",
    "one": "Make routing differentiable: Soft MoE mixes all tokens into slots (and leaks the future); ReMoE uses ReLU gates and stays causal.",
    "idea": "Top-k selection is a hard, non-differentiable choice. Two ways around it. Soft MoE never selects: each expert slot receives a weighted average of all tokens, which is fully smooth but mixes tokens together and so cannot be used for causal language modelling. ReMoE replaces the softmax-then-top-k with a ReLU: an expert is active when its logit is positive and silent otherwise, so the choice is smooth, per-token and causal.",
    "formula": "ReMoE: gᵢ = ReLU(ℓᵢ); sparsity pushed to a target by an adaptive L1 term",
