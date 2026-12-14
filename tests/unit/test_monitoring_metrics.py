@@ -122,6 +122,7 @@ def test_placements_and_rank_metrics():
     assert M.rank_loads([4, 4, 1, 1], M.contiguous_placement(4, 2), 2).tolist() == [8.0, 2.0]
     assert M.rank_maxvio([8.0, 2.0]) == pytest.approx((8 - 5) / 5)
     assert M.rank_maxvio([11.0, 10.0]) == pytest.approx(0.5 / 10.5)
+    assert M.rank_maxvio([0.0, 0.0, 0.0]) == 0.0                                   # empty window: 0, not -1
 
 
 def _old_ep_sim_greedy(load, gpus):

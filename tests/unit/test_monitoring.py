@@ -368,3 +368,60 @@ def test_monitor_arms_registered_and_match_their_references():
     sh = r['sh-forced-even']
     drop = ('name', 'save', 'seed')
     assert {k: v for k, v in even.items() if k not in drop + ('monitor',)} == {k: v for k, v in sh.items() if k not in drop}
+
+
+# ------------------------------------------------------------------ review fixes
+def test_monitor_on_with_force_even_trains_identically(ci_env, f32, ci_cfg):
+    """force_even draws random logits in every forward; the eval probes must not move the global RNG (they run in fork_rng)."""
+    kw = dict(balance='none', seq_aux=0.0, force_even=True)
+    a = _run(ci_env, ci_cfg, 'fe-off', **kw)
+    b = _run(ci_env, ci_cfg, 'fe-on', monitor=True, **kw)
+    for key in OLD_CURVE:
+        assert a['curve'][key] == b['curve'][key], key
+    assert a['evals']['val'] == b['evals']['val'] and a['final_bias'] == b['final_bias']
+    assert a['final_val'] == pytest.approx(b['final_val'], abs=1e-5)
+
+
+def test_flip_probe_keeps_rng_and_statistics_for_force_even_and_hash_layers(ci_env, f32, ci_cfg):
+    for kw in (dict(force_even=True, balance='none', seq_aux=0.0), dict(router='hash', balance='none', seq_aux=0.0)):
+        model = _tiny_model(ci_cfg, **kw)
+        x = torch.randint(0, 512, (2, 64))
+        rng = torch.get_rng_state()
+        assert monitoring.router_flip_probe(model, x) == [None, None]
+        assert torch.equal(rng, torch.get_rng_state()) and model.training
+        assert all(float(m.log_counts.sum()) == 0 and float(m.step_counts.sum()) == 0 for m in model.moes())
+
+
+def test_flip_probe_restores_train_mode_on_error(ci_env, f32, ci_cfg):
+    model = _tiny_model(ci_cfg)
+    with pytest.raises(Exception):
+        monitoring.router_flip_probe(model, torch.randint(0, 512, (2, 64)) + 10_000)      # token ids outside the vocabulary
+    assert model.training
+
+
+def test_actual_snapshot_keeps_a_force_even_layers_own_setting(ci_env, f32, ci_cfg):
+    model = _tiny_model(ci_cfg, force_even=True, balance='none', seq_aux=0.0)
+    x = torch.randint(0, 512, (4, 64))
+    seen = []
+    for m in model.moes():
+        m.register_forward_pre_hook(lambda mod, args: seen.append(mod.c.force_even))
+    monitoring.routing_snapshot(model, x, force_even=False)
+    assert seen == [True, True]                                                    # not switched to the untrained learned router
+    assert all(m.c.force_even for m in model.moes())                               # and restored
+
+
+def test_enable_monitor_rejects_ranks_that_do_not_divide_the_experts(ci_env, f32, ci_cfg):
+    model = _tiny_model(ci_cfg)                                                    # 16 experts
+    with pytest.raises(ValueError, match='monitor_ranks=3'):
+        monitoring.enable_monitor(model, ranks=3)
+    with pytest.raises(ValueError, match='monitor_nodes'):
+        monitoring.enable_monitor(model, ranks=4, nodes=3)
+    monitoring.enable_monitor(model, ranks=0)                                      # 0 = rank metrics off, allowed
+    assert all(m.mon.ranks == 0 for m in model.moes())
+    with pytest.raises(ValueError, match='monitor_ranks=3'):
+        _run(ci_env, ci_cfg, 'badranks', monitor=True, monitor_ranks=3)
+
+
+def test_guarded_step_is_left_out_of_the_window_mean(ci_env, f32, ci_cfg, inject_nan):
+    out = _run(ci_env, ci_cfg, 'g-mean', nonfinite_guard='skip')
+    assert all(v == v for v in out['curve']['loss'] + out['curve']['gnorm'])         # no nan leaked into the logged means
