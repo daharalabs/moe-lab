@@ -1654,7 +1654,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **Worked example.** Of the 129 training runs in `results/full`, 119 ran on an H100 80GB and 10 on an H200 (README "Setup", Hardware row). At USD 3.95 per hour for H100 and 4.99 for H200, 300 s costs 0.33 and 0.42 USD.
 
-**What it tells you.** Which numbers are comparable: loss, validation loss and MaxVio do not depend on the card; tokens/s, peak memory and cost do.
+**What it tells you.** Which numbers are comparable: loss, validation loss and MaxVio are not expected to depend on the card (no same-seed pair on both cards exists, so a small card effect is not excluded); tokens/s, peak memory and cost do.
 
 **Where we use it.** README "Honest limitations" (mixed GPUs), granularity and dense-first tables ("GPU" column), the EP benchmark (requested H100, ran on H200).
 
