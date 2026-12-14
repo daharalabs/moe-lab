@@ -1079,7 +1079,7 @@ tests/               test_moe.py
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q tests                                    # 763 tests collected, CPU (CI's default job runs 761: it skips the 2 marked e2e;
+python -m pytest -q tests                                    # 835 tests collected, CPU (CI's default job runs 833: it skips the 2 marked e2e;
                                                               # tests/test_moe.py, described above, is 24 of them)
 
 MOELAB_GPU=H100 modal deploy tools/modal_app.py
