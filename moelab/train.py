@@ -53,7 +53,7 @@ DEFAULTS = dict(
     router_fp32=True, router_in_norm=False, logit_norm=0.0, router_softcap=0.0, router_init=0.002, backend='bmm', recompute=False,
     n_group=0, topk_group=0,
     mod_capacity=0.0, mod_every=2, mod_eval='predictor',
-    router='learned', sinkhorn_iters=8, sinkhorn_log=False, hash_seed=0, hash_vocab=50304, ec_capacity=1.0,
+    router='learned', sinkhorn_iters=8, sinkhorn_log=False, hash_seed=0, hash_vocab=0, ec_capacity=1.0,
     relu_lambda0=1e-8, relu_alpha=1.2, relu_lb=True,
     # where the weights come from: None = scratch | {'from': ckpt, 'kind': 'resume'|'upcycle'|'grow', ...}
     init=None, prob_select=0.0, prob_tokens=0,
@@ -395,7 +395,7 @@ def run(cfg: dict, verbose: bool = True) -> dict:
 
     def take_probe(t, first=False):
         """The routing probe: saved for the trace npz (trace) and compared with the previous one (track_churn)."""
-        p = route_probe(model, val, dev)
+        p = route_probe(model, val, dev)  # noqa: F821
         if c['trace']:
             traces['tokens'].append(t); traces['idx'].append(p)
         if c['track_churn']:
@@ -407,7 +407,7 @@ def run(cfg: dict, verbose: bool = True) -> dict:
             last_probe[0] = p
 
     def do_eval(step, n_tokens, mod_out=None):
-        v = evaluate(model, val, c, dev, n_tokens, mod_out=mod_out)
+        v = evaluate(model, val, c, dev, n_tokens, mod_out=mod_out)  # noqa: F821
         return v
 
     if 0 in seam_steps:

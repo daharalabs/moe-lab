@@ -14,7 +14,13 @@ Every design choice is a field of ``MoECfg``:
     quantile_ema   balance='quantile'/'quantile_oracle': EMA factor on the thresholds across steps (seeded with the first
                    solve), 0 = use each solve as is
     force_even     control: random router logits, so loads are even in expectation (throughput ceiling, not a model)
-    aux_scope      0 = count load over the whole batch, g = over groups of g sequences (Qwen global-batch balancing)
+    aux_scope      0 = count load over the whole batch, g = over groups of g sequences (Qwen global-batch balancing);
+                   IGNORED when aux_window > 1
+    aux_window     1 = off; W > 1 counts the load f_i over the last W forward passes (this one and W-1 stored, no gradient)
+                   while P_i stays on the current batch.  This approximates the paper's global-batch balancing, which
+                   accumulates the counts over the micro-batches of ONE optimiser step: a window over past passes
+                   mixes in earlier steps (stale routing), and after a resume it starts empty (the history is not saved),
+                   so the first W-1 passes see a shortened window.  f is formed in float32 under a bf16 router
     seq_aux        DeepSeek-V3's small sequence-level loss, used next to the bias
     z_loss         ST-MoE router z-loss
     capacity_factor  0 = dropless; otherwise each expert keeps at most N*k/E*cf tokens and drops the rest (GShard / Switch)
@@ -117,7 +123,7 @@ class MoECfg:
     hash_seed: int = 0
     sinkhorn_iters: int = 8         # router='sinkhorn' only: Sinkhorn-Knopp alternations on the selection scores
     sinkhorn_log: bool = False      # router='sinkhorn' only: balance in the log domain (robust to underflowed scores)
-    hash_vocab: int = 50304
+    hash_vocab: int = 0             # router='hash': rows of the token-id table; 0 = the model's vocabulary (GPT fills it in)
     ec_capacity: float = 1.0        # router='expert_choice' only: tokens per expert c = ceil(N * top_k / E * ec_capacity)
     relu_lambda0: float = 1e-8      # router='relu' only: initial L1 coefficient (ReMoE: 1e-8)
     relu_alpha: float = 1.2         # router='relu' only: multiplicative step of the coefficient controller (ReMoE: 1.2)
@@ -320,6 +326,8 @@ class MoE(nn.Module):
             nn.init.normal_(s.shared.gate_up.weight, std=0.02)
             nn.init.normal_(s.shared.down.weight, std=0.02 / math.sqrt(2 * n_layer))
         if c.router == 'hash':
+            if c.hash_vocab < 1:
+                raise ValueError("router='hash' needs hash_vocab >= 1: set it, or build the layer inside a GPT, which uses its vocab")
             # float32 on a local generator: the table depends only on hash_seed, not on the global default dtype/seed
             g = torch.Generator().manual_seed(c.hash_seed)
             s.register_buffer('hash_table', torch.rand(c.hash_vocab, E, generator=g, dtype=torch.float32)
@@ -481,15 +489,21 @@ class MoE(nn.Module):
 
     def _windowed_loss(s, Pn, idx):
         """E * sum_i f_i P_i with f_i the share of assignments to expert i over the last W passes (this one plus
-        W-1 stored, no gradient); P_i is the current batch's mean probability.  History moves only in training."""
+        W-1 stored, no gradient); P_i is the current batch's mean probability.  History moves only in training.
+
+        f is formed in at least float32 whatever the dtype of the scores: counts above 256 are not exact in bf16 (a
+        router_fp32=False run has bf16 scores), and the stored counts are kept in the history's own dtype.  For fp32 and
+        fp64 scores nothing changes.  The history is a non-persistent buffer: after a resume it starts empty, so the
+        window is shortened (1, 2, ... W-1 passes) until it has filled again."""
         E = s.c.n_experts
-        cur = torch.bincount(idx.reshape(-1), minlength=E).to(Pn.dtype).detach()
-        tot = cur.sum() + s.hist.sum().to(Pn.dtype)
-        f = (cur + s.hist.sum(0).to(Pn.dtype)) / tot
+        dt = torch.promote_types(Pn.dtype, torch.float32)
+        cur = torch.bincount(idx.reshape(-1), minlength=E).to(dt).detach()
+        tot = cur.sum() + s.hist.sum().to(dt)
+        f = (cur + s.hist.sum(0).to(dt)) / tot
         if s.training:
             with torch.no_grad():
                 s.hist = torch.cat([s.hist[1:], cur.to(s.hist.dtype)[None]])
-        return E * (f * Pn.mean(0)).sum()
+        return E * (f * Pn.mean(0).to(dt)).sum()
 
     def balance_loss(s, logits, scores, idx, B, T):
         c = s.c

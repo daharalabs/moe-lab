@@ -1,4 +1,5 @@
 import json
+import math
 
 import pytest
 import torch
@@ -24,7 +25,10 @@ def test_train_20_steps_then_checkpoint_roundtrip(ci_env, f32, ci_cfg, ffn):
     cfg = ci_cfg(name=f'rt-{ffn}', save=f'rt-{ffn}', **extra)
     out = train.run(cfg, verbose=False)
     assert out['steps'] == 20 and not out['diverged']
-    assert out['final_val'] == out['final_val'] and out['final_val'] < 8   # ln(512) = 6.24 at chance
+    # The stub tokens are uniform random over 512 ids, so nothing can be learned: the loss must sit at chance, ln(512) = 6.2383.
+    # Measured on 20 steps: 6.2473 (dense) and 6.2442 (MoE), i.e. within 0.01.  A band of 0.1 still catches a loss that is
+    # NaN, diverged, or stuck at the initial value of a broken head (which a bare `< 8` let through).
+    assert abs(out['final_val'] - math.log(512)) < 0.1, out['final_val']
 
     dev = torch.device('cpu')
     model, c = train.load_ckpt(f'rt-{ffn}', dev)

@@ -141,3 +141,37 @@ def test_hash_stats_have_no_entropy_or_z():
 def test_hash_rejects_group_limited_routing():
     with pytest.raises(ValueError, match='group'):
         layer(n_group=4, topk_group=2)
+
+
+def test_hash_vocab_defaults_to_the_model_vocab():
+    """hash_vocab = 0 (the default) means 'the model's vocabulary': one source of truth instead of two constants."""
+    from dataclasses import replace
+
+    from moelab import train
+    assert MoECfg().hash_vocab == 0 and train.DEFAULTS['hash_vocab'] == 0
+    mc = MoECfg(n_experts=8, top_k=2, d_expert=8, router='hash')
+    m = GPT(ModelCfg(vocab=97, n_layer=2, width=32, n_head=4, ffn='moe', moe=mc))
+    assert m.cfg.moe.hash_vocab == 97 and mc.hash_vocab == 0              # the caller's config is not modified
+    assert all(b.ffn.hash_table.shape == (97, 2) for b in m.blocks)
+    idx = torch.randint(0, 97, (2, 8))
+    assert m(idx).shape == (2, 8, 97)
+    big = GPT(replace(m.cfg, vocab=130, moe=replace(mc, hash_vocab=0)))      # another vocabulary: nothing else to change
+    assert big.blocks[0].ffn.hash_table.shape == (130, 2)
+    c = train.full_cfg(dict(ffn='moe', router='hash', vocab=97, n_experts=8, top_k=2, d_expert=8, n_layer=2, width=32, n_head=4))
+    assert train.model_cfg(c).moe.hash_vocab == 0                         # resolved by GPT, so a stored cfg stays as written
+
+
+def test_deriving_the_vocab_leaves_the_table_unchanged():
+    """The committed hash runs used hash_vocab=50304 = the vocab: the table of token id t depends only on the seed, so the old
+    explicit value and the derived one give the same rows, and a bigger table only adds rows after them."""
+    big = layer(vocab=200, seed=3).hash_table
+    small = layer(vocab=50, seed=3).hash_table
+    assert torch.equal(big[:50], small)
+    derived = GPT(ModelCfg(vocab=50, n_layer=1, width=32, n_head=4, ffn='moe',
+                           moe=MoECfg(n_experts=16, top_k=4, d_expert=8, router='hash', hash_seed=3, route_scale=1.0)))
+    assert torch.equal(derived.blocks[0].ffn.hash_table, small)
+
+
+def test_explicit_too_small_hash_vocab_still_rejected_and_bare_layer_needs_a_vocab():
+    with pytest.raises(ValueError, match='hash_vocab'):
+        MoE(16, MoECfg(n_experts=8, top_k=2, d_expert=8, router='hash'), 1)       # no model around to take the vocab from

@@ -180,10 +180,10 @@ def run_config(E, backend, routing, cf, recompute, steps=10, warm=3, N=N_TOKENS,
 
     def step():
         with torch.autocast('cuda', dtype=torch.bfloat16):
-            y = m(x)
+            y = m(x)  # noqa: F821
         y.float().square().mean().backward()
-        x.grad = None
-        m.zero_grad(set_to_none=True)
+        x.grad = None  # noqa: F821
+        m.zero_grad(set_to_none=True)  # noqa: F821
     with guard('warmup'):
         for _ in range(warm):
             step()

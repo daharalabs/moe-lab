@@ -30,7 +30,7 @@ manifest:      ## add new result/log/figure files to results/MANIFEST.sha256 (ne
 
 ablation:      ## estimate the cost of a run first:  make ablation NAME=my-run [MAX_USD=5]
 	@test -n "$(NAME)" || (echo "usage: make ablation NAME=<run name>"; exit 2)
-	$(PY) tools/cost_guard.py $(NAME) --max-usd $(or $(MAX_USD),5)
+	$(PY) tools/cost_guard.py $(NAME) --max-usd $(or $(MAX_USD),5) --volume moe-lab-data
 	@echo "cost ok. launch: modal run tools/modal_app.py --task train --names $(NAME)"
 
 hooks:         ## install the git hooks (ruff, commit-message guard)

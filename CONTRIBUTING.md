@@ -32,9 +32,11 @@ Every number quoted in the README is registered in `docs/claims.yaml` with the r
 mechanism metric counts if it changes at least 2x on both seeds. Otherwise report "inconclusive".
 
 ## GPU spend
-Estimate first: `make ablation NAME=<run>` (refuses a used name or an estimate above the cap). Only the owner runs
-the Modal workflow.
+Estimate first: `make ablation NAME=<run>` (refuses a used name, in the repo or, if Modal is logged in, on the Modal volume, or an
+estimate above the cap). Only the owner runs the Modal workflow.
 
 ## Keep the repo public-safe
 No secrets, no local absolute paths, no private model or project details, and no AI-attribution
-in commits or PRs (the `commit-msg` hook and the `guards` workflow reject it).
+in commits or PRs (the `commit-msg` hook and the `guards` workflow reject it: an AI named as author or helper, the tools'
+signature lines, or an AI in a `Co-authored-by` trailer; a human co-author and a plain mention of a tool pass).
+Third-party GitHub actions are pinned to commit SHAs and updated by Dependabot pull requests.

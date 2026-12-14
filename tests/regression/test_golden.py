@@ -60,6 +60,31 @@ def test_bias_trace_matches_golden():
     assert any(any(b != 0 for b in s['bias']) for s in got)      # the balancer actually moved
 
 
+def test_golden_trace_has_no_routing_near_ties():
+    """The golden trace is discrete (bias steps of gamma, integer-count MaxVio), so it can only differ across platforms through a
+    routing tie.  Recompute the selection margin (k-th minus (k+1)-th score of sigmoid(logits) + bias) at every step of the trace."""
+    import torch
+    from moelab.moe import MoE, MoECfg
+    prev = torch.get_default_dtype()
+    torch.set_default_dtype(torch.float64)
+    try:
+        torch.manual_seed(0)
+        m = MoE(16, MoECfg(n_experts=8, top_k=2, d_expert=8, balance='bias', bias_gamma=1e-2, seq_aux=0.0, router_init=0.5), 1)
+        g = torch.Generator().manual_seed(1)
+        margins = []
+        for _ in range(5):
+            x = torch.randn(2, 16, 16, generator=g)
+            sel = torch.sigmoid(torch.nn.functional.linear(x.reshape(-1, 16), m.router)) + m.bias
+            top = sel.sort(-1, descending=True).values
+            margins.append(float((top[:, 1] - top[:, 2]).min()))
+            m(x)
+            m.read_stats()
+            m.update_bias()
+    finally:
+        torch.set_default_dtype(prev)
+    assert min(margins) > 1e-6, margins      # measured 7.5e-5; float64 rounding is ~1e-16
+
+
 def test_results_manifest_intact():
     sys.path.insert(0, str(ROOT / 'tools'))
     import make_manifest

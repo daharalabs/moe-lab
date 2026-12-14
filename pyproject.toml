@@ -48,7 +48,8 @@ extend-exclude = ["papers", "references", "notebooks"]
 select = ["E9", "F"]
 
 [tool.ruff.lint.per-file-ignores]
-# existing modules: `del model` after a closure use is reported as undefined; unused imports/locals predate the gate
-"moelab/*.py" = ["F401", "F821", "F841"]
+# existing modules: unused imports/locals predate the gate.  (A `del x` after a closure used x makes ruff report F821 on the
+# closure: those few lines carry a per-line `# noqa: F821` instead of a blanket ignore.)
+"moelab/*.py" = ["F401", "F841"]
 "tests/test_moe.py" = ["F401"]
 "tools/fetch_arxiv_meta.py" = ["F401"]
