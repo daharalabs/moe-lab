@@ -1,5 +1,5 @@
 # Pinned dev tools (the lab itself needs torch, numpy, tiktoken: see requirements.txt / pyproject.toml).
-# CPU torch for CI:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+# CPU torch for CI:  pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
 -r requirements-core.txt
 pytest==9.2.0
 scipy>=1.11,<2

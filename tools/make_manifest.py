@@ -83,8 +83,12 @@ def write():
 
 if __name__ == '__main__':
     if '--check-base' in sys.argv:
+        i = sys.argv.index('--check-base')
+        if i + 1 >= len(sys.argv) or sys.argv[i + 1].startswith('--'):
+            print('ERROR: --check-base needs a git ref\nusage: make_manifest.py --check-base REF')
+            sys.exit(2)
         try:
-            bad = append_only(base_listed(sys.argv[sys.argv.index('--check-base') + 1]))
+            bad = append_only(base_listed(sys.argv[i + 1]))
         except RuntimeError as e:
             print(f'ERROR: {e}')
             sys.exit(2)
