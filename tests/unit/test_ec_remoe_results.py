@@ -181,7 +181,7 @@ def test_costs_run_counts_and_the_published_noise_estimate_are_unchanged_or_sepa
 def test_scoreboard_rows_and_words(P):
     sb = {r['id']: r for r in P['scoreboard']}
     assert {k: sb[k]['verdict'] for k in ('ec-cf1', 'ec-cf2', 'ec-gate', 'ec-mech', 'relu-loss', 'relu-mech')} == {
-        'ec-cf1': 'inconclusive', 'ec-cf2': 'inconclusive', 'ec-gate': 'loses', 'ec-mech': 'wins', 'relu-loss': 'inconclusive', 'relu-mech': 'loses'}
+        'ec-cf1': 'inconclusive', 'ec-cf2': 'inconclusive', 'ec-gate': 'loses', 'ec-mech': 'met (by construction)', 'relu-loss': 'inconclusive', 'relu-mech': 'loses'}
     assert [r['id'] for r in P['scoreboard'] if r['issue'] == '#11'] == ['ec-cf1', 'ec-cf2', 'ec-gate', 'ec-mech']
     assert 'by construction' in sb['ec-mech']['headline'] and 'not measured' in sb['ec-mech']['headline']
 
@@ -204,7 +204,7 @@ def test_docs_carry_the_same_words_and_numbers(P):
     for k in ('cf1_vs_k8', 'cf2_vs_k16', 'gate_k8_vs_aux'):
         assert f"{f(pr[k]['dval'][0])} / {f(pr[k]['dval'][1])}" in ec
     assert '**Gate convention alone: loses.**' in ec and '**Selection effect, capacity factor 1: inconclusive.**' in ec
-    assert 'Loss against `bal-bias`: inconclusive.' in rm and 'The dead-gate failure mode showed up.' in rm and 'not on target on both seeds' in rm
+    assert 'Loss against `bal-bias`: inconclusive.' in rm and 'The dead-gate failure mode showed up.' in rm and 'it would be inconclusive even if seed 0 had hit the target' in rm
     for name in ('learn/expert-choice.md', 'learn/soft-moe-and-remoe.md'):
         t = (ROOT / 'docs' / name).read_text(encoding='utf-8')
         assert '**Result.**' in t and 'inconclusive' in t
@@ -225,3 +225,19 @@ def test_docs_carry_the_same_words_and_numbers(P):
     sec = readme[readme.index('### Implemented, not run yet'):]
     sec = sec[:sec.index('\n### ', 5)]
     assert '`ec-cf1`' not in sec.split('\n\n', 2)[2] and '`rt-relu`' not in sec.split('\n\n', 2)[2]    # the two rows left the not-run table
+
+
+def test_review_wording_facts(P):
+    """Facts behind the wording: the last third starts at 19,988,480 tokens (32 of 92 logs); the controls had dead experts early, none at the end;
+    the ReMoE loss row is inconclusive on the loss gaps alone (both under 0.09), the missed target is a second reason."""
+    c = run('rt-relu')['curve']
+    tok = np.array(c['tokens'])
+    third = tok >= tok[-1] * 2 / 3
+    assert tok[third][0] == 19_988_480 and third.sum() == 32 and len(tok) == 92 == P['remoe']['seeds'][0]['log_points']
+    assert P['remoe']['seeds'][0]['third_first_tokens'] == 19_988_480
+    peak = {n: max(run(n)['curve']['dead']) for n in ('ec-ctl-k8', 'ec-ctl-k8-s1', 'ec-ctl-k16', 'ec-ctl-k16-s1')}
+    assert max(peak.values()) == 174 and all(run(n)['curve']['dead'][-1] == 0 for n in peak)
+    assert all(max(run(n)['curve']['dead']) == 0 for n in ('ec-cf1', 'ec-cf1-s1', 'ec-cf2', 'ec-cf2-s1'))
+    assert P['remoe']['vs']['bias']['loss_verdict'] == 'inconclusive' and max(delta('rt-relu', 'bal-bias')) < 0.09
+    sb = {r['id']: r for r in P['scoreboard']}
+    assert 'both gaps are under 0.09' in sb['relu-loss']['headline'] and sb['ec-mech']['verdict'] == 'met (by construction)'

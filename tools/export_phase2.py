@@ -702,6 +702,7 @@ def _ext(n):
     r = run(n)
     r['val_train_gap'] = r6(d['final_val'] - d['final_train'])
     r['dead_max_last20'] = int(max(c['dead'][-20:]))
+    r['dead_max_all'] = int(max(c['dead']))                       # the largest all-layer count at any log
     zt = c.get('zero_tok')
     r['zero_tok'] = r6(np.mean(zt[-20:])) if zt else None
     if zt:
@@ -766,7 +767,7 @@ def _relu_run(n):
     d = J(R / f'run_{n}.json')
     c = d['curve']
     tok = np.array(c['tokens'], float)
-    third = tok >= tok[-1] * 2 / 3                                   # the log points of the last third of training (20M tokens to the end)
+    third = tok >= tok[-1] * 2 / 3                                   # the log points of the last third of training (from 19.99M tokens: 32 of the 92 log points)
     s = np.array(c['sparsity'], float)
     lam = np.array(c['relu_lambda'], float)
     floor = lam <= 1.0000001e-30                                       # the controller's clamp (moelab/moe.py): lambda cannot go lower
@@ -776,7 +777,7 @@ def _relu_run(n):
     r = _ext(n)
     act = per('active_mean')
     r.update(sparsity_last_third=r6(s[third].mean()), sparsity_last_third_min=r6(s[third].min()), sparsity_last_third_max=r6(s[third].max()),
-             third_points=int(third.sum()), sparsity_final=r6(s[-1]), sparsity_peak=r6(s.max()), sparsity_peak_tokens=int(tok[int(s.argmax())]),
+             third_points=int(third.sum()), third_first_tokens=int(tok[third][0]), sparsity_final=r6(s[-1]), sparsity_peak=r6(s.max()), sparsity_peak_tokens=int(tok[int(s.argmax())]),
              target=r6(tgt), off_target=r6(s[third].mean() - tgt), hits_target=bool(abs(s[third].mean() - tgt) <= RELU_BAND),
              active_per_token=r6(d['cfg']['n_experts'] * (1 - s[third].mean())),
              sparsity_first=r6(s[0]), first_over_target_tokens=int(tok[int(np.argmax(s > tgt))]), lambda_max_tokens=int(tok[int(lam.argmax())]),
@@ -968,7 +969,7 @@ def build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw, ec, rm):
         f"Δval {f(g['dval'][0])} / {f(g['dval'][1])} (ec-ctl-k8 against bal-aux-1e-3, one change: norm_topk); seed 1 clears 0.09 by {g['dval'][1] - THRESH:.3f}", 'expert_choice')
     k8, k16 = P_['cf1_vs_k8'], P_['cf2_vs_k16']
     add('ec-mech', '#11', 'Does the expert-choice training path even out expert load at least 2× better than token choice with an aux loss?',
-        'wins' if k8['maxvio']['direction'] == k16['maxvio']['direction'] == 'lower' else 'inconclusive',
+        'met (by construction)' if k8['maxvio']['direction'] == k16['maxvio']['direction'] == 'lower' else 'inconclusive',
         f"MaxVio {rr['ec-cf1']['maxvio']:.3f} / {rr['ec-cf1-s1']['maxvio']:.3f} (cf1) against {rr['ec-ctl-k8']['maxvio']:.3f} / {rr['ec-ctl-k8-s1']['maxvio']:.3f} (ec-ctl-k8), "
         f"{rr['ec-cf2']['maxvio']:.3f} / {rr['ec-cf2-s1']['maxvio']:.3f} (cf2) against {rr['ec-ctl-k16']['maxvio']:.3f} / {rr['ec-ctl-k16-s1']['maxvio']:.3f} (ec-ctl-k16); "
         'zero by construction on the training path; the serving path was not measured', 'expert_choice')
@@ -976,7 +977,7 @@ def build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw, ec, rm):
     b, a = rm['vs']['bias'], rm['seeds']
     add('relu-loss', '#15', 'Does ReMoE (ReLU routing, sparsity target 0.875) match the loss of sign bias, with the sparsity on target?', b['verdict'],
         f"Δval {f(b['dval'][0])} / {f(b['dval'][1])} against bal-bias; achieved sparsity {a[0]['sparsity_last_third']:.3f} / {a[1]['sparsity_last_third']:.3f} over the last third "
-        f"(seed 0 outside the 0.05 band, so inconclusive by the pre-declared rule)" if not rm['hits_all'] else f"Δval {f(b['dval'][0])} / {f(b['dval'][1])} against bal-bias; sparsity on target", 'remoe')
+        f"(inconclusive: both gaps are under 0.09, and the sparsity target was also missed on seed 0, against the 0.875 ± 0.05 band)" if not rm['hits_all'] else f"Δval {f(b['dval'][0])} / {f(b['dval'][1])} against bal-bias; sparsity on target", 'remoe')
     add('relu-mech', '#15', 'Does ReMoE keep expert load as even as sign bias?', 'loses' if b['maxvio']['direction'] == 'higher' else 'inconclusive',
         f"MaxVio {a[0]['maxvio']:.3f} / {a[1]['maxvio']:.3f} against {rm['baselines']['bias'][0]['maxvio']:.3f} / {rm['baselines']['bias'][1]['maxvio']:.3f}; dead experts at the last log "
         f"{a[0]['dead']} / {a[1]['dead']} against {rm['baselines']['bias'][0]['dead']} / {rm['baselines']['bias'][1]['dead']}; lambda sat at its floor from "

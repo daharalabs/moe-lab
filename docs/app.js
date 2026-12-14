@@ -816,7 +816,7 @@ function phase2() {
   const TR = P.train, EPD = P.ep, ST = P.studies, TH = P.rule.threshold;
   const S0 = 'var(--p2-a)', S1 = 'var(--p2-b)';
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const chip = v => `<span class="p2-chip ${v}">${v}</span>`;
+  const chip = v => `<span class="p2-chip ${String(v).split(' ')[0]}">${v}</span>`;
   const panel = (id, title, sub, cap) => `<div class="panel"><h4>${title}</h4><div class="sub">${sub}</div><div class="p2-leg" id="${id}-lg"></div><div class="chart p2-chart" id="${id}"></div><p class="p2-cap">${cap || ''}</p></div>`;
   const svgOf = (h, W, H, label) => { h.innerHTML = ''; return el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': label }, h); };
   const txt = (svg, x, y, s, o = {}) => { const t = el('text', Object.assign({ x, y }, o), svg); t.textContent = s; return t; };
@@ -1101,14 +1101,14 @@ function phase2() {
   const EXC = P.expert_choice, RMX = P.remoe, ecp = EXC.pairs, ecr = EXC.runs;
   host.insertAdjacentHTML('beforeend', `
     <h3 class="p2-h" id="p2-ec-h">Expert-choice routing (#11)</h3>
-    <p class="lede" style="margin-bottom:14px">Every expert takes its top-c tokens of the micro-batch, so load is exactly even with no balancing loss. <b>The training selection is non-causal</b> (a token's experts depend on later tokens of the batch); the validation loss is the causal evaluation path, plain token-choice top-k of the same scores. Eight runs (${usd(P.cost.expert_choice.cost_usd)} as logged, all H100, three Modal workspaces across the wave). The expert-choice arms use raw gates, so the matched controls are token choice with raw gates; <b>the gate convention alone loses</b>, and the checkpoint measurements of the train and evaluation routing were <b>not run</b>.</p>
+    <p class="lede" style="margin-bottom:14px">Every expert takes its top-c tokens of the micro-batch, so load is exactly even with no balancing loss. <b>The training selection is non-causal</b> (a token's experts depend on later tokens of the batch); the validation loss is the causal evaluation path, plain token-choice top-k of the same scores. Eight runs (${usd(P.cost.expert_choice.cost_usd)} as logged, all H100, three Modal workspaces across the wave). The expert-choice arms use raw gates, so the matched controls are token choice with raw gates; <b>the gate convention alone loses</b> (seed 1 clears the 0.09 line by only ${(ecp.gate_k8_vs_aux.dval[1] - TH).toFixed(3)}), and the checkpoint measurements of the train and evaluation routing were <b>not run</b>.</p>
     ${verdictList('#11')}
     <div class="grid2">
       ${panel('p2-ec-dv', 'Δ validation loss', 'Seed 0 and seed 1. Dashed lines = ±0.09. The two selection comparisons are lower on both seeds but under 0.09; the gate convention alone (raw against renormalised gates, the same top-8 token choice) is above 0.09 on both, seed 1 only just.', 'Inconclusive, inconclusive, loses.')}
       ${panel('p2-ec-gap', 'Validation minus training loss', 'Descriptive, not a pre-declared metric. The expert-choice training loss uses the non-causal selection; the controls train and evaluate with the same router. The measurement that would show the mismatch directly (leaky against causal loss) was not run.', '')}
     </div>
     <h3 class="p2-h" id="p2-rm-h">ReMoE: ReLU routing (#15)</h3>
-    <p class="lede" style="margin-bottom:14px">ReLU gates with a controller that holds the share of closed gates at ${RMX.target.toFixed(3)} (top-8 of 64 on average). Two runs (${usd(P.cost.remoe.cost_usd)} as logged). <b>The loss row is inconclusive because the target was missed on seed 0</b> (last-third sparsity ${RMX.seeds[0].sparsity_last_third.toFixed(3)} and ${RMX.seeds[1].sparsity_last_third.toFixed(3)}, band 0.05); the controller's coefficient reached its floor on both seeds, and the load is far less even than with sign bias.</p>
+    <p class="lede" style="margin-bottom:14px">ReLU gates with a controller that holds the share of closed gates at ${RMX.target.toFixed(3)} (top-8 of 64 on average). Two runs (${usd(P.cost.remoe.cost_usd)} as logged). <b>The loss row is inconclusive: both gaps are under 0.09, and the sparsity target was also missed on seed 0</b> (last-third sparsity ${RMX.seeds[0].sparsity_last_third.toFixed(3)} and ${RMX.seeds[1].sparsity_last_third.toFixed(3)} against the ${RMX.target.toFixed(3)} ± 0.05 band); the controller's coefficient reached its floor on both seeds, and the load is far less even than with sign bias.</p>
     ${verdictList('#15')}
     <div class="grid2">
       ${panel('p2-rm-sp', 'Share of closed gates over training', `Averaged over the 12 ReLU layers. The dashed line is the ${RMX.target} target. Sparsity crossed it at ${(RMX.seeds[0].first_over_target_tokens / 1e6).toFixed(1)}M and ${(RMX.seeds[1].first_over_target_tokens / 1e6).toFixed(1)}M tokens and stayed above it; the coefficient λ was at its floor of 1e-30 from ${(RMX.seeds[0].lambda_floor_first_tokens / 1e6).toFixed(1)}M tokens on both seeds, so the controller could no longer act.`, '')}
