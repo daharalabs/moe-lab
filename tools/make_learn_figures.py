@@ -183,7 +183,7 @@ def sum_over_hidden_units(g):
         g.text((a + b) / 2 - 5, 222, f'y_{name} = {vec(yv)}', 14, 'ink', 'middle', 'mono', box=(a + 4, b - 6))
     g.line(20, 240, 620, 240, 'rule')
     g.text(320, 266, f'y_A + y_B = {vec(n["y"])}', 15, 'ink', 'middle', 'mono', weight='600', box=(20, 620))
-    g.text(320, 290, 'the dense FFN output, to 16 decimals (cut anywhere, add the pieces)', 14, 'mute', 'middle', box=(20, 620))
+    g.text(320, 290, 'the dense FFN output, up to rounding (cut anywhere, add the pieces)', 14, 'mute', 'middle', box=(20, 620))
     g.text(20, 316, 'so any set of hidden units is itself a small SwiGLU, and an expert is that set', 13, 'mute', italic=True, font='serif',
            box=(20, 620))
 
@@ -293,9 +293,10 @@ def top1_gate_paths(g):
             if j:
                 g.arrow(x0 + 85, yy - 12, x0 + 85, yy)
         g.text(x0 + 182, 130, 'router gradient', 13, 'mute', box=(x0 + 182, x0 + 300))
-        g.text(x0 + 182, 152, f'{grad:.1e}', 15, 'ink', font='mono', weight='600',
+        g.text(x0 + 182, 152, ('< 1e-20' if key == 'renormalised' else '~1e-9'), 15, 'ink', font='mono', weight='600',
                box=(x0 + 182, x0 + 300))
         g.text(x0 + 182, 176, 'zero (rounding)' if key == 'renormalised' else 'learns', 13, 'mute', box=(x0 + 182, x0 + 300))
+    assert r['renormalised']['router_grad'] < 1e-20 < 1e-10 < r['raw']['router_grad'] < 1e-8      # the figure states orders of magnitude only
     sr = X.starvation_results()
     g.text(20, 300, f'In the runs: up-copy router gradient {sr["up_copy"]:.2e} vs {sr["up_copy_switch"]:.2e} for up-copy-switch,', 13, 'mute',
            box=(20, 620))

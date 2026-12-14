@@ -52,7 +52,7 @@ with `mtp_weight` $`\lambda`$ (0.3 for the first 10T tokens then 0.1 in DeepSeek
 
 **Fluctuation**, $`k=2`$: tokens with expert pairs $`\{0,1\}\to\{1,0\}`$, $`\{2,3\}\to\{2,6\}`$, $`\{4,5\}\to\{7,8\}`$. Set fluctuation $`2/3`$ (the first pair is the same set); slot fluctuation $`(0+0.5+1)/3=0.5`$.
 
-**The freeze, on a real layer.** One SGD step on a one-layer MoE model with 8 experts: the router moves by up to $`1.3\times10^{-6}`$ when it is trainable and by exactly $`0`$ when `freeze_routers` has been applied.
+**The freeze, on a real layer.** One SGD step on a one-layer MoE model with 8 experts: the router moves (by about $`10^{-6}`$) when it is trainable and by exactly $`0`$ when `freeze_routers` has been applied.
 
 **MTP targets.** Token ids $`t_i=100+i`$ for $`i=0..7`$, so the main targets are $`y=[101,\dots,107]`$. Head 1 embeds $`[101,\dots,106]`$ and predicts $`[102,\dots,107]`$; head 2 embeds $`[102,\dots,106]`$ and predicts $`[103,\dots,107]`$ (see the figure).
 

@@ -69,7 +69,7 @@ $$y=\text{shared}(x)+\gamma\sum_{i\in\mathrm{TopK}(x)}w_i\,E_i(x),\qquad E_i(x)=
 | 2 | 3 | 0.5 | 1.4289 | [-1.429, 1.429] |
 | 3 | 1 | 4 | 2.9242 | [0.000, 5.848] |
 
-Expert A = units 0 and 1 gives $`y_A=[1.312,-1.762]`$; expert B = units 2 and 3 gives $`y_B=[-1.429,7.277]`$. Their sum is $`[-0.116,5.516]`$, and the dense FFN output is $`[-0.116,5.516]`$: they agree to about $`10^{-16}`$. Running the two halves as two stand-alone SwiGLU networks gives the same numbers.
+Expert A = units 0 and 1 gives $`y_A=[1.312,-1.762]`$; expert B = units 2 and 3 gives $`y_B=[-1.429,7.277]`$. Their sum is $`[-0.116,5.516]`$, and the dense FFN output is $`[-0.116,5.516]`$: they agree to rounding error (below $`10^{-12}`$). Running the two halves as two stand-alone SwiGLU networks gives the same numbers.
 
 **B. The router step.** Four experts, $`k=2`$, router logits $`[2,1,0,-1]`$. Softmax scores are $`[0.644,0.237,0.087,0.032]`$; the top two are experts 0 and 1; renormalised they get weights $`0.731`$ and $`0.269`$. The token's output is $`0.731\,E_0(x)+0.269\,E_1(x)`$; experts 2 and 3 never run for this token. ([Router scoring](01-router-scoring.md) compares softmax with sigmoid.)
 
