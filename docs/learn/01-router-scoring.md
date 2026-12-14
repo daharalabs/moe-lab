@@ -69,7 +69,7 @@ All from `results/full/run_*.json`, 30M tokens, seed 0 unless stated; the pass r
 ## Common mistakes
 
 1. **Comparing softmax and sigmoid at different recipes.** `bal-bias` has no sequence loss and `bal-bias-seq` has; match the recipe before reading a gap (the 0.0054 above uses the matched pair).
-2. **Adding a softmax-era loss to a sigmoid router.** The z-loss broke it here (+0.286, one seed; loses in the two-seed shootout for the softmax variant).
+2. **Adding a softmax-era loss to a sigmoid router.** The z-loss broke it here (+0.286, one seed; the whole softmax + aux + z-loss recipe lost in the two-seed shootout).
 3. **Reading the bias as part of the output.** It only changes selection; the weights come from the unbiased scores.
 4. **Renormalising top-1 and expecting the router to learn.** The weight is always 1 ([upcycling](03-upcycling-and-growth.md)).
 5. **Choosing $`\gamma`$ without a reason.** It should restore an output size; there is no universal value.

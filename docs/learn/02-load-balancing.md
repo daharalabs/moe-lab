@@ -58,22 +58,22 @@ The two nearly dead experts (2 and 7 tokens) were brought back into use without 
 All from `results/full/run_*.json`, 30M tokens, one seed unless stated (README section 3, Part II).
 
 - **No balancing:** 246 of 768 experts dead on average over the last 10% of training, and 47,650 tokens/s against 103,028 (`bal-bias-seq`) and 137,185 (`bal-aux`) when balanced. Yet the loss (4.6670, `bal-none`) stayed within the seed noise of the balanced runs. Imbalance cost speed before it cost quality, at this size.
-- **Over-steering:** bias step $`10^{-2}`$ (4.7899) against $`10^{-3}`$ (4.6067): +0.18, one seed (above 0.09, but one seed is not a verdict).
-- **Auxiliary-loss strength:** $`\alpha=0.1`$ gave 4.7187, $`\alpha=0.01`$ 4.7074, $`\alpha=0.001`$ 4.6393 (one seed each): a stronger fine cost loss.
+- **Over-steering:** bias step $`10^{-2}`$ with the sequence loss (`bal-bias-fast`, 4.7899) against the matched `bal-bias-seq` at $`10^{-3}`$ (4.6569): +0.133, one seed (above 0.09, but one seed is not a verdict). Against `bal-bias`, which has no sequence loss (4.6067), the gap is +0.183.
+- **Auxiliary-loss strength:** $`\alpha=0.1`$ gave 4.7187, $`\alpha=0.01`$ 4.7074, $`\alpha=0.001`$ 4.6393 (one seed each): the gaps between them are all under 0.09, so *inconclusive*; the direction (a stronger fine costs loss) is suggestive only.
 - **The bias recipe with a sequence loss** (`bal-bias-seq`, the DeepSeek-V3 recipe): 4.6569, MaxVio 0.39 on the section 3 average; more balancers, with two seeds, are in the [balancer shootout](balancer-shootout.md).
 - **Seed wave and other scopes:** [global-batch balancing](global-batch-balancing.md), [group-limited routing](group-limited-routing.md).
 
 ## Common mistakes
 
 1. **Reading the auxiliary-loss value instead of the load.** A flat router can show a perfect aux loss with a skewed load; read MaxVio and dead experts (handbook 3.3).
-2. **Tuning the aux weight like any other loss weight.** Too strong a fine degrades the language loss.
+2. **Tuning the aux weight like any other loss weight.** A fine that is too strong may degrade the language loss (the three runs above point that way but do not show it).
 3. **Expecting the bias to be learned.** It is a controller updated after each step, with no gradient.
 4. **Judging balance on one micro-batch.** Batch-scope balance can hide experts that single sequences barely use, and the reverse ([global-batch balancing](global-batch-balancing.md)).
 5. **Assuming balanced means useful.** Even load says nothing about whether experts specialise.
 
 ## Where it is in the code
 
-`MoECfg` fields `balance` (`none`, `aux`, `bias`), `aux_alpha`, `aux_scope`, `seq_aux`, `bias_gamma`, `bias_update`, `z_loss`, `capacity_factor` in [`moelab/moe.py`](../../moelab/moe.py). `_switch_loss` is the Switch loss, `MoE.balance_loss` assembles the loss terms, `MoE.update_bias` is the sign (or linear) bias update that runs after each step (`GPT.update_bias` calls it for every layer), and `moelab.metrics.maxvio` is the yardstick. Seventeen arms already ran (`bal-*`). Examples: [`tools/learn_examples.py`](../../tools/learn_examples.py) (`balance_example`, `aux_gradient`, `bias_loop`), checked by `tests/unit/test_learn_examples.py`.
+`MoECfg` fields `balance` (`none`, `aux`, `bias`), `aux_alpha`, `aux_scope`, `seq_aux`, `bias_gamma`, `bias_update`, `z_loss`, `capacity_factor` in [`moelab/moe.py`](../../moelab/moe.py). `_switch_loss` is the Switch loss, `MoE.balance_loss` assembles the loss terms, `MoE.update_bias` is the sign (or linear) bias update that runs after each step (`GPT.update_bias` calls it for every layer), and `moelab.metrics.maxvio` is the yardstick. The results are the `bal-*` runs (README section 3 tables the seventeen 30M-token variants). Examples: [`tools/learn_examples.py`](../../tools/learn_examples.py) (`balance_example`, `aux_gradient`, `bias_loop`), checked by `tests/unit/test_learn_examples.py`.
 
 **Glossary links:** [Load balancing](../GLOSSARY.md#load-balancing) · [Auxiliary loss (Switch)](../GLOSSARY.md#auxiliary-loss-switch) · [Aux-loss-free bias balancing](../GLOSSARY.md#aux-loss-free-bias-balancing) · [MaxVio](../GLOSSARY.md#maxvio) · [Dead experts](../GLOSSARY.md#dead-experts) · [Collapse (routing collapse)](../GLOSSARY.md#collapse-routing-collapse) · [Expert load](../GLOSSARY.md#expert-load) · [Sequence-level balance loss](../GLOSSARY.md#sequence-level-balance-loss)
 

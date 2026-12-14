@@ -1,6 +1,6 @@
 # Upcycling and growth
 
-*Primer. Needs [what an MoE layer is](00-what-is-an-moe-layer.md), above all its steps 2 and 3 (the FFN is a sum over hidden units, so any set of units is a smaller FFN). Parts: Intuition, Mechanism, Math, Worked example, What we measured here, Common mistakes, Where it is in the code.*
+*Primer. Needs [what an MoE layer is](00-what-is-an-moe-layer.md), above all its steps 2 and 3 (the FFN is a sum over hidden units, so any set of units is a smaller FFN), and a skim of [router scoring](01-router-scoring.md) and [load balancing](02-load-balancing.md). Parts: Intuition, Mechanism, Math, Worked example, What we measured here, Common mistakes, Where it is in the code.*
 
 ## Intuition
 
@@ -12,20 +12,20 @@ You already own a finished textbook: a dense model trained for 50M tokens. **Upc
 
 ## Mechanism
 
-Every conversion follows the same numbered flow; only step 2 and step 3 differ. The figure shows the seven conversions of this repo (`up-*` arms) side by side. The last column is the jump in validation loss at the seam, from the results files.
+Every conversion follows the same numbered flow; only step 2 and step 3 differ. The figure shows the seven conversions of this repo (`up-*` arms) side by side. The last column is the jump in validation loss at the seam (the moment the dense model stops and the converted model starts), from the results files.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="figures/upcycling-variants-dark.svg"><img src="figures/upcycling-variants-light.svg" alt="Seven ways to turn a dense FFN into experts: up-copy and up-slice are exact at the seam, up-copy-switch is nearly exact, up-slice-noscale starts 4.04 worse, partition, drop and shared start 0.39, 1.04 and 0.17 worse." width="100%"></picture>
 
 1. **Copy or cut the weights** (`moelab/upcycle.py: dense_to_moe`). Neuron $`j`$ of the dense FFN is (gate row $`j`$, up row $`j`$, down column $`j`$). An expert is the FFN restricted to some set of neurons.
 2. **Set the router and the weights' bookkeeping.** The score function, whether the chosen weights are renormalised to sum to one (`norm_topk`), and the routed scaling factor $`\gamma`$ (`route_scale`) decide what the layer outputs at step 0.
-3. **Check at the seam.** Evaluate the validation loss *before the first update*. A conversion is exact when it equals the dense loss to four decimals (4.4555 and 4.4555).
+3. **Check at the seam** (the moment the dense model stops and the converted model starts). Evaluate the validation loss *before the first update*. A conversion is exact when it equals the dense loss to four decimals (4.4555 and 4.4555).
 4. **Keep training.** The router and the balancer ([load balancing](02-load-balancing.md)) now have to pull the identical or overlapping experts apart.
 
 The seven conversions, in the repo's words (`moelab/experiments.py`):
 
 | arm | what each expert holds | router at step 0 | chosen weights | exact? |
 |---|---|---|---|---|
-| `up-copy` | all 1,024 units (8 experts) | any | renormalised, so $`w=1`$ for top-1 | yes, for any router and any $`k`$ |
+| `up-copy` | all 1,024 units (8 experts) | small random (exact for any router) | renormalised, so $`w=1`$ for top-1 | yes, for any router and any $`k`$ |
 | `up-copy-switch` | all 1,024 units (8 experts) | small random | **raw** softmax score, $`\gamma=8`$ | only if the scores are flat |
 | `up-slice` | one slice of 128 units (64 experts = 8 slices x 8 clones) | zero | $`1/8`$ each, $`\gamma=8`$ | yes |
 | `up-slice-noscale` | the same | zero | $`1/8`$ each, $`\gamma=1`$ | no: output is dense / 8 |
@@ -55,7 +55,7 @@ With $`k=1`$ and renormalisation the chosen weight is $`s/s=1`$ *whatever the sc
 
 ### Growth: cloning 16 experts into 64
 
-`grow_experts` (`moelab/upcycle.py`) makes $`m=4`$ clones of every expert: expert $`f\cdot m+c`$ is clone $`c`$ of **family** $`f`$, with the same weights, the same router row and the same selection bias plus $`10^{-4}`$ noise to break ties. A clone is an exact copy, so the 4 clones of a family always get the same score.
+`grow_experts` (`moelab/upcycle.py`) makes $`q=4`$ clones of every expert: expert $`f\cdot q+c`$ is clone $`c`$ of **family** $`f`$, with the same weights, the same router row and the same selection bias plus $`10^{-4}`$ noise to break ties. A clone is an exact copy, so the 4 clones of a family get the same score at the growth step.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="figures/growth-cloning-dark.svg"><img src="figures/growth-cloning-light.svg" alt="Sixteen families of four clones. With top-8 a token sees two families, with top-32 it sees eight families and the function is exact." width="100%"></picture>
 
@@ -71,11 +71,11 @@ for any router and any $`k`$.
 
 **Switch gate (raw, top-1).** $`w=p`$ is the softmax score of the chosen expert, $`y=\gamma\,p\,F(x)`$, so $`y=F(x)`$ iff $`p=1/\gamma`$. With $`E`$ experts and $`\gamma=E`$ that means $`p=1/E`$, a flat router.
 
-**Slice.** The dense FFN has $`H`$ units cut into $`S=H/h`$ slices $`S_1,\dots,S_S`$ of $`h`$ units; expert $`e`$ holds slice $`e\bmod S`$. By the exact decomposition, $`F=\sum_{j=1}^{S}F_{S_j}`$. With a zero router, $`k=S`$, and the tie-break making the chosen set one clone of each slice, every chosen weight is $`1/S`$ and
+**Slice.** The dense FFN has $`H`$ units cut into $`m=H/h`$ slices $`A_1,\dots,A_m`$ of $`h`$ units; expert $`e`$ holds slice $`e\bmod m`$. By the exact decomposition, $`F=\sum_{j=1}^{m}F_{A_j}`$. With a zero router, $`k=m`$, and the tie-break making the chosen set one clone of each slice, every chosen weight is $`1/m`$ and
 
-$$y=\gamma\sum_{j=1}^{S}\frac1S\,F_{S_j}(x)=\frac{\gamma}{S}\,F(x)$$
+$$y=\gamma\sum_{j=1}^{m}\frac1m\,F_{A_j}(x)=\frac{\gamma}{m}\,F(x)$$
 
-so the layer is exact iff $`\gamma=S`$ ($`S=8`$ here). With $`\gamma=1`$ (`up-slice-noscale`) it returns $`F/S`$: every output is 8 times too small.
+so the layer is exact iff $`\gamma=m`$ ($`m=8`$ here). With $`\gamma=1`$ (`up-slice-noscale`) it returns $`F/m`$: every output is 8 times too small.
 
 **Partition.** Each expert takes a random set $`R`$ of $`h`$ of the $`H`$ units, so $`\Pr[j\in R]=h/H`$ and $`\mathbb{E}[F_R(x)]=\tfrac hH F(x)`$. Hence $`\gamma=H/h`$ gives $`\mathbb{E}[\gamma F_R(x)]=F(x)`$: right *on average over the random sets*, not for any single token or expert.
 
@@ -83,7 +83,7 @@ so the layer is exact iff $`\gamma=S`$ ($`S=8`$ here). With $`\gamma=1`$ (`up-sl
 
 **Drop-upcycling.** Slice, then redraw a fraction $`r`$ of every expert's units from a normal distribution with the mean and standard deviation of the dense matrices. The function is no longer $`F`$.
 
-**Growth.** Let the old model pick the set $`T`$ of $`k_0`$ experts with weights $`w_f=s_f/\sum_{f'\in T}s_{f'}`$. After cloning each family has $`m`$ identical clones with equal scores. With $`k=m\,k_0`$ the new model picks all $`m`$ clones of every family in $`T`$, each with weight $`s_f/(m\sum_{f'\in T}s_{f'})`$. The $`m`$ clones of family $`f`$ give $`m\cdot\frac{w_f}{m}E_f=w_fE_f`$, the old output. With $`k=k_0`$ only $`k_0/m`$ families are picked, with new weights.
+**Growth.** Let the old model pick the set $`T`$ of $`k_0`$ experts with weights $`w_f=s_f/\sum_{f'\in T}s_{f'}`$. After cloning each family has $`q`$ identical clones with equal scores. With $`k=q\,k_0`$ the new model picks all $`q`$ clones of every family in $`T`$, each with weight $`s_f/(q\sum_{f'\in T}s_{f'})`$. The $`q`$ clones of family $`f`$ give $`q\cdot\frac{w_f}{q}E_f=w_fE_f`$, the old output. With $`k=k_0`$ only $`k_0/q`$ families are picked, with new weights.
 
 **Router gradient at top-1.** With renormalisation $`w=s/s=1`$, so $`\partial y/\partial s=0`$: the language loss gives the router zero gradient. With the raw gate $`y=s\,E(x)`$ and $`\partial y/\partial s=E(x)`$.
 
@@ -93,7 +93,7 @@ All numbers come from [`tools/learn_examples.py`](../../tools/learn_examples.py)
 
 **A. The scaling factor.** Eight slice outputs for one coordinate: $`0.5,-1,2,0.25,1,-0.5,0.75,0.5`$. Dense output = their sum = 3.5. At weight $`1/8`$ each, without $`\gamma`$: 0.4375. With $`\gamma=8`$: 3.5. This is the +4.04 jump of `up-slice-noscale` in miniature.
 
-**B. Every conversion on the 4-unit toy** of the previous page ($`x=[1,2]`$, dense output $`[-0.1165,5.5157]`$). Here a slice is 2 units, so $`S=2`$ and the exact scale is $`\gamma=2`$. "Output / dense" is the ratio of each coordinate.
+**B. Every conversion on the 4-unit toy** of the previous page ($`x=[1,2]`$, dense output $`[-0.1165,5.5157]`$). Here a slice is 2 units, so $`m=2`$ and the exact scale is $`\gamma=2`$. "Output / dense" is the ratio of each coordinate.
 
 | conversion (toy) | output / dense | largest gap |
 |---|---|---|
@@ -109,7 +109,7 @@ The slice layout at step 0: experts 0 and 1 are clone 0 of slices 0 and 1, exper
 
 **C. Exact only on average.** Partition: all 6 ways to pick 2 of the 4 units, each expert multiplied by $`\gamma=H/h=2`$. The mean over the 6 subsets is $`[-0.1165,5.5157]`$, the dense output (gap $`9\times10^{-16}`$), but a *single* subset can be far off (worst: 9.04 away, in a layer whose output is 5.5 large). Shared: always-on units {0, 1} plus one of units {2, 3} times 2: mean $`[-0.1165,5.5157]`$ (gap $`1\times10^{-16}`$).
 
-**D. Raw against renormalised.** Eight experts, logits $`[0.2,-0.1,0,0.3,-0.2,0.1,0.05,-0.05]`$. The top softmax score is 0.1606. Renormalised top-1 weight: exactly 1. Raw gate times 8: 1.2852, so the layer is 29% too big even though the router is nearly flat.
+**D. Raw against renormalised.** Eight experts, logits $`[0.2,-0.1,0,0.3,-0.2,0.1,0.05,-0.05]`$. The top softmax score is 0.1606. Renormalised top-1 weight: exactly 1. Raw gate times 8: 1.2852 (from the unrounded score), so the layer is 29% too big even though the router is nearly flat.
 
 **E. Starvation.** A 4-expert layer, one batch, top-1, loss $`\sum y^2`$. Largest router gradient: $`6.5\times10^{-26}`$ with the renormalised weight (zero up to rounding), $`2.7\times10^{-9}`$ with the raw gate (the expert weights still get gradients of order $`10^{-7}`$ in both: $`3.7\times10^{-7}`$ and $`1.6\times10^{-7}`$).
 
@@ -133,12 +133,12 @@ All of these are from `results/full/*.json`; the test recomputes them.
 
 (It is a coincidence that the no-scale jump, 4.0439 to four decimals, equals its final loss to four decimals; they are different quantities: 8.499383 - 4.455521 = 4.043862 and 4.043931.)
 
-- **Exactness is as predicted.** The two exact conversions sit at 4.4555 (jump 0.0000, up to $`6\times10^{-6}`$); dropping $`\gamma`$ starts four nats worse, and recovers: 4.54 after 100 steps (README section 2).
-- **Exact at step 0 did not mean best at 100M.** `up-slice` (exact) ended 4.0913, `up-slice-noscale` 4.0439. This is **one seed**, and the gap (0.047) is below the 0.09 bar, so by the pass rule it is *inconclusive*. What the table does show, on one seed, is that the two exact arms finished fifth (`up-slice`) and seventh (`up-copy`) of seven.
+- **Exactness is as predicted.** The two exact conversions sit at 4.4555 (jump 0.0000, up to $`6\times10^{-6}`$); dropping $`\gamma`$ starts about 4 loss units (nats) worse, and recovers: 4.54 after 100 steps (README section 2).
+- **Exact at step 0 did not predict the ranking at 100M.** `up-slice` (exact) ended 4.0913, `up-slice-noscale` 4.0439. This is **one seed**, and the gap (0.047) is below the 0.09 bar, so by the pass rule it is *inconclusive*. What the table does show, on one seed, is that the two exact arms finished fifth (`up-slice`) and seventh (`up-copy`) of seven.
 - **The two-seed repeat exists only for the best arm:** `up-shared` and `dense-cont` were rerun from a second dense seed (4.0370 and 4.0316): the gap is +0.0057 and +0.0054, below 0.09, *inconclusive*, and equal to within 0.0003 across seeds.
-- **Clones separate slowly.** The layer-averaged window MaxVio first fell below 1 at 22.9M (`up-slice-noscale`), 35.1M (`up-drop`), 36.4M (`up-partition` and `up-slice`) and 44.2M (`up-shared`) tokens after the seam, out of 50M. That is the ranking's most likely story (README section 2, point 2), but it is a *hypothesis*: no run isolates it.
-- **A smaller step helped exactly the stuck arm.** `up-slice` at learning rate 1e-3 ended 4.0552 against 4.0913 at 2e-3 (-0.036), and 4.0893 at 5e-4; one seed, below 0.09, *inconclusive*.
-- **Renormalised top-1 starves the router.** The mean router-gradient norm in the logs is 0.000110 for `up-copy` and 0.126 for `up-copy-switch`: 1,152 times smaller. `up-copy` ended last (+0.110). One seed; the 1,152 is a mechanism ratio (bar: 2x on both seeds, only one seed run), so it is reported, not counted.
+- **Load evens out slowly.** The layer-averaged window MaxVio first fell below 1 at 22.9M (`up-slice-noscale`), 35.1M (`up-drop`), 36.4M (`up-partition` and `up-slice`) and 44.2M (`up-shared`) tokens after the seam, out of 50M. That is the ranking's most likely story (README section 2, point 2), but it is a *hypothesis*: no run isolates it.
+- **A smaller step helped the exact slice by 0.036 (one seed, inconclusive).** `up-slice` at learning rate 1e-3 ended 4.0552 against 4.0913 at 2e-3 (-0.036), and 4.0893 at 5e-4; one seed, below 0.09.
+- **The router of the renormalised top-1 copy was starved.** The mean router-gradient norm in the logs is 0.000110 for `up-copy` and 0.126 for `up-copy-switch`: 1,152 times smaller. The two arms also differ in score function, routed scale and balancer (the Switch arm adds an auxiliary loss that feeds the router), so the ratio shows the router was starved but cannot attribute it to renormalisation alone. I do not attribute `up-copy`'s last place (+0.110) to it. One seed per arm; a mechanism ratio needs 2x on both seeds, so it is reported, not counted. The clean test of the mechanism is the toy above (worked example E).
 - **Copies drift on their own.** Router-starved copies' mean cosine similarity fell from 0.96 to 0.71 (README section 2, point 4).
 
 **Growth** (stage A: 16 experts continued from 50M to 75M, val 4.2894; then 64 experts, 25M more):

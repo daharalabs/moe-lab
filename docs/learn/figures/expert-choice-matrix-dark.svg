@@ -10,16 +10,16 @@
 <rect x="82" y="116" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
 <text x="110" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.90</text>
 <rect x="144" y="116" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
-<text x="172" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.05</text>
+<text x="172" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.06</text>
 <rect x="206" y="116" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
-<text x="234" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.05</text>
+<text x="234" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.04</text>
 <text x="58" y="166" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t1</text>
 <rect x="82" y="146" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
 <text x="110" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.80</text>
 <rect x="144" y="146" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
-<text x="172" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.10</text>
+<text x="172" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.12</text>
 <rect x="206" y="146" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
-<text x="234" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
+<text x="234" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.08</text>
 <text x="58" y="196" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t2</text>
 <rect x="82" y="176" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
 <text x="110" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.70</text>
@@ -56,16 +56,16 @@
 <rect x="382" y="116" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
 <text x="410" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.90</text>
 <rect x="444" y="116" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
-<text x="472" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.05</text>
+<text x="472" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.06</text>
 <rect x="506" y="116" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
-<text x="534" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.05</text>
+<text x="534" y="134" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.04</text>
 <text x="358" y="166" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t1</text>
 <rect x="382" y="146" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
 <text x="410" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.80</text>
 <rect x="444" y="146" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
-<text x="472" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
-<rect x="506" y="146" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
-<text x="534" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.10</text>
+<text x="472" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.12</text>
+<rect x="506" y="146" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
+<text x="534" y="164" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.08</text>
 <text x="358" y="196" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t2</text>
 <rect x="382" y="176" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
 <text x="410" y="194" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.70</text>
@@ -78,8 +78,8 @@
 <text x="410" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.60</text>
 <rect x="444" y="206" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
 <text x="472" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.30</text>
-<rect x="506" y="206" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
-<text x="534" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.10</text>
+<rect x="506" y="206" width="56" height="26" rx="2" fill="#3b2620" stroke="#e8836b" stroke-width="1.4"/>
+<text x="534" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" font-weight="600" text-anchor="middle" fill="#ece6d8">0.10</text>
 <text x="358" y="256" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" fill="#a39b86">t4</text>
 <rect x="382" y="236" width="56" height="26" rx="2" fill="#1c1a16" stroke="#4a453a" stroke-width="1"/>
 <text x="410" y="254" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" text-anchor="middle" fill="#ece6d8">0.20</text>
@@ -97,5 +97,5 @@
 <text x="20" y="316" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#ece6d8">expert load: 4 6 2  (uneven)</text>
 <text x="20" y="338" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a39b86">experts per token: 2 2 2 2 2 2</text>
 <text x="320" y="316" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#ece6d8">expert load: 4 4 4  (even)</text>
-<text x="320" y="338" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a39b86">experts per token: 1 2 3 2 2 2</text>
+<text x="320" y="338" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a39b86">experts per token: 1 1 3 3 2 2</text>
 </svg>

@@ -33,12 +33,14 @@ Every expert receives exactly $`|\mathcal{T}_e|=c`$ tokens, so the load is perfe
 
 ## Worked example
 
-Six tokens, three experts, $`k=2`$, so $`c=\lceil6\cdot2/3\rceil=4`$ (verified by the test with the repo's `expert_choice_select`). Scores per token over the experts: $`[.9,.05,.05],[.8,.1,.1],[.7,.2,.1],[.6,.3,.1],[.2,.5,.3],[.1,.2,.7]`$.
+Six tokens, three experts, $`k=2`$, so $`c=\lceil6\cdot2/3\rceil=4`$ (verified by the test with the repo's `expert_choice_select`). Scores per token over the experts: $`[.9,.06,.04],[.8,.12,.08],[.7,.2,.1],[.6,.3,.1],[.2,.5,.3],[.1,.2,.7]`$.
 
-- **Expert choice.** Expert 0 takes tokens 0, 1, 2, 3; expert 1 takes tokens 4, 3, 2, 5; expert 2 takes tokens 5, 4, 1, 2. (Tokens 1 to 3 all score 0.1 for expert 2's last places, so the stable sort gives them to tokens 1 and 2; `torch.topk` does not promise an order for equal scores, which is why the repo fixes a rule.) Every expert has exactly 4 tokens. Experts per token: $`[1,2,3,2,2,2]`$: token 0 gets one expert, token 2 gets three.
-- **Token choice, same scores, top-2 per row.** The loads are $`[4,6,2]`$: expert 1 gets 6 tokens and expert 2 only 2. Every token gets exactly 2 experts.
+- **Expert choice.** Expert 0 takes tokens 0, 1, 2, 3; expert 1 takes tokens 4, 3, 2, 5; expert 2 takes tokens 5, 4, 2, 3. No pick here depends on a tie-break: the equal scores (0.2 for expert 1's last two places, 0.1 for expert 2's) all lie inside the top 4. (When scores do tie, `torch.topk` does not promise an order, which is why the repo fixes a stable-sort rule.) Every expert has exactly 4 tokens. Experts per token: $`[1,1,3,3,2,2]`$: tokens 0 and 1 get one expert each, tokens 2 and 3 get three.
+- **Token choice, same scores, top-2 per row.** The loads are $`[4,6,2]`$ whichever way ties are broken: expert 1 gets 6 tokens and expert 2 only 2. Every token gets exactly 2 experts.
 
 ## What we measured here
+
+**What you can take away today:** the mechanism, its exact load balance and the tie rule are tested on small examples; nothing about its loss, speed or quality in this repo is measured yet.
 
 **Not run yet ([open issue #11](https://github.com/sourav-dhar/moe-lab/issues/11)).** The code and tests are in the repository; no arm has been trained, so no loss or load result exists. This page is the pre-registration of what will be tested.
 

@@ -6,7 +6,7 @@
 
 A pilot does not fly on the speedometer alone. The loss is the speedometer: it says how fast you are learning, and it stays calm while an engine quietly fails. An MoE has quiet failures too: a router can collapse onto a few experts, an expert can die or grow rogue, a bf16 router can start making different choices from an fp32 one, and the loss can look flat through all of it. Monitoring metrics are the other dials on the panel, each one cheap to read and each one aimed at one quiet failure.
 
-The fourteen dials fall into three groups. **Balance gauges** say how evenly work is spread (MaxVio at two scopes, simulated per-rank load, fan-out, dropped assignments under capacity). **Gate and output gauges** say what the router and experts are doing with it (selected-weight statistics, shared-to-routed norm ratio, per-expert output norms, per-layer auxiliary loss, router flip rate). **Health gauges** say whether training itself is sane (parameter norm and zero-gradient fraction, the non-finite gradient guard, and the forced-uniform control that tells you what "random" would read). Every dial needs a reference value to be read against, which is why items 13 and the MaxVio noise floor matter more than they look.
+The twelve implemented dials (plus two planned) fall into three groups. **Balance gauges** say how evenly work is spread (MaxVio at two scopes, simulated per-rank load, fan-out, dropped assignments under capacity). **Gate and output gauges** say what the router and experts are doing with it (selected-weight statistics, shared-to-routed norm ratio, per-expert output norms, per-layer auxiliary loss, router flip rate). **Health gauges** say whether training itself is sane (parameter norm and zero-gradient fraction, the non-finite gradient guard, and the forced-uniform control that tells you what "random" would read). Every dial needs a reference value to be read against, which is why items 13 and the MaxVio noise floor matter more than they look.
 
 ## What this study adds
 
@@ -193,7 +193,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 2. **Comparing window MaxVio with micro-batch MaxVio.** They average over different numbers of assignments and are not on one scale.
 3. **Trusting the loss alone.** Collapse, dead experts and rogue experts look like a flat loss (handbook 3.6).
 4. **Assuming the metrics cost nothing.** They add no host synchronisation, but a monitored run costs one extra norm over the expert outputs per layer per step, not yet measured on a GPU.
-5. **Quoting a metric from a run that has not happened.** Every item here is *implemented, not run yet*; the older related numbers are labelled as related.
+5. **Quoting a metric from a run that has not happened.** One monitored run exists (`mon-ref`, one seed, descriptive only); the items it did not exercise are labelled *not run yet*, and older related numbers are labelled as related.
 
 ## Where it is in the code
 

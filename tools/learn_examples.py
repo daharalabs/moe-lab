@@ -384,13 +384,13 @@ def maxvio_scopes():
 # ------------------------------------------------------------------ 6. the newer techniques
 @f64
 def expert_choice():
-    scores = t([[.9, .05, .05], [.8, .1, .1], [.7, .2, .1], [.6, .3, .1], [.2, .5, .3], [.1, .2, .7]])
+    scores = t([[.9, .06, .04], [.8, .12, .08], [.7, .2, .1], [.6, .3, .1], [.2, .5, .3], [.1, .2, .7]])
     c = ec_capacity(6, 3, 2, 1.0)
     pick = expert_choice_select(scores, c)
     per_token = torch.bincount(pick.reshape(-1), minlength=6)
     tok_choice = scores.sort(dim=-1, descending=True, stable=True).indices[:, :2]       # ties go to the lower expert index
     load_tc = torch.bincount(tok_choice.reshape(-1), minlength=3)
-    return dict(c=c, picks=pick.tolist(), experts_per_token=per_token.tolist(), token_choice=tok_choice.tolist(),
+    return dict(c=c, scores=scores.tolist(), picks=pick.tolist(), experts_per_token=per_token.tolist(), token_choice=tok_choice.tolist(),
                 token_choice_load=load_tc.tolist())
 
 

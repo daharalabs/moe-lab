@@ -6,7 +6,7 @@
 
 Think of a restaurant kitchen. In a **dense** model there is one cook who knows every dish, and every order, whatever it is, goes through him. To be good at everything he has to be big, and he does all of his work for every order.
 
-In a **mixture-of-experts** (MoE) kitchen there are many smaller cooks, the *experts*, and a head waiter, the *router*. For each order (a *token*) the waiter picks a few cooks, and the plate is a weighted mix of what those cooks made. The kitchen as a whole knows far more (it stores many more weights), but a single order only touches a few cooks, so the work per order stays small. The first number is the *total* parameter count, the second the *active* one.
+In a **mixture-of-experts** (MoE) kitchen there are many smaller cooks, the *experts*, and a head waiter, the *router*. For each order (a *token*) the waiter picks a few cooks, and the plate is a weighted mix of what those cooks made. The kitchen as a whole knows far more (it stores many more weights), but a single order only touches a few cooks, so the work per order stays small. A model like the one here has two sizes: the total parameter count (what it stores, 140M) and the active count (what one token uses, 41M).
 
 Two details of the analogy matter later. The cooks are not "the Italian one and the sushi one": in this repo's measurements an expert is tied more to the *kind* of token (punctuation, digits, function words) than to the subject of the document (README section 5). And the waiter learns on the job, from the same loss as everyone else, so it can get lazy and send every order to the same two cooks. That failure is [load balancing](02-load-balancing.md).
 
@@ -14,7 +14,7 @@ Two details of the analogy matter later. The cooks are not "the Italian one and 
 
 A transformer block has two halves. **Attention** mixes information *between* positions. The **feed-forward network** (FFN) then transforms each token's vector *on its own*, with no communication between positions. An MoE replaces only the second half. The steps below go from the dense FFN to the expert layer.
 
-**Step 1: the dense FFN is a SwiGLU, three matrices.** A token vector $`x`$ of width $`C`$ is widened to $`H`$ numbers twice (the *gate* and the *up* projection), the two are combined, and a *down* projection brings the result back to width $`C`$. In the 12-layer model of this repo $`C=384`$ and $`H=1{,}024`$.
+**Step 1: the dense FFN is a SwiGLU, three matrices.** A token vector $`x`$ of width $`C`$ is widened to $`H`$ numbers twice (the *gate* and the *up* projection), the gate numbers are passed through the smooth activation silu and multiplied one by one with the up numbers, and a *down* projection brings the result back to width $`C`$. In the 12-layer model of this repo $`C=384`$ and $`H=1{,}024`$.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="figures/dense-ffn-shapes-dark.svg"><img src="figures/dense-ffn-shapes-light.svg" alt="A dense SwiGLU FFN: x of width 384 goes through a gate matrix and an up matrix of 1,024 by 384, silu of the gate is multiplied by up, and a down matrix of 384 by 1,024 returns to width 384." width="100%"></picture>
 
@@ -87,7 +87,7 @@ The active count of the MoE is the dense count plus the routers ($`64\times384\t
 ## What we measured here
 
 - **Sizes** are computed from the code, not measured (table C above); the README's section 1 table has the same numbers rounded (40.6M, 139.9M, 40.9M).
-- **From scratch against dense.** The same 64 x 128 top-8 MoE trained from scratch for 100M tokens reached validation loss 4.0022 against 4.0288 for the dense model (`results/full/run_moe-scratch.json`, `run_dense-full.json`), a difference of -0.0266. It is **one seed** and below the 0.09 bar, so under the pass rule it is *inconclusive*: a measured gap, not a verdict.
+- **From scratch against dense.** The same 64 x 128 top-8 MoE trained from scratch for 100M tokens reached validation loss 4.0022 against 4.0288 for the dense model (`results/full/run_moe-scratch.json`, `run_dense-full.json`), a difference of -0.0266. It is **one seed** (a *seed* is the random starting point of a run; two seeds are two independent runs) and below the 0.09 bar, so under the pass rule it is *inconclusive*: a measured gap, not a verdict.
 - **Upcycled against dense.** The best upcycled MoE (`up-shared`) ended +0.0057 and +0.0054 behind the dense model continued for the same tokens, on two seeds (`run_up-shared*.json`, `run_dense-cont*.json`). Both are below 0.09, so *inconclusive* under the rule; the two seeds agree to 0.0003, so I read it as "no visible difference at that budget" ([upcycling](03-upcycling-and-growth.md)).
 - **Speed.** A step costs more than the FLOPs suggest: README section 1 reports 72 to 150k tokens/s for the MoE against 350k for the dense model on one H100, because of the dispatch machinery.
 - **What experts learn** (README section 5): the information experts carry about the kind of token is 4.5x (upcycled) to 12x (from scratch) larger than about the document's topic.

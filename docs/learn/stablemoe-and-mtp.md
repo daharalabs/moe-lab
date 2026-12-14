@@ -8,7 +8,7 @@ Two cheap additions, bundled in one study because neither changes the experts th
 
 **StableMoE.** Early in training the waiter keeps changing his mind about which cook gets which order, so a cook never gets to practise one kind of dish. StableMoE has the waiter **stop updating his rules after a while**: the router is frozen, and the experts settle against a fixed assignment.
 
-**Multi-token prediction (MTP).** A student who only has to guess the next word learns from one answer per position. Ask him to *also* guess the word after next, with a small extra head, and every position gives more to learn from. The extra head is used for training only and is thrown away at evaluation. It costs extra compute during training.
+**Multi-token prediction (MTP).** A reader who only has to guess the next word learns from one answer per position. Ask them to *also* guess the word after next, with a small extra head, and every position gives more to learn from. The extra head is used for training only and is thrown away at evaluation. It costs extra compute during training.
 
 ## Mechanism
 

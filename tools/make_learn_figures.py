@@ -300,6 +300,7 @@ def top1_gate_paths(g):
     g.text(20, 300, f'In the runs: up-copy router gradient {sr["up_copy"]:.2e} vs {sr["up_copy_switch"]:.2e} for up-copy-switch,', 13, 'mute',
            box=(20, 620))
     g.text(20, 320, f'about {sr["ratio"]:,.0f} times smaller (mean of the logged windows, results/full).', 13, 'mute', box=(20, 620))
+    g.text(20, 340, 'The arms also differ in score, scale and balancer: not renormalisation alone.', 13, 'mute', box=(20, 620))
 
 
 # ------------------------------------------------------------------ 6. growth by cloning
@@ -339,7 +340,7 @@ def balancing_two_cures(g):
     g.line(30, base - 25 * sc, 290, base - 25 * sc, 'ink2', 1, '4 3')
     g.text(290, base - 25 * sc - 6, 'mean 25', 13, 'mute', 'end', box=(200, 290))
     g.text(20, 278, f'MaxVio = (40 − 25) / 25 = {b["maxvio"]:.1f}', 14, 'ink', font='mono', box=(20, 300))
-    boxes = [(330, 'auxiliary loss', 'acc', ['L_aux = \u03b1 \u00b7 E \u00b7 \u03a3 f_i P_i', f'= {b["switch"]:.1f} here, {b["uniform"]:.1f} if even', 'adds a penalty to the loss;',
+    boxes = [(330, 'auxiliary loss', 'acc', ['L_aux = \u03b1 \u00b7 E \u00b7 \u03a3 f_i P_i', f'= {b["switch"]:.1f} here (\u03b1 = 1), {b["uniform"]:.1f} if even', 'adds a penalty to the loss;',
                                            'its gradient moves the router']),
              (330, 'bias nudge', 'data', ['b_i ← b_i + u · sign(mean − T_i)', 'steps: ' + ' '.join(f'{round(v * 1000):+d}'.replace('-', '\u2212') for v in b['bias_step']) + ' (\u00d710\u207b\u00b3)',
                                          'changes who is SELECTED;', 'the loss never sees it'])]
@@ -355,7 +356,7 @@ def balancing_two_cures(g):
 # ------------------------------------------------------------------ 8. expert choice versus token choice
 def expert_choice_matrix(g):
     ex = X.expert_choice()
-    scores = [[.9, .05, .05], [.8, .1, .1], [.7, .2, .1], [.6, .3, .1], [.2, .5, .3], [.1, .2, .7]]
+    scores = ex['scores']
     heading(g, 'Token choice and expert choice on the same scores', '6 tokens, 3 experts, 2 experts per token on average, capacity c = 4')
     tc = ex['token_choice']
     ec = ex['picks']
@@ -586,7 +587,7 @@ FIGURES = {
                            'A four-step flow, then one row per conversion: what an expert holds, how the weights are scaled and the jump in validation loss at the seam.'),
     'scale-factor': (640, 332, scale_factor, 'Why slice upcycling needs the routed scaling factor',
                      'Eight slice outputs sum to 3.5; at weight 1/8 each they sum to 0.4375; multiplied by 8 they give 3.5 again.'),
-    'top1-gate-paths': (640, 336, top1_gate_paths, 'Why a renormalised top-1 router gets no gradient',
+    'top1-gate-paths': (640, 356, top1_gate_paths, 'Why a renormalised top-1 router gets no gradient',
                         'With renormalisation the one chosen weight is always exactly 1, so the output does not depend on the router scores; with the raw gate it does.'),
     'growth-cloning': (640, 392, growth_cloning, 'Growth by cloning: 16 experts become 64',
                        'Sixteen families of four identical clones. With top-8 a token picks two families, with top-32 it picks eight families and the function stays exact.'),
