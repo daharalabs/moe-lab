@@ -71,7 +71,7 @@ def blocks(data):
     for r in data['rows']:
         t = r['term']
         judged = '; '.join(f"[{m['label']}](GLOSSARY.md#{m['anchor']})" for m in r['metrics'])
-        out.append(f"### {t['label']}\n\n{r['what'].rstrip('.')}. [Glossary entry](GLOSSARY.md#{t['anchor']})\n\n"
+        out.append(f"### {t['label']}\n\n{r['what']} ([glossary entry](GLOSSARY.md#{t['anchor']}))\n\n"
                    f"- **Judged by:** {judged}\n- **Where:** {r['where']}\n- **Status:** {r['status']}\n- **Why / how:** {r['why']}\n")
     return '\n'.join(out)
 
