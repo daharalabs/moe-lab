@@ -86,9 +86,16 @@ def test_study_values_equal_the_study_files(P):
 
 def test_cost_counts_only_runs_outside_the_original_study(P):
     orig = {Path(x).stem for x in (ROOT / 'results' / 'ORIGINAL_STUDY.txt').read_text().split()}
-    new = [p for p in (ROOT / 'results' / 'full').glob('run_*.json') if p.stem not in orig and not p.stem.startswith('run_rt-sinkhorn') and not export_phase2.is_seedwave(p.stem[4:])]
+    new = [p for p in (ROOT / 'results' / 'full').glob('run_*.json') if p.stem not in orig and not p.stem.startswith('run_rt-sinkhorn') and not export_phase2.is_seedwave(p.stem[4:])
+           and p.stem[4:] != export_phase2.MONITOR_RUN]
     assert P['cost']['runs'] == len(new)
     assert P['cost']['cost_usd'] == pytest.approx(sum(json.loads(p.read_text())['cost_usd'] for p in new), abs=1e-5)
+
+
+def test_cost_has_a_separate_block_for_the_monitored_run():
+    m = J('docs/phase2.json')['cost']['monitor']
+    d = J('results/full/run_mon-ref.json')
+    assert m['runs'] == 1 and m['cost_usd'] == pytest.approx(d['cost_usd'], abs=1e-5) and m['h200_runs'] == 0
 
 
 def test_readme_quotes_at_least_forty_phase2_numbers_from_the_derived_file():
@@ -148,6 +155,7 @@ def test_each_phase2_claim_text_sits_in_its_own_section():
            ('dispatch.', ['Dispatch backends and capacity factor (#28)']), ('public.', ['Public models (#30)']),
            ('sinkhorn.', ['Sinkhorn routing (#12)']), ('deletion.', ['Deletion tuning on an MoE (#13)']), ('noise.', ['Why so many results are inconclusive']),
            ('seedwave.', ['Seed wave: five seeds for the pre-registered comparisons', 'What it cost']),
+           ('monitoring.', ['Monitoring metrics (#23): the first monitored run']),
            ('checks.', None),   # checks.: README wording that names a window or a definition; the sentence sits in any section
            ('facts.', None)]    # facts.: derived numbers quoted in Part I and Part II prose (seam table, capacity, serving, dense-first)
     secs = _sections(_readme())
@@ -355,7 +363,7 @@ def test_readme_has_the_new_sections_and_keeps_the_old_ones():
 
 # ---------------------------------------------------------------- pre-registered seed wave
 def test_seedwave_block_equals_the_summary_file_and_the_run_files(P):
-    sw, sm = P['seedwave'], J('results/seedwave/summary.json')
+    sw, sm = P['seedwave'], J('results/seedwave/summary_v2.json')
     for got, want in zip(sw['comparisons'], sm['comparisons']):
         for k in want:
             assert got[k] == want[k], (got['arm'], k)
@@ -367,21 +375,28 @@ def test_seedwave_block_equals_the_summary_file_and_the_run_files(P):
 def test_seedwave_counts_cost_and_verdicts(P):
     sw = P['seedwave']
     files = sorted(p for p in (ROOT / 'results' / 'full').glob('run_*.json') if export_phase2.is_seedwave(p.stem[4:]))
-    assert sw['runs_done'] == len(files) == 18 and sw['runs_not_run'] == 18 and sw['runs_planned'] == 36
+    assert sw['runs_done'] == len(files) == 24 and sw['runs_not_run'] == 12 and sw['runs_planned'] == 36
     assert sw['cost']['cost_usd'] == pytest.approx(sum(json.loads(p.read_text())['cost_usd'] for p in files), abs=1e-5)
-    assert sw['new_run_gpus'] == ['NVIDIA H100 80GB HBM3']
+    assert sw['batch1']['runs'] == 18 and sw['batch2']['runs'] == 6
+    assert sw['batch1']['cost_usd'] + sw['batch2']['cost_usd'] == pytest.approx(sw['cost']['cost_usd'], abs=1e-5)
+    b2 = [J(f'results/full/run_{a}-s{k}.json') for a in ('shared-rs1', 'shared-rs2.5') for k in (2, 3, 4)]
+    assert sw['batch2']['cost_usd'] == pytest.approx(sum(d['cost_usd'] for d in b2), abs=1e-5)
+    assert sw['batch2']['h200_runs'] == sorted(f'shared-rs1-s{k}' for k in (2, 3, 4)) and sw['batch1']['h200_runs'] == []
+    assert sw['new_run_gpus'] == ['NVIDIA H100 80GB HBM3', 'NVIDIA H200']
     v = {c['arm']: c['verdict'] for c in sw['comparisons']}
-    assert v['rt-hash'] == 'effect' and v['df-1'] == 'effect' and v['rt-group-g8-m4'] == v['df-3'] == 'inconclusive'
-    assert sorted(a for a, x in v.items() if x == 'not run') == sorted(sw['arms_not_run']) and len(sw['arms_not_run']) == 6
+    assert v['rt-hash'] == 'effect' and v['df-1'] == 'effect'
+    assert v['rt-group-g8-m4'] == v['df-3'] == v['shared-rs1'] == v['shared-rs2.5'] == 'inconclusive'
+    assert sorted(a for a, x in v.items() if x == 'not run') == sorted(sw['arms_not_run']) and len(sw['arms_not_run']) == 4
     assert sw['equivalence_reached'] is False
     for c in sw['comparisons']:
         assert c['two_seed_rule'] == 'does not pass'
     sb = {r['id']: r['verdict'] for r in P['scoreboard'] if r['id'].startswith('seedwave-')}
-    assert sb == {'seedwave-rt-group-g8-m4': 'inconclusive', 'seedwave-rt-hash': 'loses', 'seedwave-df-1': 'wins', 'seedwave-df-3': 'inconclusive'}
+    assert sb == {'seedwave-rt-group-g8-m4': 'inconclusive', 'seedwave-rt-hash': 'loses', 'seedwave-df-1': 'wins', 'seedwave-df-3': 'inconclusive',
+                  'seedwave-shared-rs1': 'inconclusive', 'seedwave-shared-rs2.5': 'inconclusive'}
 
 
 def test_seedwave_outcome_numbers_are_in_the_summary_note(P):
-    c, txt = P['seedwave']['cost'], (ROOT / 'results' / 'seedwave' / 'SUMMARY.md').read_text()
+    c, txt = P['seedwave']['cost'], (ROOT / 'results' / 'seedwave' / 'SUMMARY.md').read_text()   # the published first-stage note, unchanged
     assert f"Credits used {c['credits_used']:.2f} against the planned {c['stop_line']:.2f}" in txt
     assert f"{c['cancelled_runs']} runs, about ${c['cancelled_credit_about']} of credit" in txt
 
@@ -404,4 +419,32 @@ def test_readme_seed_wave_section_quotes_the_derived_numbers(P):
 def test_seedwave_summary_file_is_what_the_report_tool_computes_from_the_run_files():
     pytest.importorskip('scipy')
     import seedwave_report
-    assert seedwave_report.analyse(str(ROOT / 'results' / 'full')) == J('results/seedwave/summary.json')
+    now = seedwave_report.analyse(str(ROOT / 'results' / 'full'))
+    assert now == J('results/seedwave/summary_v2.json')
+    assert (ROOT / 'results' / 'seedwave' / 'SUMMARY_v2.md').read_text().startswith(seedwave_report.markdown(now))
+    # the published 18-run snapshot is unchanged: every comparison it completed has the same numbers now, and the two it lacked are new
+    old = J('results/seedwave/summary.json')
+    new = {c['arm']: c for c in now['comparisons']}
+    for c in old['comparisons']:
+        if c['verdict'] != 'not run':
+            assert new[c['arm']] == c, c['arm']
+    assert {c['arm'] for c in old['comparisons'] if c['verdict'] == 'not run'} - {c['arm'] for c in now['comparisons'] if c['verdict'] == 'not run'} \
+        == {'shared-rs1', 'shared-rs2.5'}
+
+
+def test_preregistration_addendum_2_and_summary_v2_quote_the_derived_numbers(P):
+    add = (ROOT / 'docs' / 'PREREGISTRATION_seedwave.md').read_text().split('## Addendum 2')[1]
+    notes = (ROOT / 'results' / 'seedwave' / 'SUMMARY_v2.md').read_text().split('## Outcome notes')[1]
+    sw = P['seedwave']
+    for c in sw['comparisons']:
+        if c['arm'] in ('shared-rs1', 'shared-rs2.5'):
+            row = f"| `{c['arm']}` vs `bal-bias-seq` | {c['mean_delta']:+.3f} | [{c['ci_lo']:+.3f}, {c['ci_hi']:+.3f}] | {c['verdict']} |"
+            assert row in add
+            assert f"{c['mean_delta']:+.3f}, 95% interval [{c['ci_lo']:+.3f}, {c['ci_hi']:+.3f}], {c['verdict']}" in notes or \
+                f"{c['mean_delta']:+.3f}, [{c['ci_lo']:+.3f}, {c['ci_hi']:+.3f}], {c['verdict']}" in notes
+        if c['verdict'] != 'not run':
+            assert f"{c['half_width']:.3f}" in notes
+    assert f"\\${sw['batch2']['cost_usd']:.2f}" in add and f"${sw['batch2']['cost_usd']:.2f}" in notes and f"${sw['cost']['cost_usd']:.2f}" in notes
+    assert f"{sw['batch2']['gpu_hours']:.2f} GPU-hours" in notes and f"{sw['cost']['gpu_hours']:.2f} GPU-hours" in notes
+    assert sw['batch2']['h200_runs'] == [f'shared-rs1-s{k}' for k in (2, 3, 4)] and 'three `shared-rs1` seeds (2, 3, 4) ran on an H200' in add
+    assert f"{sw['runs_done']} of {sw['runs_planned']}" in notes and f"{sw['runs_not_run']} runs" in notes

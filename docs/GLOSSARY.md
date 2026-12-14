@@ -36,15 +36,15 @@ Every technical term, metric and benchmark used in the results and guides of moe
 | [Jump at the seam](#the-seam-and-the-jump) | Loss right after conversion minus the dense loss | smaller | section 2 |
 | [Cost (USD)](#modal-and-cost-accounting) | Wall seconds / 3600 x price per GPU hour | lower | `cost_usd`, "What it cost" |
 | [FLOPs per token](#flops-per-token) | Training operations per token (6 x active weights + attention) | lower for the same loss | section 1 |
-| [MaxVio at two scopes](#maxvio-scopes-micro-batch-and-per-sequence) | MaxVio over one forward call and over each sequence (mean, p95, max); not run yet | lower, near its noise floor | `mon_mv_*` (monitor=True) |
+| [MaxVio at two scopes](#maxvio-scopes-micro-batch-and-per-sequence) | MaxVio over one forward call and over each sequence (mean, p95, max); measured once (`mon-ref`) | lower, near its noise floor | `mon_mv_*` (monitor=True) |
 | [MaxVio noise floor](#maxvio-noise-floor) | MaxVio that random routing reaches by sampling alone | context for MaxVio | `metrics.maxvio_noise_floor` |
-| [Selected-weight statistics](#selected-weight-statistics) | Concentration of the k gate weights: max q, entropy, Max1/Max2, RMS; not run yet | between uniform and one-expert | `mon_q_*` (monitor=True) |
-| [Top-k mass](#top-k-mass) | Router probability held by the chosen k experts (k/E = uniform); not run yet | high = confident router | `mon_topk_mass` (monitor=True) |
-| [Zero-gradient fraction](#parameter-norm-and-zero-gradient-fraction) | Share of gradient entries that are exactly 0, also expert-only; not run yet | low (dead experts raise it) | `mon_grad_zero` (monitor=True) |
+| [Selected-weight statistics](#selected-weight-statistics) | Concentration of the k gate weights: max q, entropy, Max1/Max2, RMS; measured once (`mon-ref`) | between uniform and one-expert | `mon_q_*` (monitor=True) |
+| [Top-k mass](#top-k-mass) | Router probability held by the chosen k experts (k/E = uniform); measured once (`mon-ref`) | high = confident router | `mon_topk_mass` (monitor=True) |
+| [Zero-gradient fraction](#parameter-norm-and-zero-gradient-fraction) | Share of gradient entries that are exactly 0, also expert-only; measured once (`mon-ref`) | low (dead experts raise it) | `mon_grad_zero` (monitor=True) |
 | [Shared-to-routed norm ratio](#shared-to-routed-norm-ratio) | Norm of the shared expert's output over the routed output; not run yet | stable, not extreme | `mon_shared_ratio` (monitor=True) |
-| [Expert output-norm ratios](#expert-output-norm-ratios) | Largest and smallest mean expert output norm over the median; not run yet | both near 1 | `mon_en_max_med`, `mon_en_min_med` |
-| [Rank MaxVio](#simulated-per-rank-load-rank-maxvio) | MaxVio of simulated per-GPU load during training; not run yet | lower (0 = even) | `mon_rank_maxvio` (monitor=True) |
-| [Fan-out](#fan-out-distinct-units-per-token) | Distinct GPUs or nodes a token's experts land on; not run yet | lower | `mon_fan_rank_mean` (monitor=True) |
+| [Expert output-norm ratios](#expert-output-norm-ratios) | Largest and smallest mean expert output norm over the median; measured once (`mon-ref`) | both near 1 | `mon_en_max_med`, `mon_en_min_med` |
+| [Rank MaxVio](#simulated-per-rank-load-rank-maxvio) | MaxVio of simulated per-GPU load during training; measured once (`mon-ref`) | lower (0 = even) | `mon_rank_maxvio` (monitor=True) |
+| [Fan-out](#fan-out-distinct-units-per-token) | Distinct GPUs or nodes a token's experts land on; measured once (`mon-ref`) | lower | `mon_fan_rank_mean` (monitor=True) |
 | [Routing fluctuation](#routing-fluctuation) | Share of tokens whose experts changed between two probes; not run yet | falls after a freeze | `evals.churn` (track_churn) |
 | [Intended demand over capacity](#intended-demand-over-capacity) | Busiest expert's demand over its cap, before drops; not run yet | at most 1 | `mon_cap_demand` (monitor=True) |
 
@@ -80,7 +80,8 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 | Sinkhorn routing (#12) | [Sinkhorn routing](#sinkhorn-routing), [MaxVio](#maxvio) |
 | Deletion tuning on an MoE (#13) | [Deletion tuning](#deletion-tuning), [Wanda score](#wanda-score), [Eta (deletion fraction)](#eta-deletion-fraction), [One-shot vs trained](#one-shot-vs-trained), [Full fine-tuning](#full-fine-tuning), [Jaccard overlap](#jaccard-overlap), [Spearman correlation](#spearman-correlation) |
 | Technique guide | [Expert-choice routing](#expert-choice-routing) |
-| Implemented, not run yet (needs GPU time) | [ReMoE (ReLU routing)](#remoe-relu-routing), [Soft MoE](#soft-moe), [Mixture-of-Depths (MoD)](#mixture-of-depths-mod), [StableMoE router freeze](#stablemoe-router-freeze), [Routing fluctuation](#routing-fluctuation), [Multi-token prediction (MTP)](#multi-token-prediction-mtp), [Router soft-cap](#router-soft-cap), [Router input and logit normalisation](#router-input-and-logit-normalisation), [Raw vs renormalised gates](#raw-vs-renormalised-gates), [MaxVio scopes (micro-batch and per-sequence)](#maxvio-scopes-micro-batch-and-per-sequence), [MaxVio noise floor](#maxvio-noise-floor), [Selected-weight statistics](#selected-weight-statistics), [Top-k mass](#top-k-mass), [Parameter norm and zero-gradient fraction](#parameter-norm-and-zero-gradient-fraction), [Per-layer auxiliary loss](#per-layer-auxiliary-loss), [Shared-to-routed norm ratio](#shared-to-routed-norm-ratio), [Expert output-norm ratios](#expert-output-norm-ratios), [Simulated per-rank load (rank MaxVio)](#simulated-per-rank-load-rank-maxvio), [Fan-out (distinct units per token)](#fan-out-distinct-units-per-token), [Non-finite gradient guard](#non-finite-gradient-guard), [Uniform reference (forced-uniform comparison)](#uniform-reference-forced-uniform-comparison), [Intended demand over capacity](#intended-demand-over-capacity), [Max attention logit and routing trace (not implemented)](#max-attention-logit-and-routing-trace-not-implemented) |
+| Monitoring metrics (#23): the first monitored run | [MaxVio scopes (micro-batch and per-sequence)](#maxvio-scopes-micro-batch-and-per-sequence), [MaxVio noise floor](#maxvio-noise-floor), [Selected-weight statistics](#selected-weight-statistics), [Top-k mass](#top-k-mass), [Parameter norm and zero-gradient fraction](#parameter-norm-and-zero-gradient-fraction), [Per-layer auxiliary loss](#per-layer-auxiliary-loss), [Expert output-norm ratios](#expert-output-norm-ratios), [Simulated per-rank load (rank MaxVio)](#simulated-per-rank-load-rank-maxvio), [Fan-out (distinct units per token)](#fan-out-distinct-units-per-token), [Uniform reference (forced-uniform comparison)](#uniform-reference-forced-uniform-comparison) |
+| Implemented, not run yet (needs GPU time) | [ReMoE (ReLU routing)](#remoe-relu-routing), [Soft MoE](#soft-moe), [Mixture-of-Depths (MoD)](#mixture-of-depths-mod), [StableMoE router freeze](#stablemoe-router-freeze), [Routing fluctuation](#routing-fluctuation), [Multi-token prediction (MTP)](#multi-token-prediction-mtp), [Router soft-cap](#router-soft-cap), [Router input and logit normalisation](#router-input-and-logit-normalisation), [Raw vs renormalised gates](#raw-vs-renormalised-gates), [Shared-to-routed norm ratio](#shared-to-routed-norm-ratio), [Non-finite gradient guard](#non-finite-gradient-guard), [Intended demand over capacity](#intended-demand-over-capacity), [Max attention logit and routing trace (not implemented)](#max-attention-logit-and-routing-trace-not-implemented) |
 | What it cost | [Modal and cost accounting](#modal-and-cost-accounting) |
 | The MoE layer, in brief | [MoE layer](#moe-layer), [Router (gate)](#router-gate), [Top-k](#top-k), [Normalised top-k and routed scaling factor](#normalised-top-k-and-routed-scaling-factor), [Shared expert](#shared-expert), [Auxiliary loss (Switch)](#auxiliary-loss-switch), [z-loss](#z-loss), [Capacity factor and dropped tokens](#capacity-factor-and-dropped-tokens) |
 | Reproduce | [Claims checker](#claims-checker), [Results immutability](#results-immutability) |
@@ -887,7 +888,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 ### Pre-registered seed wave
 
-**In plain English.** A set of extra seeds whose analysis was written down before the runs, so the result cannot be bent after the fact. It was pre-registered in PR #71 ([`docs/PREREGISTRATION_seedwave.md`](PREREGISTRATION_seedwave.md)). 18 of its 36 planned runs were run; the rest were not (README "Seed wave").
+**In plain English.** A set of extra seeds whose analysis was written down before the runs, so the result cannot be bent after the fact. It was pre-registered in PR #71 ([`docs/PREREGISTRATION_seedwave.md`](PREREGISTRATION_seedwave.md)). 24 of its 36 planned runs were run (18, then 6 more for the two shared-expert arms); the other 12 were not (README "Seed wave").
 
 **How it is calculated.** For each pair of arms, 5 seeds per arm; the Welch 95% interval of the mean difference (see [Welch 95 percent interval](#welch-95-percent-interval)). Verdicts: "effect" (the interval excludes 0 and the sign is clear), "no effect larger than 0.05" (the whole interval lies inside −0.05 to +0.05) and "inconclusive" (neither).
 
@@ -1651,7 +1652,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **How it is calculated.** `gpu` (the device name) is stored in each `results/full/run_*.json`; cost uses the price table by that name.
 
-**Worked example.** Of the 122 training runs in `results/full`, 115 ran on an H100 80GB and 7 on an H200 (README "Setup", Hardware row). At USD 3.95 per hour for H100 and 4.99 for H200, 300 s costs 0.33 and 0.42 USD.
+**Worked example.** Of the 129 training runs in `results/full`, 119 ran on an H100 80GB and 10 on an H200 (README "Setup", Hardware row). At USD 3.95 per hour for H100 and 4.99 for H200, 300 s costs 0.33 and 0.42 USD.
 
 **What it tells you.** Which numbers are comparable: loss, validation loss and MaxVio do not depend on the card; tokens/s, peak memory and cost do.
 
@@ -2393,7 +2394,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **Further reading.** `docs/learn/router-numerics.md`, `docs/learn/expert-choice.md`.
 
-## 11. Monitoring metrics (issue #23, implemented, not run yet)
+## 11. Monitoring metrics (issue #23, partly run)
 
 ### MaxVio scopes (micro-batch and per-sequence)
 
@@ -2405,7 +2406,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** Read each against its own noise floor. Global-batch balancing (#8) allows a low micro-batch value with a high per-sequence value on purpose.
 
-**Where we use it.** Logged as `mon_mv_mb_*` and `mon_mv_seq_*` when `monitor=True`; arm `mon-ref` (about USD 0.35, **not run yet**, #23). The older window MaxVio is unchanged; see [MaxVio](#maxvio).
+**Where we use it.** Logged as `mon_mv_mb_*` and `mon_mv_seq_*` when `monitor=True`. Measured once, in `mon-ref` (30M tokens, seed 0, #23; numbers in `results/full/ana_mon_ref.json`): micro-batch MaxVio (layer mean of the per-call mean) 4.761 at the first logged row and 0.289 at the last, per-sequence mean 5.884 and 1.152, and the worst layer's per-sequence maximum 7.000 and 6.047. The window MaxVio of the same run is 3.343 and 0.214 (not the same scale; see [MaxVio](#maxvio)).
 
 **Pitfalls.** Not on the same scale as the 10-step window MaxVio. Logged as None for expert-choice training; `enable_monitor` refuses ReLU and MoD models.
 
@@ -2423,7 +2424,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** A router near the floor is as balanced as chance allows. The forced-even control `sh-forced-even` logged 0.013 where the formula gives 0.013 for a 10-step window of 327,680 tokens.
 
-**Where we use it.** `monitoring.uniform_control_probe` returns the floors for both scopes; arms `mon-ref` and `mon-forced-even` (**not run yet**, #23).
+**Where we use it.** `monitoring.uniform_control_probe` returns the floors for both scopes. In `mon-ref`'s last evaluation probe (4 validation windows, 4,096 tokens) the formula gives 0.119 at the micro-batch scope and 0.238 per sequence; forced-uniform routing on the same windows read 0.097 and 0.199 (layer means) and the learned router 0.564 and 0.978. The monitored forced-uniform training run `mon-forced-even` is **not run yet** (#23).
 
 **Pitfalls.** A rough upper estimate: the Gaussian extreme-value step overstates the sampled maximum by up to about 27% at a few hundred assignments per expert (N = 256, E = 16, k = 4: formula 0.255, simulated about 0.20) and by about 20% at 32,768 tokens. A balancer that uses the batch it routes (the same-batch quantile solver) can go below it.
 
@@ -2441,7 +2442,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** Max q near 1 means one expert does the work of k; near 1/k means an even mix. A trained router should sit between the uniform reference and one-expert-takes-all.
 
-**Where we use it.** `mon_q_max`, `mon_q_ent`, `mon_q_max1_max2`, `mon_q_rms` with `monitor=True`; arm `mon-ref` (**not run yet**, #23).
+**Where we use it.** `mon_q_max`, `mon_q_ent`, `mon_q_max1_max2`, `mon_q_rms` with `monitor=True`. Measured once, in `mon-ref`: max q 0.127 at the first logged row (uniform reference 0.125) and 0.207 at the last; entropy of q 2.079 and 1.981 (reference 2.079); Max1/Max2 1.009 and 1.177; RMS 0.354 and 0.386.
 
 **Pitfalls.** Renormalised first, so `route_scale` and `norm_topk` do not change it. None for hash routing and expert choice.
 
@@ -2459,7 +2460,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** Near k/E is an untrained router (for 64 experts and k = 8, 0.125); near 1 is a confident one.
 
-**Where we use it.** `mon_topk_mass` with `monitor=True`; arm `mon-ref` (**not run yet**, #23).
+**Where we use it.** `mon_topk_mass` with `monitor=True`. Measured once, in `mon-ref`: 0.129 at the first logged row and 0.427 at the last (uniform reference k/E = 0.125).
 
 **Pitfalls.** Not available for hash routing (no scores) or expert choice. It uses the same normalisation as the logged router entropy.
 
@@ -2477,7 +2478,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** A dead expert has an all-zero gradient slice and so adds 1/E of that layer's expert gradient to the expert zero fraction. A norm that blows up precedes divergence.
 
-**Where we use it.** `mon_param_norm`, `mon_grad_zero`, `mon_expert_param_norm`, `mon_expert_grad_zero` with `monitor=True`; arm `mon-ref` (**not run yet**, #23).
+**Where we use it.** `param_norm`, `grad_zero`, `expert_param_norm`, `expert_grad_zero` (curve keys) with `monitor=True`. Measured once, in `mon-ref`: parameter norm 224.4 at the first logged row and 653.1 at the last, expert parameter norm 175.7 and 543.6, zero-gradient fraction 0.113 and 0.000 (experts only 0.139 and 0.000).
 
 **Pitfalls.** Exactly zero: a bf16 gradient that underflows counts. MTP heads are not in the trunk set. It needs the gradients, so it runs only at log steps.
 
@@ -2495,7 +2496,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** Near α when balanced; a layer far above the others is the one not balancing.
 
-**Where we use it.** `mon_aux` with `monitor=True`; the total `aux` is in every aux-loss run (`bal-aux`, `bal-aux-1e-3`, `bal-aux-1e-1`). The per-layer split is **not run yet** (arm `mon-ref`, #23).
+**Where we use it.** `mon_aux` with `monitor=True`; the total `aux` is in every aux-loss run (`bal-aux`, `bal-aux-1e-3`, `bal-aux-1e-1`). Measured once, in `mon-ref`: the per-layer value (layer mean) is 0.00010 at the first logged row and 0.00011 at the last (recipe `bal-bias-seq`, sequence loss weight 1e-4).
 
 **Pitfalls.** Includes the coefficient α. For ReLU routing `aux` is the sparsity regulariser, and in MoD runs it includes the predictors' cross-entropy.
 
@@ -2513,7 +2514,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** A stable ratio of moderate size means the branches share the work; far above 1 the routed experts barely matter; near 0 the shared expert is wasted.
 
-**Where we use it.** `mon_shared_ratio`, `mon_shared_zero_den` with `monitor=True` on a run with a shared expert. Neither planned monitored arm has one, so it is **not run yet** (#23); the shared-expert study (#18) did not measure it.
+**Where we use it.** `mon_shared_ratio`, `mon_shared_zero_den` with `monitor=True` on a run with a shared expert. The one monitored run, `mon-ref`, has no shared expert (the value is logged as `None`), so it is **not run yet** (#23); the shared-expert study (#18) did not measure it.
 
 **Pitfalls.** None for the whole run without a shared expert. A few tiny denominators inflate the mean ratio: read the ratio of means too.
 
@@ -2531,7 +2532,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** Both near 1 is healthy. Max/median large is an output blow-up (compare Super experts); min/median near 0 is a dead expert.
 
-**Where we use it.** `mon_en_max_med`, `mon_en_min_med` with `monitor=True`; arm `mon-ref` (**not run yet**, #23). Related: [Super experts](#super-experts), found after training.
+**Where we use it.** `mon_en_max_med`, `mon_en_min_med` with `monitor=True`. Measured once, in `mon-ref` on the `bmm` dispatch backend: max/median (maximum over layers) 1.650 at the first logged row and 4.598 at the last (layer 11); min/median (minimum over layers) 0.761 and 0.056 (layer 1). The `gmm` backend has not been run on a GPU. Related: [Super experts](#super-experts), found after training.
 
 **Pitfalls.** Taken before the gate weight multiplies the output. Tested on the loop and bmm backends on CPU; gmm needs a GPU smoke run.
 
@@ -2549,7 +2550,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** Near 0 is healthy. The after-the-fact version is the placement study (README "EP placement"), which reports max over mean load instead: see [Max over mean load and imbalance excess](#max-over-mean-load-and-imbalance-excess).
 
-**Where we use it.** `mon_rank_maxvio`, `mon_rank_maxvio_greedy` (8 ranks) with `monitor=True`; arm `mon-ref` (**not run yet**, #23).
+**Where we use it.** `mon_rank_maxvio`, `mon_rank_maxvio_greedy` (8 ranks) with `monitor=True`. Measured once, in `mon-ref`: contiguous placement 0.480 at the first logged row and 0.033 at the last, greedy placement 0.025 and 0.010 (layer means); at the last row the largest is layer 10, 0.092.
 
 **Pitfalls.** A simulation: no communication is modelled. The rank count must divide the expert count.
 
@@ -2567,7 +2568,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** The same quantity as [GPUs per token](#gpus-per-token), now available during training. Node-limited routing (DeepSeek-V3) caps the node fan-out.
 
-**Where we use it.** `mon_fan_rank_mean`, `mon_fan_node_*` with `monitor=True` (`monitor_nodes` > 0 for nodes); arm `mon-ref` ranks only (**not run yet**, #23). Related and measured: the group-limited study (`rt-group-g8-m4`, `rt-group-g8-m2`, `rt-group-g8-m1`).
+**Where we use it.** `mon_fan_rank_mean`, `mon_fan_node_*` with `monitor=True` (`monitor_nodes` > 0 for nodes); Measured once, in `mon-ref` (ranks only, `monitor_nodes` is 0): mean distinct ranks per token 5.378 at the first logged row and 5.425 at the last (layer means, k = 8); the node fan-out is **not run yet** (#23). Related and measured: the group-limited study (`rt-group-g8-m4`, `rt-group-g8-m2`, `rt-group-g8-m1`).
 
 **Pitfalls.** Contiguous placement only; not available for expert-choice training.
 
@@ -2585,7 +2586,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** `skipped` should be 0 in every window; a recurring non-zero count means the learning rate, the data or bf16 overflow is the real problem. With the guard off, a non-finite loss ends the run as diverged.
 
-**Where we use it.** `nonfinite_guard` in `moelab/train.py`; not run yet (#23). No run in `results/full` diverged.
+**Where we use it.** `nonfinite_guard` in `moelab/train.py`; not run yet (#23; `mon-ref` ran with the guard off). No run in `results/full` diverged.
 
 **Pitfalls.** `'skip'` is the only mode with a synchronisation. A guarded step drops that step's data.
 
@@ -2603,7 +2604,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** A healthy trained router has MaxVio near the floor and weight statistics far from the reference; a router that learned nothing looks uniform on every statistic.
 
-**Where we use it.** The forced-even control already ran as `sh-forced-even` (a speed ceiling, see [Forced-even control](#forced-even-control)); the monitored pair `mon-ref` and `mon-forced-even` (wave `monitor`, about USD 0.7) is **not run yet** (#23).
+**Where we use it.** The forced-even control already ran as `sh-forced-even` (a speed ceiling, see [Forced-even control](#forced-even-control)); of the monitored pair (wave `monitor`), `mon-ref` ran once (its probe compares the learned router with forced-uniform routing on the same windows, see [MaxVio noise floor](#maxvio-noise-floor)) and `mon-forced-even` is **not run yet** (#23).
 
 **Pitfalls.** The control zeroes the selection bias for the random run, because the bias is added to the random scores too.
 
@@ -2621,7 +2622,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** Dropped near 0 and demand at most 1 is healthy. The existing `dropped` share is in the capacity study ([Capacity factor and dropped tokens](#capacity-factor-and-dropped-tokens)).
 
-**Where we use it.** `mon_cap_demand` with `monitor=True` on a run with a capacity; no monitored arm sets one, so it is **not run yet** (#23).
+**Where we use it.** `mon_cap_demand` with `monitor=True` on a run with a capacity; `mon-ref` has no capacity, so it is **not run yet** (#23).
 
 **Pitfalls.** Only meaningful with a capacity set. The dropped share depends on the averaging window (3.9%, 4.6% or 5.4% for `bal-cf1`).
 

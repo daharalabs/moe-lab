@@ -28,7 +28,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 
 ## Status
 
-**Results in [PR #46](https://github.com/sourav-dhar/moe-lab/pull/46)** (open, not merged). Inconclusive: lower val on both seeds but below the 0.09 threshold on at least one. Seed wave: not run (the budget guard stopped the wave before `shared-rs1` and `shared-rs2.5`). Details are in the PR's results comment.
+**Results in [PR #46](https://github.com/sourav-dhar/moe-lab/pull/46)** (open, not merged). Inconclusive: lower val on both seeds but below the 0.09 threshold on at least one. Seed wave (pre-registered, 5 seeds, second stage of the wave): `shared-rs1` against `bal-bias-seq` is -0.033 [-0.072, +0.005] and `shared-rs2.5` is -0.034 [-0.074, +0.006]; both are inconclusive under the pre-registered rule (each interval includes 0 and neither lies inside [-0.05, +0.05]). Seeds 2 to 4 of `shared-rs1` ran on an H200, the rest on an H100 80GB. The shared/routed norm ratio was not measured on a shared-expert run (the one monitored run, `mon-ref`, has none). Details are in the PR's results comment.
 
 ## Read further
 

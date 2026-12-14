@@ -72,7 +72,8 @@ def test_items_10_and_11_are_honestly_not_implemented():
     assert 'items 10' in PAGE.lower() or 'Items 10' in PAGE
     for n in set(S) - set(NOT_IMPLEMENTED):
         assert 'not implemented' not in S[n]['Formula as implemented'].lower()
-        assert 'Not run yet' in S[n]['Where used'] or 'not run yet' in S[n]['Where used'], f'item {n} must say it was not run'
+        used = S[n]['Where used'].lower()
+        assert 'not run yet' in used or 'measured once' in used, f'item {n} must say it was not run, or that it was measured once in mon-ref'
 
 
 def test_cheat_sheet_has_a_row_per_item_and_names_real_functions():
@@ -86,7 +87,8 @@ def test_cheat_sheet_has_a_row_per_item_and_names_real_functions():
         if n in NOT_IMPLEMENTED:
             assert 'not implemented' in cells[5]
             continue
-        assert cells[5] == 'implemented, not run yet'
+        assert cells[5] in ('implemented, not run yet', 'measured once (`mon-ref`)', 'measured once (`mon-ref`); `mon-forced-even` not run yet')
+        assert (cells[5] == 'implemented, not run yet') == (n in (5, 9, 14))     # items 5, 9 and 14 were not exercised by mon-ref
         for fn in re.findall(r'`([\w.]+)`', cells[2]):
             name = fn.split('.')[-1]
             if name == 'py':                                  # a file name such as `monitoring.py`
@@ -189,7 +191,7 @@ def test_item_5_shared_routed_ratio():
     mean_ratio = float(r['sum_ratio'] / r['n_valid'])
     ratio_of_means = float(r['sum_shared'] / r['sum_routed'])
     has(5, 'norms 5, 5, 10', 'norms 2, 0, 5', f'{mean_ratio:.2f}', f'count {int(r["n_zero"])}', f'{ratio_of_means:.3f}')
-    assert 'neither planned monitored arm has a shared expert' in S[5]['Where used']
+    assert 'has no shared expert' in S[5]['Where used'] and 'not run yet' in S[5]['Where used']
     for arm in ('mon-ref', 'mon-forced-even'):
         assert experiments.all_runs()[arm].get('d_shared', 0) == 0
 
@@ -236,7 +238,7 @@ def test_item_9_guard_example_and_no_divergence_claim():
     has(9, 'True for 1.0', 'False for `nan`', 'False for `inf`')
     files = glob.glob(str(ROOT / 'results' / 'full' / 'run_*.json'))
     assert sum(bool(json.loads(Path(f).read_text())['diverged']) for f in files) == 0
-    assert f'0 of {len(files)} result files' in S[9]['Where used']
+    assert f'0 of {len(files)} result files' in S[9]['Where used'] and 'ran with the guard off' in S[9]['Where used']
     assert 'one scalar host read per step' in S[9]['Pitfalls']
 
 

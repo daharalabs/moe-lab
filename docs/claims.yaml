@@ -6366,7 +6366,7 @@ claims:
     scale: 0.001
     context: "### Seed wave: five seeds for the pre-registered comparisons"
   - id: p2d-040
-    text: "18 of the 36"
+    text: "24 of the 36"
     file: docs/phase2.json
     key: seedwave.runs_done
     fmt: "d"
@@ -6408,27 +6408,27 @@ claims:
   - id: p2d-046
     text: "$6.95"
     file: docs/phase2.json
-    key: seedwave.cost.cost_usd
+    key: seedwave.batch1.cost_usd
     fmt: ".2f"
     prefix: "$"
   - id: p2d-047
     text: "1.76 GPU-hours"
     file: docs/phase2.json
-    key: seedwave.cost.gpu_hours
+    key: seedwave.batch1.gpu_hours
     fmt: ".2f"
     suffix: " GPU-hours"
   - id: p2d-048
-    text: "122 training runs"
+    text: "129 training runs"
     glob: results/full/run_*.json
     agg: count
     fmt: "d"
     suffix: " training runs"
   - id: p2d-049
-    text: "111 of 122"
+    text: "118 of 129"
     file: docs/phase2.json
     key: checks.runs.jsonl_files
     fmt: "d"
-    suffix: " of 122"
+    suffix: " of 129"
   - id: p2d-050
     text: "258"
     file: docs/phase2.json
@@ -6617,3 +6617,713 @@ claims:
     key: facts.first_moe_layer_maxvio.first_is_largest
     fmt: "d"
     suffix: " of 10 runs"
+
+  # ---- seed wave second stage (shared experts) and the first monitored run (docs/phase2.json blocks seedwave, cost.monitor, monitoring)
+  - id: p2e-sw-shared-rs1-mean-delta
+    text: "-0.033"
+    file: docs/phase2.json
+    key: seedwave.comparisons.3.mean_delta
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs1-ci-lo
+    text: "-0.072"
+    file: docs/phase2.json
+    key: seedwave.comparisons.3.ci_lo
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs1-ci-hi
+    text: "+0.005"
+    file: docs/phase2.json
+    key: seedwave.comparisons.3.ci_hi
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs1-two-seed-dval-0
+    text: "-0.024"
+    file: docs/phase2.json
+    key: seedwave.comparisons.3.two_seed_dval.0
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs1-two-seed-dval-1
+    text: "-0.089"
+    file: docs/phase2.json
+    key: seedwave.comparisons.3.two_seed_dval.1
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs1-two-seed-mean
+    text: "-0.056"
+    file: docs/phase2.json
+    key: seedwave.comparisons.3.two_seed_mean
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs1-half-width
+    text: "0.039"
+    file: docs/phase2.json
+    key: seedwave.comparisons.3.half_width
+    fmt: ".3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs1-arm-min
+    text: "4.584"
+    file: docs/phase2.json
+    key: seedwave.comparisons.3.arm_min
+    fmt: ".3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs1-arm-max
+    text: "4.633"
+    file: docs/phase2.json
+    key: seedwave.comparisons.3.arm_max
+    fmt: ".3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs2-5-mean-delta
+    text: "-0.034"
+    file: docs/phase2.json
+    key: seedwave.comparisons.4.mean_delta
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs2-5-ci-lo
+    text: "-0.074"
+    file: docs/phase2.json
+    key: seedwave.comparisons.4.ci_lo
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs2-5-ci-hi
+    text: "+0.006"
+    file: docs/phase2.json
+    key: seedwave.comparisons.4.ci_hi
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs2-5-two-seed-dval-0
+    text: "-0.055"
+    file: docs/phase2.json
+    key: seedwave.comparisons.4.two_seed_dval.0
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs2-5-two-seed-dval-1
+    text: "-0.105"
+    file: docs/phase2.json
+    key: seedwave.comparisons.4.two_seed_dval.1
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs2-5-two-seed-mean
+    text: "-0.080"
+    file: docs/phase2.json
+    key: seedwave.comparisons.4.two_seed_mean
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs2-5-half-width
+    text: "0.040"
+    file: docs/phase2.json
+    key: seedwave.comparisons.4.half_width
+    fmt: ".3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs2-5-arm-min
+    text: "4.580"
+    file: docs/phase2.json
+    key: seedwave.comparisons.4.arm_min
+    fmt: ".3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-shared-rs2-5-arm-max
+    text: "4.645"
+    file: docs/phase2.json
+    key: seedwave.comparisons.4.arm_max
+    fmt: ".3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-runs-not-run
+    text: "12 of the 36"
+    file: docs/phase2.json
+    key: seedwave.runs_not_run
+    fmt: "d"
+    suffix: " of the 36"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-sw-12-cost
+    text: "$4.1"
+    file: docs/phase2.json
+    key: seedwave.cost.remaining_estimate_usd
+    fmt: ".1f"
+    prefix: "$"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2e-cost-sw-total
+    text: "$9.31"
+    file: docs/phase2.json
+    key: seedwave.cost.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+  - id: p2e-cost-sw-total-h
+    text: "2.29 GPU-hours"
+    file: docs/phase2.json
+    key: seedwave.cost.gpu_hours
+    fmt: ".2f"
+    suffix: " GPU-hours"
+  - id: p2e-cost-sw-b2
+    text: "$2.37"
+    file: docs/phase2.json
+    key: seedwave.batch2.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+  - id: p2e-cost-sw-b2-h
+    text: "0.54 GPU-hours"
+    file: docs/phase2.json
+    key: seedwave.batch2.gpu_hours
+    fmt: ".2f"
+    suffix: " GPU-hours"
+  - id: p2e-cost-mon
+    text: "$0.41"
+    file: docs/phase2.json
+    key: cost.monitor.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+  - id: p2e-cost-mon-h
+    text: "0.10 GPU-hours"
+    file: docs/phase2.json
+    key: cost.monitor.gpu_hours
+    fmt: ".2f"
+    suffix: " GPU-hours"
+  - id: p2e-mon-first-maxvio
+    text: "3.343"
+    file: docs/phase2.json
+    key: monitoring.first_row.maxvio
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-mv-mb-mean
+    text: "4.761"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_mv_mb_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-mv-mb-p95
+    text: "6.331"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_mv_mb_p95
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-mv-mb-max
+    text: "6.984"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_mv_mb_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-mv-seq-mean
+    text: "5.884"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_mv_seq_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-mv-seq-p95
+    text: "6.462"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_mv_seq_p95
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-mv-seq-max
+    text: "7.000"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_mv_seq_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-q-max
+    text: "0.127"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_q_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-q-ent
+    text: "2.079"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_q_ent
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-q-max1-max2
+    text: "1.009"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_q_max1_max2
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-q-rms
+    text: "0.354"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_q_rms
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-topk-mass
+    text: "0.129"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_topk_mass
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-en-max-med
+    text: "1.650"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_en_max_med
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-en-min-med
+    text: "0.761"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_en_min_med
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-rank-maxvio
+    text: "0.480"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_rank_maxvio
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-rank-maxvio-greedy
+    text: "0.025"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_rank_maxvio_greedy
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-mon-fan-rank-mean
+    text: "5.378"
+    file: docs/phase2.json
+    key: monitoring.first_row.mon_fan_rank_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-param-norm
+    text: "224.4"
+    file: docs/phase2.json
+    key: monitoring.first_row.param_norm
+    fmt: ".1f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-expert-param-norm
+    text: "175.7"
+    file: docs/phase2.json
+    key: monitoring.first_row.expert_param_norm
+    fmt: ".1f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-grad-zero
+    text: "0.113"
+    file: docs/phase2.json
+    key: monitoring.first_row.grad_zero
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-first-expert-grad-zero
+    text: "0.139"
+    file: docs/phase2.json
+    key: monitoring.first_row.expert_grad_zero
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-maxvio
+    text: "0.214"
+    file: docs/phase2.json
+    key: monitoring.final_row.maxvio
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-mv-mb-mean
+    text: "0.289"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_mv_mb_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-mv-mb-p95
+    text: "0.379"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_mv_mb_p95
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-mv-mb-max
+    text: "0.986"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_mv_mb_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-mv-seq-mean
+    text: "1.152"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_mv_seq_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-mv-seq-p95
+    text: "2.167"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_mv_seq_p95
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-mv-seq-max
+    text: "6.047"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_mv_seq_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-q-max
+    text: "0.207"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_q_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-q-ent
+    text: "1.981"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_q_ent
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-q-max1-max2
+    text: "1.177"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_q_max1_max2
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-q-rms
+    text: "0.386"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_q_rms
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-topk-mass
+    text: "0.427"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_topk_mass
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-en-max-med
+    text: "4.598"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_en_max_med
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-en-min-med
+    text: "0.056"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_en_min_med
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-rank-maxvio
+    text: "0.033"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_rank_maxvio
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-rank-maxvio-greedy
+    text: "0.010"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_rank_maxvio_greedy
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-mon-fan-rank-mean
+    text: "5.425"
+    file: docs/phase2.json
+    key: monitoring.final_row.mon_fan_rank_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-param-norm
+    text: "653.1"
+    file: docs/phase2.json
+    key: monitoring.final_row.param_norm
+    fmt: ".1f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-expert-param-norm
+    text: "543.6"
+    file: docs/phase2.json
+    key: monitoring.final_row.expert_param_norm
+    fmt: ".1f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-grad-zero
+    text: "0.000"
+    file: docs/phase2.json
+    key: monitoring.final_row.grad_zero
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-expert-grad-zero
+    text: "0.000"
+    file: docs/phase2.json
+    key: monitoring.final_row.expert_grad_zero
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-final-val
+    text: "4.6625"
+    file: docs/phase2.json
+    key: monitoring.final_val
+    fmt: ".4f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-ref-final-val
+    text: "4.6569"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.ref_final_val
+    fmt: ".4f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-final-val-diff
+    text: "+0.0056"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.final_val_diff
+    fmt: "+.4f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-eval-diff-abs-mean
+    text: "0.012"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.eval_diff_abs_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-train-loss-diff-abs-mean
+    text: "0.012"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.train_loss_diff_abs_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-five-seed-final-val-range-0
+    text: "4.6113"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.five_seed_final_val_range.0
+    fmt: ".4f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-five-seed-final-val-range-1
+    text: "4.6852"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.five_seed_final_val_range.1
+    fmt: ".4f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-five-seed-final-val-sd
+    text: "0.030"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.five_seed_final_val_sd
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-shared-keys-maxvio-mon-ref-last10
+    text: "0.367"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.shared_keys.maxvio.mon_ref_last10
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-shared-keys-maxvio-ref-last10
+    text: "0.402"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.shared_keys.maxvio.ref_last10
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-position-in-five-seeds-maxvio-seed-min
+    text: "0.323"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.maxvio.seed_min
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-position-in-five-seeds-maxvio-seed-max
+    text: "0.413"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.maxvio.seed_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-shared-keys-gnorm-mon-ref-last10
+    text: "0.236"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.shared_keys.gnorm.mon_ref_last10
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-shared-keys-gnorm-ref-last10
+    text: "0.221"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.shared_keys.gnorm.ref_last10
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-position-in-five-seeds-gnorm-seed-min
+    text: "0.215"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.gnorm.seed_min
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-position-in-five-seeds-gnorm-seed-max
+    text: "0.244"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.gnorm.seed_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-shared-keys-entropy-mon-ref-last10
+    text: "3.618"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.shared_keys.entropy.mon_ref_last10
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-shared-keys-entropy-ref-last10
+    text: "3.686"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.shared_keys.entropy.ref_last10
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-position-in-five-seeds-entropy-seed-min
+    text: "3.648"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.entropy.seed_min
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-position-in-five-seeds-entropy-seed-max
+    text: "3.722"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.entropy.seed_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-shared-keys-z-mon-ref-last10
+    text: "16.24"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.shared_keys.z.mon_ref_last10
+    fmt: ".2f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-shared-keys-z-ref-last10
+    text: "17.47"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.shared_keys.z.ref_last10
+    fmt: ".2f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-position-in-five-seeds-z-seed-min
+    text: "17.23"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.z.seed_min
+    fmt: ".2f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-position-in-five-seeds-z-seed-max
+    text: "18.99"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.z.seed_max
+    fmt: ".2f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-throughput-tok-per-s
+    text: "95,451"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.throughput.tok_per_s
+    fmt: ",.0f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-throughput-ref-tok-per-s
+    text: "103,028"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.throughput.ref_tok_per_s
+    fmt: ",.0f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-throughput-wall-s
+    text: "373"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.throughput.wall_s
+    fmt: ".0f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-throughput-ref-wall-s
+    text: "346"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.throughput.ref_wall_s
+    fmt: ".0f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-throughput-peak-gib
+    text: "55.8"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.throughput.peak_gib
+    fmt: ".1f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-throughput-ref-peak-gib
+    text: "55.6"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.throughput.ref_peak_gib
+    fmt: ".1f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-throughput-cost-usd
+    text: "$0.41"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.throughput.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-vs-bal-bias-seq-throughput-ref-cost-usd
+    text: "$0.38"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.throughput.ref_cost_usd
+    fmt: ".2f"
+    prefix: "$"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-flip-token-mean
+    text: "2.05%"
+    file: docs/phase2.json
+    key: monitoring.probe_final.flip_token_mean
+    scale: 100
+    fmt: ".2f"
+    suffix: "%"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-flip-token-min
+    text: "1.29%"
+    file: docs/phase2.json
+    key: monitoring.probe_final.flip_token_min
+    scale: 100
+    fmt: ".2f"
+    suffix: "%"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-flip-token-max
+    text: "6.10%"
+    file: docs/phase2.json
+    key: monitoring.probe_final.flip_token_max
+    scale: 100
+    fmt: ".2f"
+    suffix: "%"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-flip-slot-mean
+    text: "0.256%"
+    file: docs/phase2.json
+    key: monitoring.probe_final.flip_slot_mean
+    scale: 100
+    fmt: ".3f"
+    suffix: "%"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-first-flip-token-mean
+    text: "9.89%"
+    file: docs/phase2.json
+    key: monitoring.probe_first.flip_token_mean
+    scale: 100
+    fmt: ".2f"
+    suffix: "%"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-first-flip-token-min
+    text: "3.93%"
+    file: docs/phase2.json
+    key: monitoring.probe_first.flip_token_min
+    scale: 100
+    fmt: ".2f"
+    suffix: "%"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-first-flip-token-max
+    text: "29.15%"
+    file: docs/phase2.json
+    key: monitoring.probe_first.flip_token_max
+    scale: 100
+    fmt: ".2f"
+    suffix: "%"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-actual-mv-mb
+    text: "0.564"
+    file: docs/phase2.json
+    key: monitoring.probe_final.actual.mv_mb
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-uniform-mv-mb
+    text: "0.097"
+    file: docs/phase2.json
+    key: monitoring.probe_final.uniform.mv_mb
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-actual-mv-seq-mean
+    text: "0.978"
+    file: docs/phase2.json
+    key: monitoring.probe_final.actual.mv_seq_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-uniform-mv-seq-mean
+    text: "0.199"
+    file: docs/phase2.json
+    key: monitoring.probe_final.uniform.mv_seq_mean
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-actual-q-max
+    text: "0.209"
+    file: docs/phase2.json
+    key: monitoring.probe_final.actual.q_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-uniform-q-max
+    text: "0.137"
+    file: docs/phase2.json
+    key: monitoring.probe_final.uniform.q_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-floor-mb
+    text: "0.119"
+    file: docs/phase2.json
+    key: monitoring.probe_final.floor_mb
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2e-mon-probe-final-floor-seq
+    text: "0.238"
+    file: docs/phase2.json
+    key: monitoring.probe_final.floor_seq
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
