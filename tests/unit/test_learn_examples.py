@@ -89,7 +89,9 @@ def test_arms_named_in_the_pages_exist_and_not_run_yet_means_no_result_file():
         for tok in re.findall(r'`([a-z]+(?:-[a-z0-9.]+)+)`', text):
             if re.match(r'(bal|sh|rt|mon|rn|up|grow|opt|shared|df|gran|ec|mod|mtp|stable|stageA|moe|dense)-', tok):
                 assert tok in runs or tok in arms.waves(), f'{name}: unknown arm or wave {tok}'
-    for arm in ('ec-cf1', 'ec-cf2', 'rt-relu', 'rt-relu-s1', 'mod-c125', 'mod-moe-c125', 'stable-f6m', 'stable-f15m', 'stable-ctl', 'mtp-d1',
+    for arm in ('ec-cf1', 'ec-cf2', 'rt-relu', 'rt-relu-s1'):                # these have results now (README, expert choice and ReMoE sections)
+        assert arm in runs and arm in results, arm
+    for arm in ('mod-c125', 'mod-moe-c125', 'stable-f6m', 'stable-f15m', 'stable-ctl', 'mtp-d1',
                 'mtp-d2', 'mtp-d1-w01', 'rn-nonorm', 'rn-scale-0p5', 'rn-scale-2p83', 'rn-scale-8', 'rn-softcap-3', 'rn-innorm',
                 'rn-lognorm', 'rn-bf16', 'mon-forced-even'):
         assert arm in runs and arm not in results, f'{arm}: "not run yet" requires a registered arm and no result file'

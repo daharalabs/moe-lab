@@ -40,9 +40,9 @@ Six tokens, three experts, $`k=2`$, so $`c=\lceil6\cdot2/3\rceil=4`$ (verified b
 
 ## What we measured here
 
-**What you can take away today:** the mechanism, its exact load balance and the tie rule are tested on small examples; nothing about its loss, speed or quality in this repo is measured yet.
+**What you can take away today:** the mechanism, its exact load balance and the tie rule are tested on small examples. On eight 30M-token runs (two seeds each) the selection effect on loss is *inconclusive* at both capacity factors (lower than the matched raw-gate control on both seeds, but every difference is under 0.09), the raw-gate convention alone *loses* against renormalised gates, and the balance is perfect on the training path by construction; the train-evaluation mismatch and the balance of the deployed router were **not measured** (no checkpoint evaluation was run).
 
-**Not run yet ([open issue #11](https://github.com/sourav-dhar/moe-lab/issues/11)).** The code and tests are in the repository; no arm has been trained, so no loss or load result exists. This page is the pre-registration of what will be tested.
+**Run: eight training runs, results at the end of this section ([issue #11](https://github.com/sourav-dhar/moe-lab/issues/11) stays open for the measurements that were not run).** The code and tests are in the repository. The rest of this section up to *How to read the result* is the pre-registration that was written before any run; it is kept as it was.
 
 Arms `ec-cf1` and `ec-cf2` (capacity factor 1 and 2) with seeds 0 and 1 (`-s1`), 30M tokens: fields `router='expert_choice'` and `ec_capacity` (capacity factor 2 doubles the expert compute per token), softmax scores, no balance loss.
 
@@ -51,6 +51,15 @@ Arms `ec-cf1` and `ec-cf2` (capacity factor 1 and 2) with seeds 0 and 1 (`-s1`),
 The train-evaluation mismatch is measured by `moelab/ec_study.py`: `leak_fraction` (how many early tokens change experts when only later tokens change: 0 on the evaluation path), `route_mismatch` (overlap of the two selections, tokens with zero experts, the evaluation path's own MaxVio and dead experts, output difference) and `loss_gap` (causal loss next to the leaky one). The training log gains `zero_tok`, the share of tokens with no expert. The headline is the causal evaluation (what `val` already is), the leaky evaluation only a footnote. The serving-study router `serve_route` renormalises gates and refuses expert-choice models. Not supported: expert-parallel layers (`EPMoE` refuses the router), balance losses, capacity drop and group limits (balance is by construction); the selection scope is the whole micro-batch.
 
 **How to read the result.** Win: causal val within noise or better than the matching raw-gate control (`ec-ctl-k8` for cf1, `ec-ctl-k16` for cf2) and tokens with zero experts reported. Loss: causal val worse by more than 0.09 on both seeds. Inconclusive: the leaky evaluation looks good but the causal one does not separate. The pass rule applies as everywhere: a loss counts only if $`|\Delta\text{val}|>0.09`$ on both seeds; a mechanism metric must change 2x on both seeds; anything else is *inconclusive*.
+
+**Result.** The README section [Expert-choice routing (#11)](../../README.md#expert-choice-routing-11) has every number; in short, under the pass rule above:
+
+- **Selection effect, capacity factor 1 (`ec-cf1` against `ec-ctl-k8`): inconclusive.** Δval -0.032 / -0.076: lower on both seeds, both under 0.09. The *Win* sentence above ("within noise or better than the matching control") is looser than the pass rule that ends this paragraph; the pass rule is the stricter one and decides, so the word is *inconclusive*, not *win*.
+- **Selection effect, capacity factor 2 (`ec-cf2` against the compute-matched `ec-ctl-k16`): inconclusive.** Δval -0.067 / -0.018, both under 0.09.
+- **Gate convention alone (`ec-ctl-k8` against `bal-aux-1e-3`): loses.** Δval +0.230 / +0.093; the second seed clears 0.09 by 0.003. Raw gates cost loss against renormalised gates in this recipe, which is why the unmatched comparisons against `bal-bias` (+0.231 / +0.147 and +0.118 / +0.175) cannot be credited to the router.
+- **Mechanism: met by construction.** MaxVio on the training path is 0.000 for every expert-choice run, against 0.852 / 0.860 for `ec-ctl-k8` and 0.763 / 0.540 for `ec-ctl-k16`; no run has dead experts; tokens with no expert are 0.013% / 0.085% of tokens for `ec-cf1` and about zero for `ec-cf2` (`zero_tok`, training path). The balance of the router that serves (token-choice evaluation) was not measured.
+- **Not run:** `route_mismatch`, `loss_gap` and `leak_fraction` (they need the checkpoints and a GPU evaluation). Descriptively, validation minus final training loss is 0.071 / 0.081 for `ec-cf1` and 0.138 / 0.135 for `ec-cf2` against about 0.055 for the controls, which is what a train-evaluation mismatch would produce, but it is not a measurement of one.
+- Speed, memory and cost are facts about these runs (different Modal workspaces, no same-host A/B): `ec-cf1` 184,083 / 182,679 tokens/s against 127,334 / 120,893 for `ec-ctl-k8`; the eight runs cost \$2.73 as logged (Modal billing is the source of truth). One recipe, two seeds, a seed noise of 0.029 per run.
 
 ## Common mistakes
 

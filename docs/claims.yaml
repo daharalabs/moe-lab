@@ -6418,17 +6418,17 @@ claims:
     fmt: ".2f"
     suffix: " GPU-hours"
   - id: p2d-048
-    text: "129 training runs"
+    text: "139 training runs"
     glob: results/full/run_*.json
     agg: count
     fmt: "d"
     suffix: " training runs"
   - id: p2d-049
-    text: "118 of 129"
+    text: "128 of 139"
     file: docs/phase2.json
     key: checks.runs.jsonl_files
     fmt: "d"
-    suffix: " of 129"
+    suffix: " of 139"
   - id: p2d-050
     text: "258"
     file: docs/phase2.json
@@ -7515,3 +7515,1024 @@ claims:
     key: arms.shared-rs1.rows.4.ci_hi
     fmt: "+.3f"
     context: "### Seed wave: five seeds for the pre-registered comparisons"
+
+  # ---- expert choice (#11) and ReMoE (#15): docs/phase2.json blocks expert_choice and remoe, cost.expert_choice, cost.remoe, noise
+  - id: p2f-cost-expert-choice-cost-usd
+    text: "$2.73"
+    file: docs/phase2.json
+    key: cost.expert_choice.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+  - id: p2f-expert-choice-runs-ec-cf1-zero-tok
+    text: "0.013%"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1.zero_tok
+    fmt: ".3f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-zero-tok
+    text: "0.085%"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.zero_tok
+    fmt: ".3f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-expert-choice-runs-ec-cf1-val
+    text: "4.837"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-val
+    text: "4.744"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf1-maxvio
+    text: "0.000"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-maxvio
+    text: "0.000"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf1-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-runs-ec-cf1-val-train-gap
+    text: "0.071"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-val-train-gap
+    text: "0.081"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf1-tok-s
+    text: "184,083"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-tok-s
+    text: "182,679"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-runs-ec-cf1-peak-gib
+    text: "37.75"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-peak-gib
+    text: "37.75"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-runs-ec-cf1-cost-usd
+    text: "$0.249"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-cost-usd
+    text: "$0.257"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-zero-tok
+    text: "0.000%"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8.zero_tok
+    fmt: ".3f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-s1-zero-tok
+    text: "0.000%"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.zero_tok
+    fmt: ".3f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-val
+    text: "4.870"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-s1-val
+    text: "4.820"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-maxvio
+    text: "0.852"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-s1-maxvio
+    text: "0.860"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-s1-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-val-train-gap
+    text: "0.056"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-s1-val-train-gap
+    text: "0.055"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-tok-s
+    text: "127,334"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-s1-tok-s
+    text: "120,893"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-peak-gib
+    text: "58.53"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-s1-peak-gib
+    text: "59.54"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-cost-usd
+    text: "$0.313"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-s1-cost-usd
+    text: "$0.326"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-runs-ec-cf2-zero-tok
+    text: "0.000%"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2.zero_tok
+    fmt: ".3f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-expert-choice-runs-ec-cf2-s1-zero-tok
+    text: "0.000%"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2-s1.zero_tok
+    fmt: ".3f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-expert-choice-runs-ec-cf2-val
+    text: "4.725"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf2-s1-val
+    text: "4.772"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2-s1.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf2-maxvio
+    text: "0.000"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf2-s1-maxvio
+    text: "0.000"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2-s1.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf2-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-runs-ec-cf2-s1-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2-s1.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-runs-ec-cf2-val-train-gap
+    text: "0.138"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf2-s1-val-train-gap
+    text: "0.135"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2-s1.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf2-tok-s
+    text: "125,464"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-runs-ec-cf2-s1-tok-s
+    text: "127,083"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2-s1.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-runs-ec-cf2-peak-gib
+    text: "49.89"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-runs-ec-cf2-s1-peak-gib
+    text: "49.89"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2-s1.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-runs-ec-cf2-cost-usd
+    text: "$0.346"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-runs-ec-cf2-s1-cost-usd
+    text: "$0.342"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf2-s1.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-zero-tok
+    text: "0.000%"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16.zero_tok
+    fmt: ".3f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-s1-zero-tok
+    text: "0.000%"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16-s1.zero_tok
+    fmt: ".3f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-val
+    text: "4.792"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-s1-val
+    text: "4.790"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16-s1.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-maxvio
+    text: "0.763"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-s1-maxvio
+    text: "0.540"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16-s1.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-s1-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16-s1.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-val-train-gap
+    text: "0.055"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-s1-val-train-gap
+    text: "0.054"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16-s1.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-tok-s
+    text: "84,849"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-s1-tok-s
+    text: "86,715"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16-s1.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-peak-gib
+    text: "21.78"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-s1-peak-gib
+    text: "21.78"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16-s1.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-cost-usd
+    text: "$0.453"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-runs-ec-ctl-k16-s1-cost-usd
+    text: "$0.444"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k16-s1.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-val
+    text: "4.639"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-s1-val
+    text: "4.727"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3-s1.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-maxvio
+    text: "0.947"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-s1-maxvio
+    text: "0.790"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3-s1.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-s1-dead
+    text: "0"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3-s1.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-val-train-gap
+    text: "0.054"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-s1-val-train-gap
+    text: "0.055"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3-s1.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-tok-s
+    text: "132,935"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-s1-tok-s
+    text: "122,341"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3-s1.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-peak-gib
+    text: "58.74"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-s1-peak-gib
+    text: "57.15"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3-s1.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-cost-usd
+    text: "$0.299"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-baselines-bal-aux-1e-3-s1-cost-usd
+    text: "$0.327"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-aux-1e-3-s1.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-baselines-bal-bias-val
+    text: "4.607"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-bias-s1-val
+    text: "4.597"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias-s1.val
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-bias-maxvio
+    text: "1.215"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-bias-s1-maxvio
+    text: "1.707"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias-s1.maxvio
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-bias-dead
+    text: "1"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-baselines-bal-bias-s1-dead
+    text: "1"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias-s1.dead
+    fmt: "d"
+    context: "### Expert-choice routing (#11)"
+  - id: p2f-expert-choice-baselines-bal-bias-val-train-gap
+    text: "0.056"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-bias-s1-val-train-gap
+    text: "0.054"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias-s1.val_train_gap
+    fmt: ".3f"
+  - id: p2f-expert-choice-baselines-bal-bias-tok-s
+    text: "62,802"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-baselines-bal-bias-s1-tok-s
+    text: "75,012"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias-s1.tok_s
+    fmt: ",.0f"
+  - id: p2f-expert-choice-baselines-bal-bias-peak-gib
+    text: "55.18"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-baselines-bal-bias-s1-peak-gib
+    text: "54.32"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias-s1.peak_gib
+    fmt: ".2f"
+  - id: p2f-expert-choice-baselines-bal-bias-cost-usd
+    text: "$0.600"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-baselines-bal-bias-s1-cost-usd
+    text: "$0.508"
+    file: docs/phase2.json
+    key: expert_choice.baselines.bal-bias-s1.cost_usd
+    fmt: ".3f"
+    prefix: "$"
+  - id: p2f-expert-choice-pairs-cf1-vs-k8-dval-0
+    text: "-0.032"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf1_vs_k8.dval.0
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf1-vs-k8-dval-1
+    text: "-0.076"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf1_vs_k8.dval.1
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf2-vs-k16-dval-0
+    text: "-0.067"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf2_vs_k16.dval.0
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf2-vs-k16-dval-1
+    text: "-0.018"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf2_vs_k16.dval.1
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-gate-k8-vs-aux-dval-0
+    text: "+0.230"
+    file: docs/phase2.json
+    key: expert_choice.pairs.gate_k8_vs_aux.dval.0
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-gate-k8-vs-aux-dval-1
+    text: "+0.093"
+    file: docs/phase2.json
+    key: expert_choice.pairs.gate_k8_vs_aux.dval.1
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-gate-k16-vs-aux-dval-0
+    text: "+0.153"
+    file: docs/phase2.json
+    key: expert_choice.pairs.gate_k16_vs_aux.dval.0
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-gate-k16-vs-aux-dval-1
+    text: "+0.063"
+    file: docs/phase2.json
+    key: expert_choice.pairs.gate_k16_vs_aux.dval.1
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf1-vs-aux-dval-0
+    text: "+0.198"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf1_vs_aux.dval.0
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf1-vs-aux-dval-1
+    text: "+0.018"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf1_vs_aux.dval.1
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf1-vs-bias-dval-0
+    text: "+0.231"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf1_vs_bias.dval.0
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf1-vs-bias-dval-1
+    text: "+0.147"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf1_vs_bias.dval.1
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf2-vs-aux-dval-0
+    text: "+0.085"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf2_vs_aux.dval.0
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf2-vs-aux-dval-1
+    text: "+0.045"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf2_vs_aux.dval.1
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf2-vs-bias-dval-0
+    text: "+0.118"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf2_vs_bias.dval.0
+    fmt: "+.3f"
+  - id: p2f-expert-choice-pairs-cf2-vs-bias-dval-1
+    text: "+0.175"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf2_vs_bias.dval.1
+    fmt: "+.3f"
+  - id: p2f-expert-choice-seed-gap-bal-aux-1e-3
+    text: "0.087"
+    file: docs/phase2.json
+    key: expert_choice.seed_gap.bal-aux-1e-3
+    fmt: ".3f"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-zero-tok-layer-max
+    text: "0.82%"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.zero_tok_layer_max
+    fmt: ".2f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-expert-choice-pairs-cf1-vs-k8-tok-s-ratio-0
+    text: "1.45×"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf1_vs_k8.tok_s_ratio.0
+    fmt: ".2f"
+    suffix: "×"
+  - id: p2f-expert-choice-pairs-cf1-vs-k8-tok-s-ratio-1
+    text: "1.51×"
+    file: docs/phase2.json
+    key: expert_choice.pairs.cf1_vs_k8.tok_s_ratio.1
+    fmt: ".2f"
+    suffix: "×"
+  - id: p2f-expert-choice-runs-ec-cf1-peak-gib-2
+    text: "37.7"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1.peak_gib
+    fmt: ".1f"
+  - id: p2f-expert-choice-runs-ec-cf1-s1-peak-gib-2
+    text: "37.7"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-cf1-s1.peak_gib
+    fmt: ".1f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-peak-gib-2
+    text: "58.5"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8.peak_gib
+    fmt: ".1f"
+  - id: p2f-expert-choice-runs-ec-ctl-k8-s1-peak-gib-2
+    text: "59.5"
+    file: docs/phase2.json
+    key: expert_choice.runs.ec-ctl-k8-s1.peak_gib
+    fmt: ".1f"
+  - id: p2f-noise-sigma
+    text: "0.029"
+    file: docs/phase2.json
+    key: noise.sigma
+    fmt: ".3f"
+  - id: p2f-noise-delta-sd
+    text: "0.041"
+    file: docs/phase2.json
+    key: noise.delta_sd
+    fmt: ".3f"
+  - id: p2f-expert-choice-seed-gap-ec-cf1
+    text: "-0.093"
+    file: docs/phase2.json
+    key: expert_choice.seed_gap.ec-cf1
+    fmt: "+.3f"
+  - id: p2f-expert-choice-seed-gap-bal-aux-1e-3-2
+    text: "+0.087"
+    file: docs/phase2.json
+    key: expert_choice.seed_gap.bal-aux-1e-3
+    fmt: "+.3f"
+  - id: p2f-remoe-target
+    text: "0.875"
+    file: docs/phase2.json
+    key: remoe.target
+    fmt: ".3f"
+  - id: p2f-cost-remoe-cost-usd
+    text: "$1.53"
+    file: docs/phase2.json
+    key: cost.remoe.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+  - id: p2f-remoe-band
+    text: "0.05"
+    file: docs/phase2.json
+    key: remoe.band
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-0-val
+    text: "4.692"
+    file: docs/phase2.json
+    key: remoe.seeds.0.val
+    fmt: ".3f"
+  - id: p2f-remoe-vs-bias-dval-0
+    text: "+0.085"
+    file: docs/phase2.json
+    key: remoe.vs.bias.dval.0
+    fmt: "+.3f"
+  - id: p2f-remoe-seeds-0-sparsity-last-third
+    text: "0.929"
+    file: docs/phase2.json
+    key: remoe.seeds.0.sparsity_last_third
+    fmt: ".3f"
+  - id: p2f-remoe-seeds-0-off-target
+    text: "+0.054"
+    file: docs/phase2.json
+    key: remoe.seeds.0.off_target
+    fmt: "+.3f"
+  - id: p2f-remoe-seeds-0-active-per-token
+    text: "4.54"
+    file: docs/phase2.json
+    key: remoe.seeds.0.active_per_token
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-0-maxvio
+    text: "26.033"
+    file: docs/phase2.json
+    key: remoe.seeds.0.maxvio
+    fmt: ".3f"
+  - id: p2f-remoe-seeds-0-dead
+    text: "370"
+    file: docs/phase2.json
+    key: remoe.seeds.0.dead
+    fmt: "d"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-seeds-0-zero-tok
+    text: "28.1%"
+    file: docs/phase2.json
+    key: remoe.seeds.0.zero_tok
+    fmt: ".1f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-remoe-seeds-0-tok-s
+    text: "48,456"
+    file: docs/phase2.json
+    key: remoe.seeds.0.tok_s
+    fmt: ",.0f"
+  - id: p2f-remoe-seeds-0-peak-gib
+    text: "39.23"
+    file: docs/phase2.json
+    key: remoe.seeds.0.peak_gib
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-0-cost-usd
+    text: "$0.75"
+    file: docs/phase2.json
+    key: remoe.seeds.0.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+  - id: p2f-remoe-seeds-1-val
+    text: "4.660"
+    file: docs/phase2.json
+    key: remoe.seeds.1.val
+    fmt: ".3f"
+  - id: p2f-remoe-vs-bias-dval-1
+    text: "+0.063"
+    file: docs/phase2.json
+    key: remoe.vs.bias.dval.1
+    fmt: "+.3f"
+  - id: p2f-remoe-seeds-1-sparsity-last-third
+    text: "0.916"
+    file: docs/phase2.json
+    key: remoe.seeds.1.sparsity_last_third
+    fmt: ".3f"
+  - id: p2f-remoe-seeds-1-off-target
+    text: "+0.041"
+    file: docs/phase2.json
+    key: remoe.seeds.1.off_target
+    fmt: "+.3f"
+  - id: p2f-remoe-seeds-1-active-per-token
+    text: "5.36"
+    file: docs/phase2.json
+    key: remoe.seeds.1.active_per_token
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-1-maxvio
+    text: "17.178"
+    file: docs/phase2.json
+    key: remoe.seeds.1.maxvio
+    fmt: ".3f"
+  - id: p2f-remoe-seeds-1-dead
+    text: "322"
+    file: docs/phase2.json
+    key: remoe.seeds.1.dead
+    fmt: "d"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-seeds-1-zero-tok
+    text: "9.8%"
+    file: docs/phase2.json
+    key: remoe.seeds.1.zero_tok
+    fmt: ".1f"
+    scale: 100
+    suffix: "%"
+  - id: p2f-remoe-seeds-1-tok-s
+    text: "46,532"
+    file: docs/phase2.json
+    key: remoe.seeds.1.tok_s
+    fmt: ",.0f"
+  - id: p2f-remoe-seeds-1-peak-gib
+    text: "39.00"
+    file: docs/phase2.json
+    key: remoe.seeds.1.peak_gib
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-1-cost-usd
+    text: "$0.78"
+    file: docs/phase2.json
+    key: remoe.seeds.1.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+  - id: p2f-remoe-baselines-bias-0-val
+    text: "4.607"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.0.val
+    fmt: ".3f"
+  - id: p2f-remoe-baselines-bias-0-maxvio
+    text: "1.215"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.0.maxvio
+    fmt: ".3f"
+  - id: p2f-remoe-baselines-bias-0-dead
+    text: "1"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.0.dead
+    fmt: "d"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-baselines-bias-0-tok-s
+    text: "62,802"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.0.tok_s
+    fmt: ",.0f"
+  - id: p2f-remoe-baselines-bias-0-peak-gib
+    text: "55.18"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.0.peak_gib
+    fmt: ".2f"
+  - id: p2f-remoe-baselines-bias-0-cost-usd
+    text: "$0.60"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.0.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+  - id: p2f-remoe-baselines-bias-1-val
+    text: "4.597"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.1.val
+    fmt: ".3f"
+  - id: p2f-remoe-baselines-bias-1-maxvio
+    text: "1.707"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.1.maxvio
+    fmt: ".3f"
+  - id: p2f-remoe-baselines-bias-1-dead
+    text: "1"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.1.dead
+    fmt: "d"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-baselines-bias-1-tok-s
+    text: "75,012"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.1.tok_s
+    fmt: ",.0f"
+  - id: p2f-remoe-baselines-bias-1-peak-gib
+    text: "54.32"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.1.peak_gib
+    fmt: ".2f"
+  - id: p2f-remoe-baselines-bias-1-cost-usd
+    text: "$0.51"
+    file: docs/phase2.json
+    key: remoe.baselines.bias.1.cost_usd
+    fmt: ".2f"
+    prefix: "$"
+  - id: p2f-remoe-vs-aux-dval-0
+    text: "+0.053"
+    file: docs/phase2.json
+    key: remoe.vs.aux.dval.0
+    fmt: "+.3f"
+  - id: p2f-remoe-vs-aux-dval-1
+    text: "-0.066"
+    file: docs/phase2.json
+    key: remoe.vs.aux.dval.1
+    fmt: "+.3f"
+  - id: p2f-remoe-seeds-0-sparsity-first
+    text: "0.41"
+    file: docs/phase2.json
+    key: remoe.seeds.0.sparsity_first
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-1-sparsity-first
+    text: "0.42"
+    file: docs/phase2.json
+    key: remoe.seeds.1.sparsity_first
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-0-first-over-target-tokens
+    text: "2.3M"
+    file: docs/phase2.json
+    key: remoe.seeds.0.first_over_target_tokens
+    fmt: ".1f"
+    scale: 0.000001
+    suffix: "M"
+  - id: p2f-remoe-seeds-1-first-over-target-tokens
+    text: "2.6M"
+    file: docs/phase2.json
+    key: remoe.seeds.1.first_over_target_tokens
+    fmt: ".1f"
+    scale: 0.000001
+    suffix: "M"
+  - id: p2f-remoe-seeds-0-lambda-max
+    text: "5.6e-04"
+    file: docs/phase2.json
+    key: remoe.seeds.0.lambda_max
+    fmt: ".1e"
+  - id: p2f-remoe-seeds-1-lambda-max
+    text: "3.9e-04"
+    file: docs/phase2.json
+    key: remoe.seeds.1.lambda_max
+    fmt: ".1e"
+  - id: p2f-remoe-seeds-0-lambda-max-tokens
+    text: "2.0M"
+    file: docs/phase2.json
+    key: remoe.seeds.0.lambda_max_tokens
+    fmt: ".1f"
+    scale: 0.000001
+    suffix: "M"
+  - id: p2f-remoe-seeds-0-sparsity-peak
+    text: "0.937"
+    file: docs/phase2.json
+    key: remoe.seeds.0.sparsity_peak
+    fmt: ".3f"
+  - id: p2f-remoe-seeds-1-sparsity-peak
+    text: "0.932"
+    file: docs/phase2.json
+    key: remoe.seeds.1.sparsity_peak
+    fmt: ".3f"
+  - id: p2f-remoe-seeds-0-sparsity-peak-tokens
+    text: "10.8M"
+    file: docs/phase2.json
+    key: remoe.seeds.0.sparsity_peak_tokens
+    fmt: ".1f"
+    scale: 0.000001
+    suffix: "M"
+  - id: p2f-remoe-seeds-1-sparsity-peak-tokens
+    text: "10.5M"
+    file: docs/phase2.json
+    key: remoe.seeds.1.sparsity_peak_tokens
+    fmt: ".1f"
+    scale: 0.000001
+    suffix: "M"
+  - id: p2f-remoe-seeds-0-lambda-floor-first-tokens
+    text: "13.4M"
+    file: docs/phase2.json
+    key: remoe.seeds.0.lambda_floor_first_tokens
+    fmt: ".1f"
+    scale: 0.000001
+    suffix: "M"
+  - id: p2f-remoe-seeds-0-lambda-floor-points
+    text: "52"
+    file: docs/phase2.json
+    key: remoe.seeds.0.lambda_floor_points
+    fmt: "d"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-seeds-0-log-points
+    text: "92"
+    file: docs/phase2.json
+    key: remoe.seeds.0.log_points
+    fmt: "d"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-seeds-0-sparsity-final
+    text: "0.925"
+    file: docs/phase2.json
+    key: remoe.seeds.0.sparsity_final
+    fmt: ".3f"
+  - id: p2f-remoe-seeds-1-sparsity-final
+    text: "0.909"
+    file: docs/phase2.json
+    key: remoe.seeds.1.sparsity_final
+    fmt: ".3f"
+  - id: p2f-remoe-seeds-0-layer-active-0
+    text: "28.8"
+    file: docs/phase2.json
+    key: remoe.seeds.0.layer_active.0
+    fmt: ".1f"
+  - id: p2f-remoe-seeds-1-layer-active-0
+    text: "29.3"
+    file: docs/phase2.json
+    key: remoe.seeds.1.layer_active.0
+    fmt: ".1f"
+  - id: p2f-remoe-seeds-0-layer-active-4
+    text: "0.08"
+    file: docs/phase2.json
+    key: remoe.seeds.0.layer_active.4
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-0-layer-active-5
+    text: "0.01"
+    file: docs/phase2.json
+    key: remoe.seeds.0.layer_active.5
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-0-layer-active-6
+    text: "0.21"
+    file: docs/phase2.json
+    key: remoe.seeds.0.layer_active.6
+    fmt: ".2f"
+  - id: p2f-remoe-seeds-0-layer-zero-tok-4
+    text: "92%"
+    file: docs/phase2.json
+    key: remoe.seeds.0.layer_zero_tok.4
+    fmt: ".0f"
+    scale: 100
+    suffix: "%"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-seeds-0-layer-zero-tok-5
+    text: "99%"
+    file: docs/phase2.json
+    key: remoe.seeds.0.layer_zero_tok.5
+    fmt: ".0f"
+    scale: 100
+    suffix: "%"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-seeds-0-layer-zero-tok-6
+    text: "80%"
+    file: docs/phase2.json
+    key: remoe.seeds.0.layer_zero_tok.6
+    fmt: ".0f"
+    scale: 100
+    suffix: "%"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-remoe-seeds-1-zero-tok-layer-max
+    text: "44%"
+    file: docs/phase2.json
+    key: remoe.seeds.1.zero_tok_layer_max
+    fmt: ".0f"
+    scale: 100
+    suffix: "%"
+    context: "### ReMoE: ReLU routing (#15)"
+  - id: p2f-noise-sigma-2
+    text: "0.029"
+    file: docs/phase2.json
+    key: noise.sigma
+    fmt: ".3f"
+  - id: p2f-remoe-seed-gap
+    text: "-0.032"
+    file: docs/phase2.json
+    key: remoe.seed_gap
+    fmt: "+.3f"

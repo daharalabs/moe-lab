@@ -1097,6 +1097,23 @@ function phase2() {
       ${panel('p2-dl-s', 'Share of mask logits still trainable', 'Fraction of logits in the band where the sharpened sigmoid still passes a gradient, by step. The sharpening schedule freezes the mask early.', 'From 1.00 to 0.011 by step 100 at eta 1/32.')}
       ${panel('p2-dl-v1', 'v1 (seen data, superseded): change in target loss', `The first design tuned on text the checkpoint had mostly trained on (${esc(DL.v1.topic)} slice, 3% deletion). It plateaued at a tiny gain: a flawed design, not evidence about deletion tuning.`, '')}
     </div>`);
+  /* ---- expert choice (#11) and ReMoE (#15): data from P.expert_choice, P.remoe and the run curves in data.js */
+  const EXC = P.expert_choice, RMX = P.remoe, ecp = EXC.pairs, ecr = EXC.runs;
+  host.insertAdjacentHTML('beforeend', `
+    <h3 class="p2-h" id="p2-ec-h">Expert-choice routing (#11)</h3>
+    <p class="lede" style="margin-bottom:14px">Every expert takes its top-c tokens of the micro-batch, so load is exactly even with no balancing loss. <b>The training selection is non-causal</b> (a token's experts depend on later tokens of the batch); the validation loss is the causal evaluation path, plain token-choice top-k of the same scores. Eight runs (${usd(P.cost.expert_choice.cost_usd)} as logged, all H100, three Modal workspaces across the wave). The expert-choice arms use raw gates, so the matched controls are token choice with raw gates; <b>the gate convention alone loses</b>, and the checkpoint measurements of the train and evaluation routing were <b>not run</b>.</p>
+    ${verdictList('#11')}
+    <div class="grid2">
+      ${panel('p2-ec-dv', 'Δ validation loss', 'Seed 0 and seed 1. Dashed lines = ±0.09. The two selection comparisons are lower on both seeds but under 0.09; the gate convention alone (raw against renormalised gates, the same top-8 token choice) is above 0.09 on both, seed 1 only just.', 'Inconclusive, inconclusive, loses.')}
+      ${panel('p2-ec-gap', 'Validation minus training loss', 'Descriptive, not a pre-declared metric. The expert-choice training loss uses the non-causal selection; the controls train and evaluate with the same router. The measurement that would show the mismatch directly (leaky against causal loss) was not run.', '')}
+    </div>
+    <h3 class="p2-h" id="p2-rm-h">ReMoE: ReLU routing (#15)</h3>
+    <p class="lede" style="margin-bottom:14px">ReLU gates with a controller that holds the share of closed gates at ${RMX.target.toFixed(3)} (top-8 of 64 on average). Two runs (${usd(P.cost.remoe.cost_usd)} as logged). <b>The loss row is inconclusive because the target was missed on seed 0</b> (last-third sparsity ${RMX.seeds[0].sparsity_last_third.toFixed(3)} and ${RMX.seeds[1].sparsity_last_third.toFixed(3)}, band 0.05); the controller's coefficient reached its floor on both seeds, and the load is far less even than with sign bias.</p>
+    ${verdictList('#15')}
+    <div class="grid2">
+      ${panel('p2-rm-sp', 'Share of closed gates over training', `Averaged over the 12 ReLU layers. The dashed line is the ${RMX.target} target. Sparsity crossed it at ${(RMX.seeds[0].first_over_target_tokens / 1e6).toFixed(1)}M and ${(RMX.seeds[1].first_over_target_tokens / 1e6).toFixed(1)}M tokens and stayed above it; the coefficient λ was at its floor of 1e-30 from ${(RMX.seeds[0].lambda_floor_first_tokens / 1e6).toFixed(1)}M tokens on both seeds, so the controller could no longer act.`, '')}
+      ${panel('p2-rm-layer', 'Active experts per token, by layer', `Mean of the last 20 logs. The controller sees only the all-layer average: layer 0 stays near dense while the middle layers of seed 0 are almost closed (layer 5: ${(100 * RMX.seeds[0].layer_zero_tok[5]).toFixed(0)}% of tokens get no expert). The dashed line is the top-8 reference.`, '')}
+    </div>`);
   { /* histogram of |seed gap| at 30M tokens */
     const ds = NZ.pairs.filter(p => p.tokens_m < 40).map(p => Math.abs(p.d)), bins = [0, .02, .04, .06, .08, .1];
     const cnt = bins.slice(0, -1).map((b, i) => ds.filter(d => d >= b && d < bins[i + 1]).length);
@@ -1137,6 +1154,17 @@ function phase2() {
     catChart('p2-dl-s', { kind: 'line', cats: steps.map(x => 'step ' + x), series: ['dt_e32', 'dt_e2048'].map((k, i) => ({ name: A[k].label, cls: ['c0', 'c4'][i], shape: i, vals: steps.map(x => A[k].dynamics[x].share_trainable) })), ymin: 0, ymax: 1.05, h: 260, yfmt: v => v.toFixed(1), valfmt: v => v.toFixed(3), aria: 'Share of trainable mask logits by step', m: { l: 40 } });
     const v1 = DL.v1.arms, v1k = ['dt_routed', 'dt_blind', 'wanda_routed', 'expert_reap', 'fft'];
     catChart('p2-dl-v1', { kind: 'bars', twoLine: true, w: 700, cats: [['DT', 'routed'], ['DT', 'router-blind'], ['Wanda', 'routed'], ['REAP', 'experts'], ['full', 'fine-tune']], series: [{ name: 'target loss change (v1)', cls: 'c5', vals: v1k.map(k => v1[k].dtarget) }], ymin: -0.07, ymax: 0.03, base: 0, h: 260, yfmt: v => v.toFixed(2), labels: v => sgn(v, 3), valfmt: v => sgn(v, 4), aria: 'v1 change in target loss, seen data, superseded design', m: { l: 44 } });
+  }
+  { const nm = [['cf1', 'vs ctl-k8'], ['cf2', 'vs ctl-k16'], ['gate', 'ctl-k8 vs aux']], ks = ['cf1_vs_k8', 'cf2_vs_k16', 'gate_k8_vs_aux'];
+    catChart('p2-ec-dv', { kind: 'bars', twoLine: true, cats: nm, series: [0, 1].map(sd => ({ name: 'seed ' + sd, cls: 's' + sd, vals: ks.map(k => ecp[k].dval[sd]) })), ymin: -0.15, ymax: 0.3, hlines: [{ y: TH, label: '0.09' }, { y: -TH, label: '−0.09' }], h: 280, yfmt: v => v.toFixed(2), labels: v => sgn(v, 3), valfmt: v => sgn(v, 3), aria: 'Change in validation loss: expert choice against its matched controls, and the gate convention alone, two seeds', m: { l: 44 } });
+    const g = ['ec-cf1', 'ec-ctl-k8', 'ec-cf2', 'ec-ctl-k16'];
+    catChart('p2-ec-gap', { kind: 'bars', cats: g.map(x => x.replace('ec-', '')), series: [0, 1].map(sd => ({ name: 'seed ' + sd, cls: 's' + sd, vals: g.map(x => ecr[x + (sd ? '-s1' : '')].val_train_gap) })), ymin: 0, h: 280, yfmt: v => v.toFixed(2), labels: v => v.toFixed(3), valfmt: v => v.toFixed(3), aria: 'Validation minus training loss for the expert-choice arms and their token-choice controls, two seeds', m: { l: 44 } });
+  }
+  { const rr = ['rt-relu', 'rt-relu-s1'].map(n => RUNS[n] && RUNS[n].curve);
+    if (rr.every(Boolean) && rr[0].sparsity) {
+      const ix = rr[0].tokens.map((_, i) => i).filter(i => i % 4 === 0 || i === rr[0].tokens.length - 1);
+      catChart('p2-rm-sp', { kind: 'line', cats: ix.map(i => (rr[0].tokens[i] / 1e6).toFixed(0) + 'M'), series: rr.map((c, sd) => ({ name: 'seed ' + sd, cls: 's' + sd, shape: sd, vals: ix.map(i => c.sparsity[i]) })), ymin: 0.3, ymax: 1, hlines: [{ y: RMX.target, label: 'target 0.875' }], h: 280, yfmt: v => v.toFixed(1), valfmt: v => v.toFixed(3), aria: 'Share of closed gates over training for the two ReMoE runs against the 0.875 target', m: { l: 44 } }); }
+    catChart('p2-rm-layer', { kind: 'bars', cats: RMX.seeds[0].layer_active.map((_, i) => String(i)), series: RMX.seeds.map((x, sd) => ({ name: 'seed ' + sd, cls: 's' + sd, vals: x.layer_active })), ymin: 0, hlines: [{ y: 8, label: 'top-8' }], h: 280, yfmt: v => v.toFixed(0), valfmt: v => v.toFixed(2), aria: 'Active experts per token in each ReLU layer, two seeds', m: { l: 44 }, ylabel: 'active experts' });
   }
 }
 

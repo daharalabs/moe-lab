@@ -1,0 +1,21 @@
+[ec-cf2-s1] 915 steps x 32,768 tok from clock 0M | ffn=moe E=64 k=8 h=128 | params total 139.9M active 40.9M | NVIDIA H100 80GB HBM3
+[ec-cf2-s1]    1.5M  train 7.6132  val 7.5518 maxvio 0.00 dead 0  127,238 tok/s
+[ec-cf2-s1]    3.0M  train 6.9342  val 6.9237 maxvio 0.00 dead 0  127,179 tok/s
+[ec-cf2-s1]    4.5M  train 6.6078  val 6.5210 maxvio 0.00 dead 0  127,158 tok/s
+[ec-cf2-s1]    6.0M  train 6.2405  val 6.2818 maxvio 0.00 dead 0  127,146 tok/s
+[ec-cf2-s1]    7.5M  train 6.0706  val 6.1075 maxvio 0.00 dead 0  127,144 tok/s
+[ec-cf2-s1]    9.0M  train 5.8562  val 5.9107 maxvio 0.00 dead 0  127,121 tok/s
+[ec-cf2-s1]   10.5M  train 5.6864  val 5.7642 maxvio 0.00 dead 0  127,108 tok/s
+[ec-cf2-s1]   12.0M  train 5.5544  val 5.6665 maxvio 0.00 dead 0  127,101 tok/s
+[ec-cf2-s1]   13.5M  train 5.4531  val 5.5425 maxvio 0.00 dead 0  127,091 tok/s
+[ec-cf2-s1]   15.0M  train 5.3547  val 5.4495 maxvio 0.00 dead 0  127,085 tok/s
+[ec-cf2-s1]   16.5M  train 5.2966  val 5.3710 maxvio 0.00 dead 0  127,083 tok/s
+[ec-cf2-s1]   18.0M  train 5.1824  val 5.3136 maxvio 0.00 dead 0  127,073 tok/s
+[ec-cf2-s1]   19.5M  train 5.1575  val 5.2281 maxvio 0.00 dead 0  127,067 tok/s
+[ec-cf2-s1]   21.0M  train 5.0516  val 5.1747 maxvio 0.00 dead 0  127,063 tok/s
+[ec-cf2-s1]   22.5M  train 5.0132  val 5.1164 maxvio 0.00 dead 0  127,070 tok/s
+[ec-cf2-s1]   24.0M  train 4.9637  val 5.0654 maxvio 0.00 dead 0  127,087 tok/s
+[ec-cf2-s1]   25.5M  train 4.9162  val 5.0072 maxvio 0.00 dead 0  127,092 tok/s
+[ec-cf2-s1]   27.0M  train 4.7972  val 4.9226 maxvio 0.00 dead 0  127,087 tok/s
+[ec-cf2-s1]   28.5M  train 4.6982  val 4.8392 maxvio 0.00 dead 0  127,085 tok/s
+[ec-cf2-s1] done: val 4.7720 | 127,083 tok/s | peak 49.89 GiB | 311s | $0.342
