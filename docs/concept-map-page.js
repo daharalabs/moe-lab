@@ -19,11 +19,11 @@ const counts = k => C.rows.filter(r => r.kind === k).length;
 
 const row = r => `<tr data-k="${r.kind}">
 <th scope="row">${glink(r.term)}</th>
-<td>${md(r.what)}</td>
-<td>${r.metrics.map(glink).join('; ')}</td>
-<td>${md(r.where)}</td>
-<td><span class="cm-chip cm-${r.kind.replace(' ', '-')}">${KIND[r.kind]}</span> ${md(r.status.replace(/^(tested|implemented, not run yet|not done)[:,]?\s*/, ''))}</td>
-<td>${md(r.why)}</td></tr>`;
+<td data-label="${esc(C.head[1])}">${md(r.what)}</td>
+<td data-label="${esc(C.head[2])}">${r.metrics.map(glink).join('; ')}</td>
+<td data-label="${esc(C.head[3])}">${md(r.where)}</td>
+<td data-label="${esc(C.head[4])}"><span class="cm-chip cm-${r.kind.replace(' ', '-')}">${KIND[r.kind]}</span> ${md(r.status.replace(/^(tested|implemented, not run yet|not done)[:,]?\s*/, ''))}</td>
+<td data-label="${esc(C.head[5])}">${md(r.why)}</td></tr>`;
 
 host.innerHTML = `
 <div class="cm-tools" role="search">

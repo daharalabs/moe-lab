@@ -67,6 +67,47 @@ def stats(c):
 '''
 
 
+def masthead_narrow(c, date):
+    """Phone variant (600 wide): the type is about twice as large in proportion, so it stays legible at 340 px."""
+    squares = ''.join(f'<rect x="{480 + (i % 8) * 12}" y="{214 + (i // 8) * 12}" width="8" height="8" opacity="{0.25 + 0.75 * (i in (3, 10, 21, 30, 12)):.2f}"/>' for i in range(32))
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 280" role="img" aria-labelledby="t"><title id="t">moe-lab, Issue 01, {long_date(date)}: One Becomes Many. A dense GPT, cut open and rebuilt as experts seven ways, then balanced, grown and dissected.</title>
+<rect width="600" height="280" fill="{c['bg']}"/>
+<line x1="24" x2="576" y1="20" y2="20" stroke="{c['ink']}" stroke-width="3"/><line x1="24" x2="576" y1="25" y2="25" stroke="{c['ink']}" stroke-width="1"/>
+<text x="24" y="52" font-family="{SERIF}" font-size="20" font-weight="700" fill="{c['ink']}">moe-lab</text>
+<text x="576" y="52" text-anchor="end" font-family="{SANS}" font-size="12" letter-spacing="1.2" fill="{c['mute']}">ISSUE 01  \u00b7  {long_date(date).upper()}</text>
+<line x1="24" x2="576" y1="64" y2="64" stroke="{c['ink']}" stroke-width="1"/>
+<text x="24" y="128" font-family="{SERIF}" font-size="58" font-weight="600" letter-spacing="-1.5" fill="{c['ink']}">One Becomes <tspan font-style="italic" font-weight="400">Many</tspan></text>
+<text x="24" y="166" font-family="{SERIF}" font-size="20" font-style="italic" fill="{c['mute']}">A dense GPT, cut open and rebuilt as experts</text>
+<text x="24" y="192" font-family="{SERIF}" font-size="20" font-style="italic" fill="{c['mute']}">seven ways, then balanced, grown and dissected.</text>
+<text x="24" y="236" font-family="{SANS}" font-size="11" letter-spacing="1.1" fill="{c['mute']}">A RESEARCH FEATURE ON</text>
+<text x="24" y="252" font-family="{SANS}" font-size="11" letter-spacing="1.1" fill="{c['mute']}">MIXTURE-OF-EXPERTS</text>
+<g fill="{c['acc']}">{squares}</g>
+<line x1="24" x2="576" y1="266" y2="266" stroke="{c['ink']}" stroke-width="1"/></svg>
+'''
+
+
+def stats_narrow(c):
+    """Phone variant: the four numbers as a 2 x 2 grid, captions at 17 px of a 600 px canvas."""
+    cells = ''
+    for i, (v, l) in enumerate(STATS):
+        x, y = 24 + (i % 2) * 290, 16 + (i // 2) * 160
+        words, lines, cur = l.split(), [], ''
+        for w in words:
+            if len(cur) + len(w) > 25:
+                lines.append(cur); cur = w
+            else:
+                cur = (cur + ' ' + w).strip()
+        lines.append(cur)
+        txt = ''.join(f'<text x="{x}" y="{y + 84 + 22 * k}" font-family="{SANS}" font-size="17" fill="{c["mute"]}">{t}</text>' for k, t in enumerate(lines))
+        sep = f'<line x1="{x - 14}" x2="{x - 14}" y1="{y + 8}" y2="{y + 140}" stroke="{c["rule"]}"/>' if i % 2 else ''
+        cells += f'{sep}<text x="{x}" y="{y + 54}" font-family="{SERIF}" font-size="50" font-weight="500" letter-spacing="-1" fill="{c["ink"]}">{v}</text>{txt}'
+    alt = '; '.join(f'{v}: {l}' for v, l in STATS)
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" role="img" aria-labelledby="t"><title id="t">Headline numbers. {alt}</title>
+<rect width="600" height="340" fill="{c['bg']}"/>
+<line x1="24" x2="576" y1="10" y2="10" stroke="{c['ink']}"/><line x1="24" x2="576" y1="172" y2="172" stroke="{c['rule']}"/><line x1="24" x2="576" y1="332" y2="332" stroke="{c['rule']}"/>{cells}</svg>
+'''
+
+
 def divider(c):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 36" role="img" aria-label="chapter break"><rect width="1200" height="36" fill="{c['bg']}"/>
 <line x1="40" x2="560" y1="18" y2="18" stroke="{c['rule']}"/><line x1="640" x2="1160" y1="18" y2="18" stroke="{c['rule']}"/>
@@ -84,6 +125,8 @@ def main():
     for th, c in PAL.items():
         (OUT / f'masthead-{th}.svg').write_text(masthead(c, date), encoding='utf-8')
         (OUT / f'stats-{th}.svg').write_text(stats(c), encoding='utf-8')
+        (OUT / f'masthead-narrow-{th}.svg').write_text(masthead_narrow(c, date), encoding='utf-8')
+        (OUT / f'stats-narrow-{th}.svg').write_text(stats_narrow(c), encoding='utf-8')
         (OUT / f'divider-{th}.svg').write_text(divider(c), encoding='utf-8')
 
 
