@@ -802,6 +802,36 @@ def build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw):
     return rows
 
 
+def build_facts():
+    """Small derived numbers that the README quotes and that are not a column of any other block: the seam table's scratch-versus-dense
+    gap, the capacity-factor drop shares under three definitions, the loss rise when a checkpoint is served with more experts than it was
+    trained with (results/full/ana_model_*.json, 262,144 held-out tokens), and the rank of the first MoE layer's MaxVio in the dense-first runs."""
+    sc, df = J(R / 'run_moe-scratch.json')['final_val'], J(R / 'run_dense-full.json')['final_val']
+    cap = {}
+    for n in ('bal-cf1', 'bal-cf125'):
+        d = np.asarray(J(R / f'run_{n}.json')['curve']['dropped'])
+        cap[n] = dict(last=r6(d[-1]), last9=r6(d[-9:].mean()), last10=r6(d[-10:].mean()), last20=r6(d[-20:].mean()), logs=len(d))
+    more = {}
+    for p in sorted(R.glob('ana_model_*.json')):
+        t = J(p).get('topk_infer')
+        if t and 16 in t['k'] and 24 in t['k'] and 8 in t['k']:
+            base = t['loss'][t['k'].index(8)]
+            more[p.stem[len('ana_model_'):]] = dict(k16=r6(t['loss'][t['k'].index(16)] - base), k24=r6(t['loss'][t['k'].index(24)] - base))
+    scratch = [n for n in more if not n.startswith(('rt-hash', 'up-'))]
+    first = {}
+    for n in ('df-1', 'df-1-s1', 'df-1-s2', 'df-1-s3', 'df-1-s4', 'df-3', 'df-3-s1', 'df-3-s2', 'df-3-s3', 'df-3-s4'):
+        rows = [json.loads(l) for l in (ROOT / 'logs' / 'full' / f'{n}.jsonl').read_text().splitlines() if l.strip()]
+        mv = np.array([[l['maxvio'] for l in row['layers']] for row in rows])[-20:].mean(0)
+        first[n] = dict(first_moe_layer=r6(mv[0]), largest=r6(mv.max()), rank_of_first=int((mv > mv[0]).sum()) + 1, moe_layers=len(mv))
+    return dict(
+        moe_scratch_vs_dense_full=r6(sc - df),
+        capacity=cap,
+        more_experts_at_serving=dict(per_checkpoint=more, scratch_learned=sorted(scratch),
+                                     k16=dict(min=r6(min(more[n]['k16'] for n in scratch)), max=r6(max(more[n]['k16'] for n in scratch))),
+                                     k24=dict(min=r6(min(more[n]['k24'] for n in scratch)), max=r6(max(more[n]['k24'] for n in scratch)))),
+        first_moe_layer_maxvio=dict(runs=first, first_is_largest=sum(v['rank_of_first'] == 1 for v in first.values()), n_runs=len(first)))
+
+
 def build():
     t = build_training()
     ep = build_ep()
@@ -813,7 +843,7 @@ def build():
         rule=dict(threshold=THRESH, text='A loss difference counts if |dval| > 0.09 and both seeds agree in sign; a mechanism metric counts if it changes at least 2x on both seeds.',
                   maxvio='mean of the last 20 logged values of the layer-averaged MaxVio'),
         train=t, ep=ep, studies=st, shootout=shoot, muon=mu, dispatch=dp, public=pub, sinkhorn=sk, deletion=dl, noise=build_noise(t, shoot, mu, sk),
-        cost=build_cost(), seedwave=sw, checks=build_checks(), scoreboard=build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw))
+        cost=build_cost(), seedwave=sw, checks=build_checks(), facts=build_facts(), scoreboard=build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw))
 
 
 def main():

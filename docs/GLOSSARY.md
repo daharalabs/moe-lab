@@ -1,6 +1,6 @@
 # Glossary of terms, metrics and benchmarks
 
-Every technical term, metric and benchmark used in the results and guides of moe-lab, in plain English, with how it is calculated **in this repository**, a small worked example, how to read it and where it is used. 118 entries. Each formula was checked against the code it cites, and each worked example is recomputed by `tests/unit/test_glossary.py` (a CI check) from the functions named in the entry's **Code** field. This page is also on the [companion site](https://sourav-dhar.github.io/moe-lab/#glossary), where it has a search box.
+Every technical term, metric and benchmark used in the results and guides of moe-lab, in plain English, with how it is calculated **in this repository**, a small worked example, how to read it and where it is used. 141 entries. Each formula was checked against the code it cites, and each worked example is recomputed by `tests/unit/test_glossary.py` (a CI check) from the functions named in the entry's **Code** field. This page is also on the [companion site](https://sourav-dhar.github.io/moe-lab/#glossary), where it has a search box. The [concept map](CONCEPT_MAP.md) connects each technique here to the metrics that judge it and to where it was used.
 
 **Reading an entry.** Eight fixed parts: *In plain English* (one or two sentences, no unexplained jargon); *How it is calculated* (the formula or procedure as implemented here); *Worked example* (computed with Python); *What it tells you* (and what healthy or unhealthy looks like); *Where we use it* (README section, arm names, result files, issue numbers); *Pitfalls*; *Code* (file and function; "none" if the item is planned or not implemented); *Further reading* (arXiv ids from [`papers/moe/INDEX.md`](../papers/moe/INDEX.md), the handbook section, or a repo page). Items that are planned or not run are labelled as such. "README section N" means the heading with that number in [`README.md`](../README.md).
 
@@ -36,6 +36,17 @@ Every technical term, metric and benchmark used in the results and guides of moe
 | [Jump at the seam](#the-seam-and-the-jump) | Loss right after conversion minus the dense loss | smaller | section 2 |
 | [Cost (USD)](#modal-and-cost-accounting) | Wall seconds / 3600 x price per GPU hour | lower | `cost_usd`, "What it cost" |
 | [FLOPs per token](#flops-per-token) | Training operations per token (6 x active weights + attention) | lower for the same loss | section 1 |
+| [MaxVio at two scopes](#maxvio-scopes-micro-batch-and-per-sequence) | MaxVio over one forward call and over each sequence (mean, p95, max); not run yet | lower, near its noise floor | `mon_mv_*` (monitor=True) |
+| [MaxVio noise floor](#maxvio-noise-floor) | MaxVio that random routing reaches by sampling alone | context for MaxVio | `metrics.maxvio_noise_floor` |
+| [Selected-weight statistics](#selected-weight-statistics) | Concentration of the k gate weights: max q, entropy, Max1/Max2, RMS; not run yet | between uniform and one-expert | `mon_q_*` (monitor=True) |
+| [Top-k mass](#top-k-mass) | Router probability held by the chosen k experts (k/E = uniform); not run yet | high = confident router | `mon_topk_mass` (monitor=True) |
+| [Zero-gradient fraction](#parameter-norm-and-zero-gradient-fraction) | Share of gradient entries that are exactly 0, also expert-only; not run yet | low (dead experts raise it) | `mon_grad_zero` (monitor=True) |
+| [Shared-to-routed norm ratio](#shared-to-routed-norm-ratio) | Norm of the shared expert's output over the routed output; not run yet | stable, not extreme | `mon_shared_ratio` (monitor=True) |
+| [Expert output-norm ratios](#expert-output-norm-ratios) | Largest and smallest mean expert output norm over the median; not run yet | both near 1 | `mon_en_max_med`, `mon_en_min_med` |
+| [Rank MaxVio](#simulated-per-rank-load-rank-maxvio) | MaxVio of simulated per-GPU load during training; not run yet | lower (0 = even) | `mon_rank_maxvio` (monitor=True) |
+| [Fan-out](#fan-out-distinct-units-per-token) | Distinct GPUs or nodes a token's experts land on; not run yet | lower | `mon_fan_rank_mean` (monitor=True) |
+| [Routing fluctuation](#routing-fluctuation) | Share of tokens whose experts changed between two probes; not run yet | falls after a freeze | `evals.churn` (track_churn) |
+| [Intended demand over capacity](#intended-demand-over-capacity) | Busiest expert's demand over its cap, before drops; not run yet | at most 1 | `mon_cap_demand` (monitor=True) |
 
 ## Index by where it is used
 
@@ -69,6 +80,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 | Sinkhorn routing (#12) | [Sinkhorn routing](#sinkhorn-routing), [MaxVio](#maxvio) |
 | Deletion tuning on an MoE (#13) | [Deletion tuning](#deletion-tuning), [Wanda score](#wanda-score), [Eta (deletion fraction)](#eta-deletion-fraction), [One-shot vs trained](#one-shot-vs-trained), [Full fine-tuning](#full-fine-tuning), [Jaccard overlap](#jaccard-overlap), [Spearman correlation](#spearman-correlation) |
 | Technique guide | [Expert-choice routing](#expert-choice-routing) |
+| Implemented, not run yet (needs GPU time) | [ReMoE (ReLU routing)](#remoe-relu-routing), [Soft MoE](#soft-moe), [Mixture-of-Depths (MoD)](#mixture-of-depths-mod), [StableMoE router freeze](#stablemoe-router-freeze), [Routing fluctuation](#routing-fluctuation), [Multi-token prediction (MTP)](#multi-token-prediction-mtp), [Router soft-cap](#router-soft-cap), [Router input and logit normalisation](#router-input-and-logit-normalisation), [Raw vs renormalised gates](#raw-vs-renormalised-gates), [MaxVio scopes (micro-batch and per-sequence)](#maxvio-scopes-micro-batch-and-per-sequence), [MaxVio noise floor](#maxvio-noise-floor), [Selected-weight statistics](#selected-weight-statistics), [Top-k mass](#top-k-mass), [Parameter norm and zero-gradient fraction](#parameter-norm-and-zero-gradient-fraction), [Per-layer auxiliary loss](#per-layer-auxiliary-loss), [Shared-to-routed norm ratio](#shared-to-routed-norm-ratio), [Expert output-norm ratios](#expert-output-norm-ratios), [Simulated per-rank load (rank MaxVio)](#simulated-per-rank-load-rank-maxvio), [Fan-out (distinct units per token)](#fan-out-distinct-units-per-token), [Non-finite gradient guard](#non-finite-gradient-guard), [Uniform reference (forced-uniform comparison)](#uniform-reference-forced-uniform-comparison), [Intended demand over capacity](#intended-demand-over-capacity), [Max attention logit and routing trace (not implemented)](#max-attention-logit-and-routing-trace-not-implemented) |
 | What it cost | [Modal and cost accounting](#modal-and-cost-accounting) |
 | The MoE layer, in brief | [MoE layer](#moe-layer), [Router (gate)](#router-gate), [Top-k](#top-k), [Normalised top-k and routed scaling factor](#normalised-top-k-and-routed-scaling-factor), [Shared expert](#shared-expert), [Auxiliary loss (Switch)](#auxiliary-loss-switch), [z-loss](#z-loss), [Capacity factor and dropped tokens](#capacity-factor-and-dropped-tokens) |
 | Reproduce | [Claims checker](#claims-checker), [Results immutability](#results-immutability) |
@@ -1189,7 +1201,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **Worked example.** N = 8, k = 2, E = 4, cf = 1.0: capacity ceil(8 · 2 / 4 · 1.0) = 4; if the counts are [6, 4, 3, 3], expert 0 drops 2 of 16 assignments = 12.5%. At the README scale: 32,768 · 8 / 64 · 1.25 = 5,120.
 
-**What it tells you.** Cap 1.0 dropped 4.6% at the end of training, 1.25 dropped 0.3%; neither lost loss against dropless, and fixed shapes ran 1.35× faster.
+**What it tells you.** Cap 1.0 dropped 4.6% at the end of training, 1.25 dropped 0.3% (means over the last 10% of training, the last 9 of 92 logs; the last log alone reads 3.9% and 0.2%); neither lost loss against dropless, and fixed shapes ran 1.35× faster.
 
 **Where we use it.** README section 3 (capacity rows) and "Dispatch backends and capacity factor (#28)".
 
@@ -1273,21 +1285,21 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 ### Expert-choice routing
 
-**In plain English.** Flip the choice: each expert picks its best tokens, so every expert gets the same number of tokens by construction. Not run in this repo (study #11 is queued).
+**In plain English.** Flip the choice: each expert picks its best tokens, so every expert gets the same number of tokens by construction. Implemented here with a causal evaluation path; the runs have not been done.
 
-**How it is calculated.** Each expert takes its top-c tokens, with c = N · k / E for the same average work per token. Not implemented here, so no code or result exists in the repo.
+**How it is calculated.** Each expert takes its top-c tokens of the micro-batch with c = ceil(N · k / E · capacity factor); ties go to the lower token index (a stable sort). Gates are the raw router scores times `route_scale`, with no renormalisation, on both paths. Training looks across the whole micro-batch (non-causal); evaluation and serving use token-choice top-k of the same scores with the same raw gates, so the reported loss is causal.
 
-**Worked example.** 8 tokens, 4 experts, k = 2: c = 8 · 2 / 4 = 4 tokens per expert, so loads are exactly [4, 4, 4, 4].
+**Worked example.** 6 tokens, 3 experts, k = 2, c = 4, token scores over experts [0.9, 0.05, 0.05], [0.8, 0.1, 0.1], [0.7, 0.2, 0.1], [0.6, 0.3, 0.1], [0.2, 0.5, 0.3], [0.1, 0.2, 0.7]: expert 0 takes tokens 0 to 3, expert 1 takes 4, 3, 2, 5, expert 2 takes 5, 4, 1, 2. Experts per token [1, 2, 3, 2, 2, 2]: every expert has exactly 4 tokens, token 0 gets one expert, token 2 gets three.
 
-**What it tells you.** Balance is perfect, but a token may get no expert, and the choice looks across tokens (non-causal), so it does not suit autoregressive decoding.
+**What it tells you.** Balance is perfect and no balance loss is needed, but a token may get no expert (`zero_tok` in the log), and the training-time selection peeks at the future, so the train and eval routing differ; `moelab/ec_study.py` measures that gap (leak fraction, route mismatch, leaky versus causal loss).
 
-**Where we use it.** README "Technique guide" (status: not run yet), `docs/learn/expert-choice.md`.
+**Where we use it.** `router='expert_choice'` in `moelab/moe.py`; arms `ec-cf1`, `ec-cf2` (capacity factor 1 and 2) and the raw-gate controls `ec-ctl-k8`, `ec-ctl-k16`, two seeds each (waves `ec`, `ec-ctl`, USD 3 to 4.5, **not run yet**, #11); `docs/learn/expert-choice.md`. No result exists, so none is quoted.
 
-**Pitfalls.** Anything stated about its results would be unverified here.
+**Pitfalls.** The arms are not the same recipe as the renormalised baselines (see [Raw vs renormalised gates](#raw-vs-renormalised-gates)), which is why the controls exist. Not supported: expert-parallel layers, balance losses, capacity drop and group limits; `serve_route` refuses expert-choice models.
 
-**Code.** none (not implemented)
+**Code.** `moelab/moe.py::expert_choice_select`, `moelab/moe.py::ec_capacity`, `moelab/ec_study.py::route_mismatch`
 
-**Further reading.** Mixture-of-Experts with Expert Choice Routing (2202.09368).
+**Further reading.** Mixture-of-Experts with Expert Choice Routing (2202.09368) section 3.1; `docs/learn/expert-choice.md`.
 
 ### Group-limited routing and GPUs per token
 
@@ -2217,3 +2229,420 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **Further reading.** OLMoE (2409.02060).
 
+## 10. Newer techniques (implemented, not run yet)
+
+### ReMoE (ReLU routing)
+
+**In plain English.** Replace softmax-then-top-k by a ReLU: an expert is active for a token when its logit is positive, so the number of active experts varies per token and the choice is smooth. Implemented here; the two training arms have not been run.
+
+**How it is calculated.** Gate g_e = ReLU(logit_e) and layer output = route_scale · Σ_e g_e · expert_e(x). Sparsity is steered towards 1 − k/E by the loss term λ · L_reg, with L_reg = mean over tokens of Σ_e f_e g_e and f_e = E / (k · N) · (number of tokens with g_e > 0), which carries no gradient (`relu_lb`; plain L1 with `relu_lb=False`). The coefficient adapts: λ ← λ · α^sign(target − sparsity), with λ starting at `relu_lambda0` = 1e-8 and α = `relu_alpha` = 1.2.
+
+**Worked example.** Logits [1.2, −0.4, 0.3, −2.0, 0.8] give gates [1.2, 0, 0.3, 0, 0.8]: 3 of 5 active. Two tokens, three experts, k = 1, gates [[1, 0, 2], [0, 0, 3]]: active counts [1, 0, 2], f = [1.5, 0, 3], L_reg = (1.5 · 1 + 3 · 2 + 3 · 3) / 2 = 8.25; the plain L1 value is 3.0.
+
+**What it tells you.** A run is on target when the achieved sparsity (`curve['sparsity']`) sits within 0.05 of 0.875 over the last third of training (a pre-declared tolerance, not a published one); the loss is then compared at roughly equal average compute. A gate that is closed for every token gets no gradient and cannot be reopened by lowering λ.
+
+**Where we use it.** `router='relu'` in `moelab/moe.py`; arms `rt-relu` and `rt-relu-s1` (wave `relu`, USD 0.7 to 1.8 for the pair, **not run yet**, #15); `docs/learn/soft-moe-and-remoe.md`. No result exists, so no loss or sparsity figure is quoted.
+
+**Pitfalls.** The achieved sparsity of a 915-step run is not guaranteed: on a CPU toy with random tokens the controller overshot for several seeds. Equal average sparsity is not equal per-token compute. `router='relu'` does not support capacity, groups, force_even, z-loss, bias or aux balancing, `capture`, or `monitor=True`.
+
+**Code.** `moelab/moe.py::relu_reg`, `moelab/moe.py::relu_lambda_update`
+
+**Further reading.** ReMoE (2412.14711) section 3; `docs/learn/soft-moe-and-remoe.md`.
+
+### Soft MoE
+
+**In plain English.** Instead of choosing experts, every expert slot receives a weighted average of all tokens and every token receives a weighted average of all slot outputs, so nothing is selected and everything is smooth. It mixes tokens across positions, so it leaks the future in a causal language model.
+
+**How it is calculated.** With logits L of shape [tokens, slots]: slot input X~_s = Σ_t softmax over tokens of L[:, s] · x_t; slot output Y~_s = expert(X~_s); token output y_t = Σ_s softmax over slots of L[t, :] · Y~_s. The reference `soft_moe_forward(..., causal=True)` restricts the token softmax to positions j ≤ t, at the price of running every expert on [tokens, slots] inputs.
+
+**Worked example.** Tokens [1, 0], [0, 1], [1, 1] with logits equal to the tokens give slot inputs [0.8446, 0.5777] and [0.5777, 0.8446]. Change only the third token to [5, −3]: slot 0 becomes [4.8957, −2.9201], and the output at the first position moves from [0.7728, 0.6495] to [3.6682, −1.9514] although no earlier token changed.
+
+**What it tells you.** The leak is the finding: perturbing only later tokens changes earlier outputs, which a standard causality check catches. No model was trained, so no loss effect is claimed.
+
+**Where we use it.** `moelab/softmoe.py` and `tests/unit/test_soft_moe.py` (reference code and leakage tests only, **no training arm**, #15); `docs/learn/soft-moe-and-remoe.md`.
+
+**Pitfalls.** The prefix-restricted variant is causal but its expert work grows with the sequence length; it is a diagnostic, not an efficient layer, and nothing here says it trains well.
+
+**Code.** `moelab/softmoe.py::soft_moe_forward`
+
+**Further reading.** From Sparse to Soft Mixtures of Experts (2308.00951) section 6; `docs/learn/soft-moe-and-remoe.md`.
+
+### Mixture-of-Depths (MoD)
+
+**In plain English.** In a MoD block only the top fraction of tokens of each sequence go through attention and the feed-forward network; the rest skip the block along the residual path. It saves compute along depth, where an MoE saves it along width.
+
+**How it is calculated.** A router scores each token; the top c = floor(capacity · T) tokens (at least 1) are processed and added as r · f(x) with r the router score, so the router gets gradient only through r. Evaluation cannot use the top-c of a whole sequence (it looks ahead), so the arms use a causal predictor (a small MLP trained with a binary cross-entropy) or a score threshold (`mod_eval`); the non-causal top-c is kept as a reference to measure the mismatch.
+
+**Worked example.** Scores [0.9, 0.2, 0.6, 0.1] with capacity 50% give c = 2: tokens 0 and 2 are processed, tokens 1 and 3 are copied through unchanged. At 12.5% capacity a 1,024-token sequence processes 128 tokens.
+
+**What it tells you.** The claim is equal loss at fewer FLOPs, so the deciding comparison is loss at equal FLOPs against a FLOP-matched baseline of the same seed; at equal tokens a same-loss result means about 27% fewer FLOPs per token.
+
+**Where we use it.** `moelab/mod.py`; arms `mod-c125`, `mod-c125-s1`, `mod-moe-c125`, `mod-moe-c125-s1` and the references `mod-ref-dense-s1`, `mod-fm-dense`, `mod-fm-moe` (waves `mod`, `mod-refs`, USD 2.3 to 2.8 in total, **not run yet**, #14); `docs/learn/mixture-of-depths.md`.
+
+**Pitfalls.** The router gate is the raw score (not near 1 at initialisation), so early training may differ from a plain block. The speed gain is smaller than the FLOP saving because gathered tokens make irregular shapes. MoD cannot be combined with expert choice, ReLU routing or `monitor=True`.
+
+**Code.** `moelab/mod.py::select_topk`, `moelab/mod.py::mod_k`
+
+**Further reading.** Mixture-of-Depths (2404.02258); `docs/learn/mixture-of-depths.md`.
+
+### StableMoE router freeze
+
+**In plain English.** Stop training the router after a set number of tokens so routing stops changing and the experts can settle. Only the freeze is implemented here, not the paper's distilled-router stage.
+
+**How it is calculated.** `router_freeze_tokens` = N: every MoE router (and, by default, its selection bias) trains for the first ceil(N / tokens per step) steps and never again; it gets no gradient, so no optimiser step, momentum or weight decay reaches it.
+
+**Worked example.** At 32,768 tokens per step, freezing at 6M tokens happens at step ceil(6,000,000 / 32,768) = 184; at 15M tokens at step 458; 0 means never.
+
+**What it tells you.** The effect is read as a fall in routing fluctuation after the freeze, next to the loss. The router reads the hidden state, which keeps changing, so frozen router weights do not make the chosen experts constant: the fluctuation falls but need not reach zero.
+
+**Where we use it.** `moelab/stablemoe.py`; arms `stable-ctl`, `stable-f6m`, `stable-f15m` (each with `-s1`, wave `stablemoe`; the minimal slice `stable-f6m` plus `mtp-d1` is USD 2.6 to 3.1, **not run yet**, #16); `docs/learn/stablemoe-and-mtp.md`.
+
+**Pitfalls.** A frozen router cannot adapt to a data shift. With ReLU routing the freeze also holds the λ controller, and `router_freeze_bias=False` is rejected there.
+
+**Code.** `moelab/stablemoe.py::freeze_step`, `moelab/stablemoe.py::freeze_routers`
+
+**Further reading.** StableMoE (2204.08396); `docs/learn/stablemoe-and-mtp.md`.
+
+### Routing fluctuation
+
+**In plain English.** The share of tokens whose experts changed between two moments of training, measured on the same fixed batch of tokens. It says how much routing is still churning.
+
+**How it is calculated.** `routing_fluctuation(a, b, mode)` on chosen-expert arrays [..., N, k]. Set mode: the share of tokens whose set of k experts differs. Slot mode: the mean of 1 − |A ∩ B| / k, the share of a token's experts that were replaced. Order inside a token does not matter.
+
+**Worked example.** k = 2, expert pairs {0, 1} → {1, 0}, {2, 3} → {2, 6}, {4, 5} → {7, 8}: set fluctuation 2/3 (the first pair is the same set), slot fluctuation (0 + 0.5 + 1) / 3 = 0.5.
+
+**What it tells you.** A falling curve means routing is settling. For the StableMoE arms it is the mechanism metric: it counts only if it changes at least 2x on both seeds.
+
+**Where we use it.** `track_churn=True` logs it between consecutive probes (`evals.churn`, `evals.churn_slot`); the `bal-bias` and `bal-bias-s1` traces can serve as the control. Not run yet (#16). Related and already measured: the routing-settling analysis (README section 5).
+
+**Pitfalls.** It is rejected for expert choice and ReLU routing (no fixed top-k per token). It needs a probe batch; it measures routing, not quality.
+
+**Code.** `moelab/stablemoe.py::routing_fluctuation`, `moelab/stablemoe.py::churn_series`
+
+**Further reading.** StableMoE (2204.08396); `docs/learn/stablemoe-and-mtp.md`.
+
+### Multi-token prediction (MTP)
+
+**In plain English.** Add small extra heads that predict the token after next (and further), giving each position a denser training signal at an extra training cost. Only the main loss is compared across runs.
+
+**How it is calculated.** `mtp_depth` = D heads; head k takes the depth k − 1 hidden state at position i and the embedding of token t_(i+k), concatenates their RMS-normalised forms, projects to the model width, runs one causal block, applies its own final norm and predicts t_(i+k+1) with the tied output matrix. Total loss = main + aux + λ · mean over heads of the head losses (`mtp_weight` = λ).
+
+**Worked example.** Main loss 4.00 and head loss 4.60: λ = 0.3 gives 4.00 + 0.3 · 4.60 = 5.38; λ = 0.1 gives 4.46.
+
+**What it tells you.** If it works, the main loss is lower at equal tokens; the price here is about +44% training FLOPs per head in this small model (the output head is as large as the trunk's non-embedding weights), against the handbook's 7% to 37% for much larger models.
+
+**Where we use it.** `moelab/mtp.py`; arms `mtp-d1`, `mtp-d2`, `mtp-d1-w01` (each with `-s1`, wave `mtp`, USD 5.4 to 6.3; with the freeze arms all 12 runs are USD 8.4 to 9.9; **not run yet**, #16).
+
+**Pitfalls.** The cost is analytic, not measured. The logged `loss` is the main loss only. The heads' loss is chunked (`mtp_ce_chunk`) to limit memory.
+
+**Code.** `moelab/mtp.py::combine`, `moelab/mtp.py::shift`
+
+**Further reading.** DeepSeek-V3 (2412.19437); `docs/learn/stablemoe-and-mtp.md`.
+
+### Router soft-cap
+
+**In plain English.** Squash the router logits with a tanh so none can exceed a chosen size, which keeps the softmax from saturating. Implemented here as an option; not run.
+
+**How it is calculated.** logit ← cap · tanh(logit / cap) (`router_softcap` = cap, 0 = off), applied after any logit normalisation and before the score function, in the router's own precision.
+
+**Worked example.** With cap 30, logits 5, 30 and 100 become 4.954, 22.848 and 29.924: large values are bounded, small ones barely move.
+
+**What it tells you.** It matters only if logits reach the cap: the arm `rn-softcap-3` (cap 3) binds once the top logits exceed about 2, whereas Grok's 30 acts far later, so it may come out as a null result.
+
+**Where we use it.** `router_softcap` in `moelab/moe.py`; arm `rn-softcap-3` (wave `router-numerics`: 16 runs, about USD 5.5 for the wave, **not run yet**, #21); `docs/learn/router-numerics.md`.
+
+**Pitfalls.** Rejected for hash routing and ignored by the forced-even control; `serving_study.serve_route` refuses it.
+
+**Code.** `moelab/moe.py::MoE._shape_logits`
+
+**Further reading.** Grok-style soft-capping (see `docs/learn/router-numerics.md`).
+
+### Router input and logit normalisation
+
+**In plain English.** Two ways to make the router's inputs better behaved: rescale the token vector the router sees, or standardise each token's logits over the experts. The experts still read the unmodified token.
+
+**How it is calculated.** Input normalisation (`router_in_norm`): x / sqrt(mean(x²) + 1e-6), parameter-free. Logit normalisation (`logit_norm` = s): s · (l − mean over experts) / sqrt(variance + 1e-6) per token (Skywork-style gating-logit normalisation; the factor 1.0 is this repo's choice, not a published value).
+
+**Worked example.** Input [3, 4] has mean square 12.5, so the router sees [0.8485, 1.1314]. Logits [1, 2, 3, 4] with s = 1 become [−1.3416, −0.4472, 0.4472, 1.3416].
+
+**What it tells you.** Input normalisation makes the router insensitive to the scale of x; logit normalisation fixes a flat gate by giving every token the same logit spread. Whether either changes the loss is what the arms test.
+
+**Where we use it.** `router_in_norm`, `logit_norm` in `moelab/moe.py`; arms `rn-innorm` and `rn-lognorm` (wave `router-numerics`, **not run yet**, #21); `docs/learn/router-numerics.md`.
+
+**Pitfalls.** Gemma's learned input scale is not included. Both are rejected for hash routing and ignored by the forced-even control.
+
+**Code.** `moelab/moe.py::MoE._router_input`, `moelab/moe.py::MoE._shape_logits`
+
+**Further reading.** Skywork-MoE (2406.06563); `docs/learn/router-numerics.md`.
+
+### Raw vs renormalised gates
+
+**In plain English.** After the router picks k experts, either use their scores as they are (raw) or divide them by their sum so they add up to 1 (renormalised). The choice sets how large the layer's output is.
+
+**How it is calculated.** Renormalised: w_i = s_i / Σ over the chosen of s_j (`norm_topk=True`, the default); raw: w_i = s_i (`norm_topk=False`); both are then multiplied by `route_scale`. Expert-choice arms always use raw gates.
+
+**Worked example.** Softmax over logits [2, 1, 0, −1], top-2: raw gates [0.6439, 0.2369] add up to 0.8808; renormalised gates are [0.7311, 0.2689], adding up to 1.
+
+**What it tells you.** Over 64 experts the raw top-8 softmax weights add up to much less than 1, so a raw-gate model's layer output is several times smaller than a renormalised one's. A comparison of expert choice against a renormalised token-choice baseline therefore mixes two effects, which is why the control arms `ec-ctl-k8` and `ec-ctl-k16` use raw gates.
+
+**Where we use it.** `norm_topk` in `moelab/moe.py`; arms `rn-nonorm` (#21) and `ec-ctl-k8`, `ec-ctl-k16`, `ec-cf1`, `ec-cf2` (#11), all **not run yet**. See also [Normalised top-k and routed scaling factor](#normalised-top-k-and-routed-scaling-factor).
+
+**Pitfalls.** With renormalisation and k = 1 the single weight is exactly 1 and the router gets no language-loss gradient. The monitoring statistics renormalise first, so they do not see the difference.
+
+**Code.** `moelab/moe.py::MoE.route`
+
+**Further reading.** `docs/learn/router-numerics.md`, `docs/learn/expert-choice.md`.
+
+## 11. Monitoring metrics (issue #23, implemented, not run yet)
+
+### MaxVio scopes (micro-batch and per-sequence)
+
+**In plain English.** MaxVio counted over one forward call (micro-batch scope) and over each sequence separately (per-sequence scope), reported as mean, 95th percentile and maximum. It shows whether a batch that looks balanced hides sequences that use few experts.
+
+**How it is calculated.** `maxvio_by_scope(idx, B, T, E)`: micro-batch = MaxVio of the counts over all B · T tokens; per sequence = MaxVio of the counts over each sequence's T tokens (B numbers). `summarize` returns (mean, p95, max) with linear interpolation for p95.
+
+**Worked example.** Two sequences of two tokens, k = 2, E = 4: sequence 0 picks {0, 1} twice, sequence 1 picks {2, 3} twice. Micro-batch counts [2, 2, 2, 2] give MaxVio 0.0; per-sequence counts [2, 2, 0, 0] and [0, 0, 2, 2] give 1.0 each. For the values 0 to 10: mean 5.0, p95 9.5, max 10.0.
+
+**What it tells you.** Read each against its own noise floor. Global-batch balancing (#8) allows a low micro-batch value with a high per-sequence value on purpose.
+
+**Where we use it.** Logged as `mon_mv_mb_*` and `mon_mv_seq_*` when `monitor=True`; arm `mon-ref` (about USD 0.35, **not run yet**, #23). The older window MaxVio is unchanged; see [MaxVio](#maxvio).
+
+**Pitfalls.** Not on the same scale as the 10-step window MaxVio. Logged as None for expert-choice training; `enable_monitor` refuses ReLU and MoD models.
+
+**Code.** `moelab/metrics.py::maxvio_by_scope`, `moelab/metrics.py::summarize`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 1.
+
+### MaxVio noise floor
+
+**In plain English.** The MaxVio that perfectly random routing reaches by sampling alone. A measured MaxVio means little until it is compared with this.
+
+**How it is calculated.** `maxvio_noise_floor(N, E, k)` = sqrt(2 ln E) · sqrt((1 − k/E) / (N k / E)): each expert's count is binomial, and the maximum of E roughly Gaussian counts exceeds the mean by about sqrt(2 ln E) standard deviations.
+
+**Worked example.** E = 4, k = 2, N = 100: p = k / E = 0.5, relative deviation sqrt((1 − p) / (N p)) = sqrt(0.5 / 50) = 0.1, sqrt(2 ln 4) = 1.6651, so the floor is 0.1665. For E = 64, k = 8: 0.238 for the 1,024 tokens of one sequence, 0.042 for 32,768 tokens.
+
+**What it tells you.** A router near the floor is as balanced as chance allows. The forced-even control `sh-forced-even` logged 0.013 where the formula gives 0.013 for a 10-step window of 327,680 tokens.
+
+**Where we use it.** `monitoring.uniform_control_probe` returns the floors for both scopes; arms `mon-ref` and `mon-forced-even` (**not run yet**, #23).
+
+**Pitfalls.** A rough upper estimate: the Gaussian extreme-value step overstates the sampled maximum by up to about 27% at a few hundred assignments per expert (N = 256, E = 16, k = 4: formula 0.255, simulated about 0.20) and by about 20% at 32,768 tokens. A balancer that uses the batch it routes (the same-batch quantile solver) can go below it.
+
+**Code.** `moelab/metrics.py::maxvio_noise_floor`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 13.
+
+### Selected-weight statistics
+
+**In plain English.** What the k gate weights of a token look like: how concentrated they are across the chosen experts (largest weight, entropy, largest over second-largest, root-mean-square).
+
+**How it is calculated.** With q = w / Σ w (renormalised), averaged over tokens: max q = max_j q_j; entropy = −Σ q_j ln q_j; Max1/Max2 = q_(1) / q_(2) (None for k = 1); RMS = sqrt(Σ q_j²). The even mix gives max q = 1/k, entropy ln k, Max1/Max2 = 1, RMS = 1/sqrt(k).
+
+**Worked example.** Weights [2, 1, 1] give q = [0.5, 0.25, 0.25]: max q 0.5, entropy 1.0397, Max1/Max2 2.0, RMS 0.6124.
+
+**What it tells you.** Max q near 1 means one expert does the work of k; near 1/k means an even mix. A trained router should sit between the uniform reference and one-expert-takes-all.
+
+**Where we use it.** `mon_q_max`, `mon_q_ent`, `mon_q_max1_max2`, `mon_q_rms` with `monitor=True`; arm `mon-ref` (**not run yet**, #23).
+
+**Pitfalls.** Renormalised first, so `route_scale` and `norm_topk` do not change it. None for hash routing and expert choice.
+
+**Code.** `moelab/metrics.py::selected_weight_stats`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 2.
+
+### Top-k mass
+
+**In plain English.** How much of the router's probability the k chosen experts hold. 1 means the router is sure; k/E means it is uniform and has learned nothing.
+
+**How it is calculated.** Mean over tokens of the sum, over the chosen experts, of the router distribution normalised to sum to 1 over all E experts (softmax scores as they are; sigmoid scores divided by their sum).
+
+**Worked example.** Probabilities [0.5, 0.3, 0.2, 0.0] with chosen experts {0, 2} hold 0.7; [0.25, 0.25, 0.25, 0.25] with {1, 3} hold 0.5; the mean over the two tokens is 0.6.
+
+**What it tells you.** Near k/E is an untrained router (for 64 experts and k = 8, 0.125); near 1 is a confident one.
+
+**Where we use it.** `mon_topk_mass` with `monitor=True`; arm `mon-ref` (**not run yet**, #23).
+
+**Pitfalls.** Not available for hash routing (no scores) or expert choice. It uses the same normalisation as the logged router entropy.
+
+**Code.** `moelab/metrics.py::topk_mass`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 2.
+
+### Parameter norm and zero-gradient fraction
+
+**In plain English.** The global size of the weights, and the share of gradient entries that are exactly zero, also for the expert weights alone. A sudden jump in the first, or a non-zero floor in the second, flags trouble.
+
+**How it is calculated.** `param_norm` = sqrt(Σ over tensors of the sum of squares) in float32 or better. `zero_fraction` = (number of zero elements) / (total elements), a parameter with no gradient counting as all zeros. `grad_health` computes both for the trunk and for the expert weights, at log steps only.
+
+**Worked example.** Tensors [3, 4] and [12] have norm 13. Gradients [0, 1, 0, 2] and [0] have 3 zeros in 5 entries: 0.6.
+
+**What it tells you.** A dead expert has an all-zero gradient slice and so adds 1/E of that layer's expert gradient to the expert zero fraction. A norm that blows up precedes divergence.
+
+**Where we use it.** `mon_param_norm`, `mon_grad_zero`, `mon_expert_param_norm`, `mon_expert_grad_zero` with `monitor=True`; arm `mon-ref` (**not run yet**, #23).
+
+**Pitfalls.** Exactly zero: a bf16 gradient that underflows counts. MTP heads are not in the trunk set. It needs the gradients, so it runs only at log steps.
+
+**Code.** `moelab/metrics.py::param_norm`, `moelab/metrics.py::zero_fraction`, `moelab/monitoring.py::grad_health`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 3.
+
+### Per-layer auxiliary loss
+
+**In plain English.** The balance loss each MoE layer contributes, logged per layer instead of only as a sum, so one layer that is not balancing cannot hide in a healthy total.
+
+**How it is calculated.** The layer's own `MoE.aux`: the Switch loss α · E · Σ_e f_e P_e (f_e share of assignments, P_e mean router probability) plus the sequence-level and z-loss terms when set, averaged over the calls of a window.
+
+**Worked example.** Two experts, k = 1, four tokens choosing [0, 0, 0, 1] with probabilities [0.8, 0.2], [0.6, 0.4], [0.7, 0.3], [0.2, 0.8]: f = [0.75, 0.25], P = [0.575, 0.425], loss 2 · 0.5375 = 1.075 (1.0 is even); with α = 0.001 the logged value is 0.001075.
+
+**What it tells you.** Near α when balanced; a layer far above the others is the one not balancing.
+
+**Where we use it.** `mon_aux` with `monitor=True`; the total `aux` is in every aux-loss run (`bal-aux`, `bal-aux-1e-3`, `bal-aux-1e-1`). The per-layer split is **not run yet** (arm `mon-ref`, #23).
+
+**Pitfalls.** Includes the coefficient α. For ReLU routing `aux` is the sparsity regulariser, and in MoD runs it includes the predictors' cross-entropy.
+
+**Code.** `moelab/moe.py::_switch_loss`, `moelab/monitoring.py::LayerMonitor.observe`
+
+**Further reading.** Switch Transformers (2101.03961); `docs/learn/monitoring-metrics.md`, item 4.
+
+### Shared-to-routed norm ratio
+
+**In plain English.** How large the always-on shared expert's output is compared with the routed experts' output, per token. It says whether the shared expert dominates or is wasted.
+
+**How it is calculated.** For tokens whose routed output norm exceeds 1e-12: ratio = ‖shared‖ / ‖routed‖; the function returns sums (valid count, zero-denominator count, sum of ratios, sum of each norm) so they can accumulate on the device. Mean ratio = sum of ratios / valid; ratio of means = sum of shared norms / sum of routed norms.
+
+**Worked example.** Shared norms 5, 5, 10 and routed norms 2, 0, 5: the middle token has a zero denominator. Mean ratio (2.5 + 2.0) / 2 = 2.25, zero-denominator count 1, ratio of means 20 / 7 = 2.857.
+
+**What it tells you.** A stable ratio of moderate size means the branches share the work; far above 1 the routed experts barely matter; near 0 the shared expert is wasted.
+
+**Where we use it.** `mon_shared_ratio`, `mon_shared_zero_den` with `monitor=True` on a run with a shared expert. Neither planned monitored arm has one, so it is **not run yet** (#23); the shared-expert study (#18) did not measure it.
+
+**Pitfalls.** None for the whole run without a shared expert. A few tiny denominators inflate the mean ratio: read the ratio of means too.
+
+**Code.** `moelab/metrics.py::shared_routed_ratio`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 5.
+
+### Expert output-norm ratios
+
+**In plain English.** The mean size of each expert's output, and how far the largest and smallest are from the median expert. A huge one is a rogue expert; a near-zero one is dead or shrunken.
+
+**How it is calculated.** `segment_norm_sums` sums the output-row norms per expert (rows grouped by expert, as every dispatch backend returns them); mean norm n_e = sum / rows. `expert_norm_ratios`: max/median = max_e n_e / median_e n_e and min/median likewise, over experts that received tokens (median of the two middle values for an even count).
+
+**Worked example.** Row norms [5, 5] (expert 0), none (expert 1), [0, 10] (expert 2) give sums 10, 0, 10. Mean norms [1, 2, 4, 0] where the last expert got no tokens: median of the active three 2, so max/median 2.0 and min/median 0.5.
+
+**What it tells you.** Both near 1 is healthy. Max/median large is an output blow-up (compare Super experts); min/median near 0 is a dead expert.
+
+**Where we use it.** `mon_en_max_med`, `mon_en_min_med` with `monitor=True`; arm `mon-ref` (**not run yet**, #23). Related: [Super experts](#super-experts), found after training.
+
+**Pitfalls.** Taken before the gate weight multiplies the output. Tested on the loop and bmm backends on CPU; gmm needs a GPU smoke run.
+
+**Code.** `moelab/metrics.py::segment_norm_sums`, `moelab/metrics.py::expert_norm_ratios`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 7.
+
+### Simulated per-rank load (rank MaxVio)
+
+**In plain English.** If the experts were spread over a number of GPUs, how unevenly loaded the busiest GPU would be, computed during training from the expert counts. In expert parallelism the slowest rank sets the step time.
+
+**How it is calculated.** `contiguous_placement` puts expert e on rank e / (E / ranks); `greedy_placement` is the EPLB-style layout (heaviest expert first onto the least-loaded rank with room); `rank_loads` sums counts per rank; `rank_maxvio` = (max − mean) / mean over ranks. The slowdown against even ranks is 1 + this value, all-to-all aside.
+
+**Worked example.** Counts [4, 4, 1, 1] on 2 ranks: contiguous loads [8, 2], rank MaxVio (8 − 5) / 5 = 0.6; greedy loads [5, 5], rank MaxVio 0.
+
+**What it tells you.** Near 0 is healthy. The after-the-fact version is the placement study (README "EP placement"), which reports max over mean load instead: see [Max over mean load and imbalance excess](#max-over-mean-load-and-imbalance-excess).
+
+**Where we use it.** `mon_rank_maxvio`, `mon_rank_maxvio_greedy` (8 ranks) with `monitor=True`; arm `mon-ref` (**not run yet**, #23).
+
+**Pitfalls.** A simulation: no communication is modelled. The rank count must divide the expert count.
+
+**Code.** `moelab/metrics.py::rank_maxvio`, `moelab/metrics.py::greedy_placement`, `moelab/metrics.py::contiguous_placement`, `moelab/metrics.py::rank_loads`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 8.
+
+### Fan-out (distinct units per token)
+
+**In plain English.** How many distinct GPUs (or nodes) a token's k experts land on, averaged over tokens, and the worst token. Fewer means less all-to-all traffic.
+
+**How it is calculated.** `fanout(idx, unit_of_expert, n_units)`: per token the number of distinct units among its k experts; returns (mean, max). A token whose experts share one unit scores 1; k experts on k units scores k.
+
+**Worked example.** Experts 0 and 1 on unit 0, experts 2 and 3 on unit 1; token A picks {0, 1} (1 unit), token B picks {0, 2} (2 units): mean 1.5, max 2.
+
+**What it tells you.** The same quantity as [GPUs per token](#gpus-per-token), now available during training. Node-limited routing (DeepSeek-V3) caps the node fan-out.
+
+**Where we use it.** `mon_fan_rank_mean`, `mon_fan_node_*` with `monitor=True` (`monitor_nodes` > 0 for nodes); arm `mon-ref` ranks only (**not run yet**, #23). Related and measured: the group-limited study (`rt-group-g8-m4`, `rt-group-g8-m2`, `rt-group-g8-m1`).
+
+**Pitfalls.** Contiguous placement only; not available for expert-choice training.
+
+**Code.** `moelab/metrics.py::fanout`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 12.
+
+### Non-finite gradient guard
+
+**In plain English.** A switch that stops a nan or inf gradient from poisoning the weights and counts how often it fired.
+
+**How it is calculated.** `is_finite_scalar` is `torch.isfinite` on the clipped gradient norm and stays on the device. `nonfinite_guard='zero'` zeroes a non-finite step's gradients on the device (the optimiser still runs, so momentum still moves the weights); `'skip'` does not run the optimiser step, at the cost of one scalar host read per step. `skipped` counts events per log window; guarded steps are left out of the logged loss and gradient-norm means.
+
+**Worked example.** `is_finite_scalar` is True for 1.0, False for nan and False for inf. A 10-step window with one non-finite gradient norm logs `skipped` = 1 and averages the other nine.
+
+**What it tells you.** `skipped` should be 0 in every window; a recurring non-zero count means the learning rate, the data or bf16 overflow is the real problem. With the guard off, a non-finite loss ends the run as diverged.
+
+**Where we use it.** `nonfinite_guard` in `moelab/train.py`; not run yet (#23). No run in `results/full` diverged.
+
+**Pitfalls.** `'skip'` is the only mode with a synchronisation. A guarded step drops that step's data.
+
+**Code.** `moelab/metrics.py::is_finite_scalar`, `moelab/train.py::run`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 9.
+
+### Uniform reference (forced-uniform comparison)
+
+**In plain English.** The values every monitoring metric takes when routing is uniform and random, so a trained router can be judged against chance; plus the probe that routes the same batch both ways.
+
+**How it is calculated.** `uniform_reference(E, k)`: max q = 1/k, entropy of q = ln k, Max1/Max2 = 1, RMS = 1/sqrt(k), router entropy = ln E, top-k mass = k/E. `uniform_control_probe` routes a validation batch with the learned router and again with random logits (the existing `force_even` switch, restored afterwards) and returns both snapshots with the references and the [noise floors](#maxvio-noise-floor).
+
+**Worked example.** E = 64, k = 8: max q 0.125, entropy of q ln 8 = 2.0794, RMS 0.3536, router entropy ln 64 = 4.1589, top-k mass 0.125.
+
+**What it tells you.** A healthy trained router has MaxVio near the floor and weight statistics far from the reference; a router that learned nothing looks uniform on every statistic.
+
+**Where we use it.** The forced-even control already ran as `sh-forced-even` (a speed ceiling, see [Forced-even control](#forced-even-control)); the monitored pair `mon-ref` and `mon-forced-even` (wave `monitor`, about USD 0.7) is **not run yet** (#23).
+
+**Pitfalls.** The control zeroes the selection bias for the random run, because the bias is added to the random scores too.
+
+**Code.** `moelab/metrics.py::uniform_reference`, `moelab/monitoring.py::uniform_control_probe`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 13.
+
+### Intended demand over capacity
+
+**In plain English.** Under a capacity limit, how far above its cap the busiest expert's demand was before any drop, next to how many assignments were lost. It shows a too-tight cap even when other experts soak up the drops.
+
+**How it is calculated.** `capacity_overflow(counts, cap)` on the intended counts: dropped = Σ_e max(c_e − cap, 0); dropped fraction = dropped / Σ_e c_e; experts over capacity; demand over cap = max_e c_e / cap.
+
+**Worked example.** Counts [10, 2, 0, 4] with capacity 4: 6 of 16 assignments dropped (0.375), 1 expert over capacity, demand 10 / 4 = 2.5.
+
+**What it tells you.** Dropped near 0 and demand at most 1 is healthy. The existing `dropped` share is in the capacity study ([Capacity factor and dropped tokens](#capacity-factor-and-dropped-tokens)).
+
+**Where we use it.** `mon_cap_demand` with `monitor=True` on a run with a capacity; no monitored arm sets one, so it is **not run yet** (#23).
+
+**Pitfalls.** Only meaningful with a capacity set. The dropped share depends on the averaging window (3.9%, 4.6% or 5.4% for `bal-cf1`).
+
+**Code.** `moelab/metrics.py::capacity_overflow`
+
+**Further reading.** `docs/learn/monitoring-metrics.md`, item 14.
+
+### Max attention logit and routing trace (not implemented)
+
+**In plain English.** Two handbook monitoring items that are not built: the largest attention score in a diagnostic batch (item 10) and a sparse stream of token ids with their chosen experts (item 11).
+
+**How it is calculated.** Not implemented. Item 10 needs a non-fused attention pass or a hook, because PyTorch's fused attention does not return the scores; item 11 extends the existing probe-batch trace (`trace=True`) with token ids and a sparse schedule.
+
+**Worked example.** None (no code exists).
+
+**What it tells you.** Nothing yet. Tracked in the follow-up issue #85 (help wanted, good first issue).
+
+**Where we use it.** Nowhere. Related: the routing-settling analysis (README section 5) uses the probe-batch trace.
+
+**Pitfalls.** Anything stated about their results would be unverified.
+
+**Code.** none (not implemented)
+
+**Further reading.** HF MoE handbook appendix A.1 to A.2; `docs/learn/monitoring-metrics.md`, items 10 and 11.

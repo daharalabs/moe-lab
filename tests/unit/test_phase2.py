@@ -148,7 +148,8 @@ def test_each_phase2_claim_text_sits_in_its_own_section():
            ('dispatch.', ['Dispatch backends and capacity factor (#28)']), ('public.', ['Public models (#30)']),
            ('sinkhorn.', ['Sinkhorn routing (#12)']), ('deletion.', ['Deletion tuning on an MoE (#13)']), ('noise.', ['Why so many results are inconclusive']),
            ('seedwave.', ['Seed wave: five seeds for the pre-registered comparisons', 'What it cost']),
-           ('checks.', None)]   # checks.: README wording that names a window or a definition; the sentence sits in any section
+           ('checks.', None),   # checks.: README wording that names a window or a definition; the sentence sits in any section
+           ('facts.', None)]    # facts.: derived numbers quoted in Part I and Part II prose (seam table, capacity, serving, dense-first)
     secs = _sections(_readme())
     claims = yaml.safe_load((ROOT / 'docs' / 'claims.yaml').read_text())['claims']
     bad = []

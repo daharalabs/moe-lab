@@ -1,5 +1,5 @@
 /* Technique guide data: status, one-paragraph idea and formula per technique (source of truth: docs/learn/*.md).
-   status: primer | queued | review | results.  Update `status` and `pr` when a study moves. */
+   status: primer | queued | implemented | review | results.  Update `status` and `pr` when a study moves. */
 window.MOELAB_LEARN = {
  "groups": [
   "Primers",
@@ -113,8 +113,8 @@ window.MOELAB_LEARN = {
    "issues": [
     11
    ],
-   "status": "queued",
-   "pr": "",
+   "status": "implemented",
+   "pr": "PR #79",
    "one": "Invert the choice: each expert picks its top-c tokens, so load is perfectly even by construction.",
    "idea": "Normal (token-choice) routing lets each token pick its experts, and load can end up uneven. Expert-choice flips it: each expert looks at all tokens in the batch and takes its best few. Every expert gets exactly the same number of tokens, so no balancing loss is needed. The catch is that some tokens may be picked by no expert, some by many, and in a language model an expert choosing among tokens of the same sequence peeks at the future.",
    "formula": "expert e takes the c = N·k/E highest-scoring tokens",
@@ -142,8 +142,8 @@ window.MOELAB_LEARN = {
    "issues": [
     15
    ],
-   "status": "queued",
-   "pr": "",
+   "status": "implemented",
+   "pr": "PR #80",
    "one": "Make routing differentiable: Soft MoE mixes all tokens into slots (and leaks the future); ReMoE uses ReLU gates and stays causal.",
    "idea": "Top-k selection is a hard, non-differentiable choice. Two ways around it. Soft MoE never selects: each expert slot receives a weighted average of all tokens, which is fully smooth but mixes tokens together and so cannot be used for causal language modelling. ReMoE replaces the softmax-then-top-k with a ReLU: an expert is active when its logit is positive and silent otherwise, so the choice is smooth, per-token and causal.",
    "formula": "ReMoE: gᵢ = ReLU(ℓᵢ); sparsity pushed to a target by an adaptive L1 term",
@@ -156,8 +156,8 @@ window.MOELAB_LEARN = {
    "issues": [
     14
    ],
-   "status": "queued",
-   "pr": "",
+   "status": "implemented",
+   "pr": "PR #82",
    "one": "Let only a fraction of tokens go through each block; the rest skip it on the residual path.",
    "idea": "MoE saves compute by sending each token to few experts. Mixture-of-Depths saves compute along another axis, depth: in a block, a small router picks a fixed fraction of the tokens to run through attention and the FFN, and the other tokens skip the block entirely (the residual stream carries them unchanged). FLOPs per sequence are fixed and known in advance, and the idea composes with MoE.",
    "formula": "top-c tokens by router score are processed; others pass through unchanged",
@@ -170,8 +170,8 @@ window.MOELAB_LEARN = {
    "issues": [
     16
    ],
-   "status": "queued",
-   "pr": "",
+   "status": "implemented",
+   "pr": "PR #81",
    "one": "Freeze the router after a while so routing stops churning; add a head that predicts a further token.",
    "idea": "Two cheap additions bundled in one study. StableMoE observes that a token's expert keeps changing early in training, which is wasteful; it freezes the router after some number of tokens so the experts can settle. Multi-token prediction (MTP) adds a small extra head that predicts the token after next, giving the model a denser training signal at an extra training cost (the handbook quotes about 37% longer early steps on large runs and 7% on a 14B MoE).",
    "formula": "total loss = L_next + λ · L_next-next, with λ = 0.3 then 0.1 (DeepSeek-V3)",
@@ -259,8 +259,8 @@ window.MOELAB_LEARN = {
    "issues": [
     21
    ],
-   "status": "queued",
-   "pr": "",
+   "status": "implemented",
+   "pr": "PR #77",
    "one": "Renormalisation, routed scale, soft-capping and bf16 versus fp32 routers: small details that can move loss.",
    "idea": "The router is a small matrix, but its numerical details are big levers: whether the kept top-k scores are renormalised, how large the routed scale is, whether very large logits are squashed by a soft cap, and whether the router runs in bf16 or fp32. In bf16, two nearly equal logits can round to the same value, flipping which expert is chosen compared with fp32.",
    "formula": "soft-cap: ℓ ← cap · tanh(ℓ / cap),  cap = 30",
@@ -288,8 +288,8 @@ window.MOELAB_LEARN = {
    "issues": [
     23
    ],
-   "status": "queued",
-   "pr": "",
+   "status": "implemented",
+   "pr": "PR #83",
    "one": "Fourteen cheap signals from the handbook that say whether routing is healthy.",
    "idea": "Loss alone hides MoE failures: routing can collapse or an expert can die while the loss stays flat. The handbook lists what to log instead, and this study adds the missing ones to the training loop without slowing it (no host synchronisation).",
    "formula": "MaxVio = (max Tᵢ − mean T) / mean T",

@@ -304,3 +304,23 @@ nav.top .gh{flex:none; white-space:nowrap}
   #glossary .gl-grp{display:inline-block; margin:0 0 0 10px; vertical-align:middle}
   #glossary .gl-head{display:flex; flex-wrap:wrap; align-items:baseline}
 }
+
+/* ---------- concept map (chapter 10): a filterable table, drawn by concept-map-page.js from concept_map.js ---------- */
+#conceptmap .cm-tools{display:grid; gap:var(--s2); margin-bottom:var(--s4)}
+#conceptmap .cm-label{font:600 .64rem/1 var(--f-body); letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+#conceptmap .cm-row{display:flex; gap:var(--s2); align-items:stretch; max-width:44rem}
+#conceptmap #cm-q{flex:1 1 auto; min-width:0; font:400 1rem/1.4 var(--f-body); color:var(--ink); background:var(--panel); border:1px solid var(--ink-2); border-radius:2px; padding:10px 12px}
+#conceptmap #cm-q::placeholder{color:var(--muted)}
+#conceptmap .seg{background:none; padding:0; gap:var(--s2); border-radius:0}
+#conceptmap .seg button{border:1px solid var(--rule); background:none; border-radius:2px; color:var(--ink-2); padding:6px 10px; font:500 .78rem/1.2 var(--f-body); white-space:normal; text-align:left}
+#conceptmap .seg button[aria-pressed="true"]{background:var(--ink); color:var(--paper); border-color:var(--ink); box-shadow:none}
+#conceptmap .cm-count{margin:0; font:italic 400 .96rem var(--f-display); color:var(--ink-2)}
+#conceptmap thead th{text-align:left; color:var(--ink-2)}
+#conceptmap .cm-tbl td,#conceptmap .cm-tbl th[scope="row"]{white-space:normal; text-align:left; vertical-align:top; font-size:.84rem; line-height:1.5; color:var(--ink-2)}
+#conceptmap .cm-tbl th[scope="row"]{font:600 .86rem/1.4 var(--f-body); letter-spacing:0; text-transform:none; color:var(--ink); background:var(--panel); min-width:9rem; position:sticky; left:0; box-shadow:1px 0 0 var(--rule-2)}
+#conceptmap .cm-tbl td:nth-child(2){min-width:13rem} #conceptmap .cm-tbl td:nth-child(3){min-width:12rem} #conceptmap .cm-tbl td:nth-child(4){min-width:16rem} #conceptmap .cm-tbl td:nth-child(5){min-width:15rem} #conceptmap .cm-tbl td:nth-child(6){min-width:16rem}
+#conceptmap .cm-tbl tr[hidden]{display:none}
+#conceptmap .cm-tbl code{font-size:.8em; overflow-wrap:anywhere}
+#conceptmap .cm-chip{display:inline-block; font:600 .6rem/1.2 var(--f-body); letter-spacing:.08em; text-transform:uppercase; padding:2px 6px; border:1px solid var(--rule); border-radius:2px; margin-right:4px; color:var(--ink)}
+#conceptmap .cm-tested{border-color:var(--ink-2)} #conceptmap .cm-implemented{border-style:dashed} #conceptmap .cm-not-done{border-style:dotted; color:var(--muted)}
+#conceptmap .cm-empty,#conceptmap .cm-foot{font:italic 400 1rem var(--f-display); color:var(--ink-2); margin-top:var(--s4)}
