@@ -4,6 +4,7 @@ All notable changes. Published results under `results/full`, `logs/full` and `fi
 
 ## Unreleased
 
+- Monitoring metrics (issue #23, code): `moelab/metrics.py` (pure formulas), `moelab/monitoring.py` (device-side collector, eval-time probes), config flags `monitor`, `monitor_ranks`, `monitor_nodes`, `nonfinite_guard` (all off by default: training is bit-identical and the log schema unchanged; new keys only when on), arms `mon-ref` and `mon-forced-even` (not run), `analysis.ep_sim` now calls `metrics.greedy_placement` (same result). Tests: `tests/unit/test_monitoring_metrics.py`, `tests/unit/test_monitoring.py`.
 - Expert-choice routing (#11), code and tests only (no runs yet): `router='expert_choice'`, `ec_capacity`, arms `ec-cf1`/`ec-cf2` (two seeds each), `moelab/ec_study.py` (train/eval mismatch, leak fraction, leaky-vs-causal loss gap), `zero_tok` in the training log (new key; old results unaffected).
 - Docs: currency dollar signs escaped and inline math made unambiguous so GitHub renders them (checked with its markdown renderer; local lint in `tests/unit/test_markdown_math.py`); items not run yet are labelled "Not run yet" with their open issue (and "help wanted" where applicable) instead of "queued".
 - Corrections after review: remaining 'eight conversions' wording (figure caption, learn page, architecture listing) now says seven; glossary growth-run count; local browser logs untracked.

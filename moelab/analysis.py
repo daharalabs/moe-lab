@@ -22,6 +22,7 @@ import torch.nn.functional as F
 
 from . import store
 from .data import Windows, data_dir
+from .metrics import greedy_placement
 from .train import autocast, device, load_ckpt
 
 N_SEQ = 192            # 196,608 held-out tokens for routing statistics
@@ -328,16 +329,8 @@ def ep_sim(name, gpus=8):
         return {'gpu_load': loads.tolist(), 'maxvio': mv.tolist(), 'stay_home': stay, 'gpus_per_token': spans}
 
     contiguous = np.array([[e // per for e in range(E)] for _ in range(L)])
-    greedy = []
-    for l in range(L):                                               # EPLB-style: heaviest expert to the lightest GPU
-        load = np.bincount(idx[l].reshape(-1), minlength=E)
-        g_load, g_cnt, pl = np.zeros(gpus), np.zeros(gpus), np.zeros(E, dtype=int)
-        for e in np.argsort(load)[::-1]:
-            ok = np.where(g_cnt < per)[0]
-            j = ok[np.argmin(g_load[ok])]
-            pl[e], g_load[j], g_cnt[j] = j, g_load[j] + load[e], g_cnt[j] + 1
-        greedy.append(pl)
-    greedy = np.array(greedy)
+    greedy = np.array([greedy_placement(np.bincount(idx[l].reshape(-1), minlength=E), gpus)    # EPLB-style: heaviest expert
+                       for l in range(L)])                                                     # to the lightest GPU
     from .theory import all_to_all_bytes
     d = model.cfg.width
     bytes_seq = all_to_all_bytes(c['seq'], k, d, gpus, L)

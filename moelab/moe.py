@@ -58,6 +58,9 @@ one ``torch._grouped_mm`` call where the GPU supports it; ``'loop'`` runs one ma
 
 The layer also keeps running statistics (load per expert, router entropy, z, dropped assignments) in buffers
 that never synchronise with the host, so logging them costs nothing until the training loop reads them.
+With ``monitor=True`` (``moelab/monitoring.py``, issue #23) a ``LayerMonitor`` in ``MoE.mon`` also collects micro-batch and
+per-sequence MaxVio, the selected-weight statistics, the per-layer aux loss, the shared/routed norm ratio, per-expert output
+norms, simulated per-rank load and the capacity demand, again on the device; ``mon`` is None by default and nothing changes.
 """
 from __future__ import annotations
 
@@ -292,6 +295,8 @@ class MoE(nn.Module):
         s.keep = None             # bool [E] mask of experts allowed to be chosen (pruning studies)
         s.capture = None          # list: append chosen experts and weights for analysis
         s.track = None            # dict: per-expert output statistics (REAP score, max activation)
+        s.mon = None              # monitoring.LayerMonitor (issue #23), set by monitoring.enable_monitor; None = off
+        s._mon_pending = False
         s._gmm = None
 
     def _router_scores(s, xf):
@@ -529,6 +534,7 @@ class MoE(nn.Module):
             s.aux = c.z_loss * torch.logsumexp(logits, -1).pow(2).mean() if s.training and c.z_loss > 0 else logits.new_zeros(())
         else:
             s.aux = s.balance_loss(logits, scores, idx, B, T) if s.training and c.router != 'hash' else logits.new_zeros(())
+        mon = s.mon is not None and s.training
 
         # dispatch: k-major flattening, so within an expert all first choices come before second choices
         if not ec:
@@ -555,6 +561,7 @@ class MoE(nn.Module):
         if s.track is not None:
             s.track['_w'] = wsel.detach()
         cl = [ec_cap] * E if ec else kept_counts.tolist()
+        s._mon_pending = mon
         if c.recompute and torch.is_grad_enabled():
             from torch.utils.checkpoint import checkpoint
             ys = checkpoint(s._block, xc, tok, wsel, cl, kept_counts, use_reentrant=False)
@@ -563,12 +570,23 @@ class MoE(nn.Module):
         acc = torch.float64 if x.dtype == torch.float64 else torch.float32
         y = torch.zeros(N, C, device=x.device, dtype=acc).index_add_(0, tok, ys.to(acc))
         y = y.view(B, T, C)
-        if s.shared is not None:
-            y = y + s.shared(x)
+        sh = s.shared(x) if s.shared is not None else None
+        if mon:                   # monitoring only reads tensors that exist anyway; see moelab/monitoring.py
+            Pn = None if c.router == 'hash' else (scores if c.score == 'softmax' else scores / scores.sum(-1, keepdim=True).clamp_min(1e-20))
+            cap = math.ceil(N * k / E * c.capacity_factor) if c.capacity_factor > 0 and not ec else None
+            if ec:      # expert choice: no per-token top-k (idx, w are None), so the token-choice-only metrics are skipped
+                s.mon.observe(None, None, None, counts, B, T, s.aux, y, sh, None)
+            else:
+                s.mon.observe(idx, w, Pn, counts, B, T, s.aux, y, sh, cap)
+        if sh is not None:
+            y = y + sh
         return y
 
     def _block(s, xc, tok, wsel, counts_list, kept_counts):
         ys = s.experts(xc[tok], counts_list, kept_counts)
+        if s._mon_pending:        # once per forward call (a recompute under checkpointing finds it already False)
+            s._mon_pending = False
+            s.mon.observe_experts(ys.detach(), kept_counts)
         return ys * wsel.to(ys.dtype).unsqueeze(-1)
 
     # ------------------------------------------------------------------ balancing + logging

@@ -33,6 +33,8 @@ INFO = {
     'gran': ('Expert granularity at fixed active parameters.', '', 'expert-granularity.md'),
     'shared': ('How many shared experts?', '', 'shared-experts.md'),
     'densefirst': ('How many leading layers should stay dense?', '', 'dense-first-layers.md'),
+    'monitor': ('What do the extra monitoring metrics read on the reference recipe and on forced-uniform routing?', '23',
+                'monitoring-metrics.md'),
 }
 
 
