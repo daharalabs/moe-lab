@@ -4,6 +4,7 @@ All notable changes. Published results under `results/full`, `logs/full` and `fi
 
 ## Unreleased
 
+- Expert-choice routing (#11), code and tests only (no runs yet): `router='expert_choice'`, `ec_capacity`, arms `ec-cf1`/`ec-cf2` (two seeds each), `moelab/ec_study.py` (train/eval mismatch, leak fraction, leaky-vs-causal loss gap), `zero_tok` in the training log (new key; old results unaffected).
 - Docs: currency dollar signs escaped and inline math made unambiguous so GitHub renders them (checked with its markdown renderer; local lint in `tests/unit/test_markdown_math.py`); items not run yet are labelled "Not run yet" with their open issue (and "help wanted" where applicable) instead of "queued".
 - Corrections after review: remaining 'eight conversions' wording (figure caption, learn page, architecture listing) now says seven; glossary growth-run count; local browser logs untracked.
 - Test pyramid (unit, integration, e2e, regression) with a tiny `ci` profile that trains on stub token files.

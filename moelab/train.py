@@ -48,7 +48,7 @@ DEFAULTS = dict(
     aux_alpha=0.01, aux_scope=0, aux_window=1, seq_aux=1e-4, bias_gamma=1e-3, bias_update='sign', quantile_ema=0.0, quantile_iters=20, force_even=False, z_loss=0.0, capacity_factor=0.0,
     router_fp32=True, router_init=0.002, backend='bmm', recompute=False,
     n_group=0, topk_group=0,
-    router='learned', sinkhorn_iters=8, sinkhorn_log=False, hash_seed=0, hash_vocab=50304,
+    router='learned', sinkhorn_iters=8, sinkhorn_log=False, hash_seed=0, hash_vocab=50304, ec_capacity=1.0,
     # where the weights come from: None = scratch | {'from': ckpt, 'kind': 'resume'|'upcycle'|'grow', ...}
     init=None, prob_select=0.0, prob_tokens=0,
     # model + data
@@ -277,7 +277,7 @@ def run(cfg: dict, verbose: bool = True) -> dict:
         torch.cuda.reset_peak_memory_stats()
 
     curve = {k: [] for k in ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm', 'maxvio', 'maxvio_max', 'dead',
-                             'entropy', 'z', 'dropped')}
+                             'entropy', 'z', 'dropped', 'zero_tok')}
     evals = {'tokens': [], 'val': [], 'family_sim': []}
     seam = {'step': [], 'tokens': [], 'val': []}
     traces = {'tokens': [], 'idx': []}
@@ -344,9 +344,11 @@ def run(cfg: dict, verbose: bool = True) -> dict:
                 row['layers'] = st
                 summ = {'maxvio': float(np.mean([s['maxvio'] for s in st])), 'maxvio_max': max(s['maxvio'] for s in st),
                         'dead': sum(s['dead'] for s in st), 'entropy': _m('entropy'),
-                        'z': _m('z'), 'dropped': float(np.mean([s['dropped'] for s in st]))}
+                        'z': _m('z'), 'dropped': float(np.mean([s['dropped'] for s in st])),
+                        'zero_tok': float(np.mean([s['zero_tok'] for s in st]))}
             else:
-                summ = {'maxvio': None, 'maxvio_max': None, 'dead': None, 'entropy': None, 'z': None, 'dropped': None}
+                summ = {'maxvio': None, 'maxvio_max': None, 'dead': None, 'entropy': None, 'z': None, 'dropped': None,
+                        'zero_tok': None}
             log.row(row)
             for k in ('tokens', 'loss', 'aux', 'lr', 'gnorm', 'rgnorm'):
                 curve[k].append(row[k])
