@@ -89,8 +89,8 @@ def analyse(results, logs):
     seeds = [_run(results, 'bal-bias-seq' if s == 0 else f'bal-bias-seq-s{s}') for s in range(5)]
     va, vb = np.array(run['evals']['val']), np.array(ref['evals']['val'])
     la, lb = np.array(run['curve']['loss']), np.array(ref['curve']['loss'])
-    spread = {'final_val': [r6(s['final_val']) for s in seeds]}
-    for k in ('maxvio', 'entropy', 'z', 'gnorm'):
+    spread = {'final_val': [r6(s['final_val']) for s in seeds], 'tok_per_s': [r6(s['tok_per_s']) for s in seeds]}
+    for k in ('maxvio', 'maxvio_max', 'entropy', 'z', 'gnorm', 'aux'):
         spread[k + '_last10'] = [r6(np.mean(s['curve'][k][-10:])) for s in seeds]
     shared = {k: dict(mon_ref_last10=mean10[k], ref_last10=r6(np.mean(ref['curve'][k][-10:])),
                       mon_ref_final=final[k], ref_final=r6(ref['curve'][k][-1])) for k in SHARED if k in mean10}
@@ -108,8 +108,9 @@ def analyse(results, logs):
                             if k not in ('name', 'save') and cfg[k] != ref['cfg'][k]},
         config_keys_only_in_mon_ref=sorted(set(cfg) - set(ref['cfg'])),
         config_keys_only_in_reference=sorted(set(ref['cfg']) - set(cfg)),
-        position_in_five_seeds={k: _position(v, spread[k + '_last10'] if k != 'final_val' else spread['final_val'])
-                                for k, v in (('final_val', run['final_val']), *((k, mean10[k]) for k in ('maxvio', 'entropy', 'z', 'gnorm')))},
+        position_in_five_seeds={k: _position(v, spread[k] if k in ('final_val', 'tok_per_s') else spread[k + '_last10'])
+                                for k, v in (('final_val', run['final_val']), ('tok_per_s', run['tok_per_s']),
+                                             *((k, mean10[k]) for k in ('maxvio', 'maxvio_max', 'entropy', 'z', 'gnorm', 'aux')))},
         throughput=dict(tok_per_s=r6(run['tok_per_s']), ref_tok_per_s=r6(ref['tok_per_s']),
                         peak_gib=r6(run['peak_mem_bytes'] / 2 ** 30), ref_peak_gib=r6(ref['peak_mem_bytes'] / 2 ** 30),
                         wall_s=r6(run['wall_s']), ref_wall_s=r6(ref['wall_s']), cost_usd=r6(run['cost_usd']), ref_cost_usd=r6(ref['cost_usd']),

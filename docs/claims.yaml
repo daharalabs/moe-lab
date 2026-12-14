@@ -7327,3 +7327,191 @@ claims:
     key: monitoring.probe_final.floor_seq
     fmt: ".3f"
     context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2f-sw-mean-logged
+    text: "$0.388"
+    file: docs/phase2.json
+    key: seedwave.cost.mean_logged_usd_per_run
+    fmt: ".3f"
+    prefix: "$"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-sw-12-mean-logged
+    text: "$4.7"
+    file: docs/phase2.json
+    key: seedwave.cost.mean_logged_usd_per_run
+    scale: 12
+    fmt: ".1f"
+    prefix: "$"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-sw-tierb-min
+    text: "$0.11"
+    file: docs/phase2.json
+    key: seedwave.cost.tier_b_existing.min_usd
+    fmt: ".2f"
+    prefix: "$"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-sw-tierb-max
+    text: "$0.47"
+    file: docs/phase2.json
+    key: seedwave.cost.tier_b_existing.max_usd
+    fmt: ".2f"
+    prefix: "$"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-sw-tierb-sum
+    text: "$2.40"
+    file: docs/phase2.json
+    key: seedwave.cost.tier_b_existing.sum_usd
+    fmt: ".2f"
+    prefix: "$"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-sw-tierb-mean
+    text: "$0.30"
+    file: docs/phase2.json
+    key: seedwave.cost.tier_b_existing.mean_usd
+    fmt: ".2f"
+    prefix: "$"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-sw-tierb-est
+    text: "$3.6"
+    file: docs/phase2.json
+    key: seedwave.cost.tier_b_existing.estimate_not_run_usd
+    fmt: ".1f"
+    prefix: "$"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-mon-maxvio-max-mon
+    text: "0.977"
+    file: docs/phase2.json
+    key: monitoring.last10_mean.maxvio_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2f-mon-maxvio-max-ref
+    text: "0.737"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.shared_keys.maxvio_max.ref_last10
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2f-mon-maxvio-max-min
+    text: "0.654"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.maxvio_max.seed_min
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2f-mon-maxvio-max-max
+    text: "0.922"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.maxvio_max.seed_max
+    fmt: ".3f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2f-mon-aux-mon
+    text: "0.001285"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.aux.value
+    fmt: ".6f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2f-mon-aux-max
+    text: "0.001281"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.aux.seed_max
+    fmt: ".6f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2f-mon-tok-min
+    text: "99,071"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.tok_per_s.seed_min
+    fmt: ",.0f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2f-mon-tok-max
+    text: "111,393"
+    file: docs/phase2.json
+    key: monitoring.vs_bal_bias_seq.position_in_five_seeds.tok_per_s.seed_max
+    fmt: ",.0f"
+    context: "### Monitoring metrics (#23): the first monitored run"
+  - id: p2f-card-0-mean_delta
+    text: "-0.021"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.0.mean_delta
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-0-ci_lo
+    text: "-0.061"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.0.ci_lo
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-0-ci_hi
+    text: "+0.018"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.0.ci_hi
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-1-mean_delta
+    text: "-0.027"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.1.mean_delta
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-1-ci_lo
+    text: "-0.066"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.1.ci_lo
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-1-ci_hi
+    text: "+0.011"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.1.ci_hi
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-2-mean_delta
+    text: "-0.033"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.2.mean_delta
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-2-ci_lo
+    text: "-0.072"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.2.ci_lo
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-2-ci_hi
+    text: "+0.005"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.2.ci_hi
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-3-mean_delta
+    text: "-0.039"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.3.mean_delta
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-3-ci_lo
+    text: "-0.079"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.3.ci_lo
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-3-ci_hi
+    text: "-0.000"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.3.ci_hi
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-4-mean_delta
+    text: "-0.045"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.4.mean_delta
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-4-ci_lo
+    text: "-0.086"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.4.ci_lo
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"
+  - id: p2f-card-4-ci_hi
+    text: "-0.005"
+    file: results/seedwave/card_sensitivity_v2.json
+    key: arms.shared-rs1.rows.4.ci_hi
+    fmt: "+.3f"
+    context: "### Seed wave: five seeds for the pre-registered comparisons"

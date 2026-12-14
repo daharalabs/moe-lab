@@ -26,6 +26,14 @@ This file is written by `python tools/seedwave_report.py --tag v2` over all 24 c
 - **Not run (12 runs).** All of Tier B: `df-alt`, `gran-256x32`, `gran-128x64` and `rt-sinkhorn`, seeds 2 to 4 each. They are reported as NOT RUN, not as results.
 - **Seed semantics.** `seed` changes initialisation only; the data window order is fixed for every run.
 - **Half-width vs pre-registration.** Expected about 0.04. Observed (recomputed from the result files): 0.037 (df-1), 0.041 (group-m4), 0.035 (hash), 0.096 (df-3), 0.039 (shared-rs1), 0.040 (shared-rs2.5).
-- **Hardware.** The first 18 runs ran on an H100 80GB. Of the six new runs, `shared-rs2.5` seeds 2 to 4 ran on an H100 80GB and `shared-rs1` seeds 2 to 4 ran on an H200 (the seed-0 and seed-1 runs of `shared-rs1` ran on an H100). The granularity arms' seed-0/1 runs (not part of any completed comparison) ran on an H200. Final validation loss does not depend on the card.
+- **Hardware.** The first 18 runs ran on an H100 80GB. Of the six new runs, `shared-rs2.5` seeds 2 to 4 ran on an H100 80GB and `shared-rs1` seeds 2 to 4 ran on an H200 (the seed-0 and seed-1 runs of `shared-rs1` ran on an H100). The granularity arms' seed-0/1 runs (not part of any completed comparison) ran on an H200. No same-seed run exists on both cards, so a small card effect on loss is not excluded. The three H200 runs are 3 of the 5 `shared-rs1` seeds; all baseline seeds and all `shared-rs2.5` seeds are H100. An H200 offset of about +0.01 would move the `shared-rs1` interval to [-0.079, -0.000] (so the `shared-rs1` verdict is not robust to a card offset of that size); `shared-rs2.5`, run entirely on H100, gives the same gap (-0.034) and is also inconclusive. Sensitivity (H200 offset subtracted from the three H200 runs, rule unchanged; `tools/seedwave_card_sensitivity.py`, `card_sensitivity_v2.json`):
+
+| H200 offset subtracted | `shared-rs1` mean difference | Welch 95% interval | verdict |
+|--:|--:|---|---|
+| -0.02 | -0.021 | [-0.061, +0.018] | inconclusive |
+| -0.01 | -0.027 | [-0.066, +0.011] | inconclusive |
+| +0.00 | -0.033 | [-0.072, +0.005] | inconclusive |
+| +0.01 | -0.039 | [-0.079, -0.000] | effect |
+| +0.02 | -0.045 | [-0.086, -0.005] | effect |
 - **Throughput.** tok/s is not comparable across these runs, and three of the new runs used a different card. Do not quote throughput from this wave.
 - **Cost.** The logged `cost_usd` of the six second-stage runs sums to $2.37 (0.54 GPU-hours); all 24 runs sum to $9.31 (2.29 GPU-hours). The three H200 runs were logged at the H200 table rate of `moelab/train.py`. Modal's billing is the source of truth for what was charged.
