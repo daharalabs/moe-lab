@@ -47,6 +47,8 @@ def serve_route(m, xf, k_serve=None, denom='renorm', router_fp32=None, replay=No
     if c.router == 'expert_choice':
         raise ValueError("serve_route renormalises the gate weights; an expert-choice model serves with raw gates "
                          "(MoE.route in eval mode), so use that path instead")
+    if c.router == 'relu':
+        raise ValueError("serve_route does not support router='relu': it re-implements the top-k route")
     assert not (c.router_softcap or c.logit_norm or c.router_in_norm), 'serve_route does not implement the router-numerics options'
     K = c.top_k
     k_serve = K if k_serve is None else k_serve
@@ -87,6 +89,8 @@ def serve_route(m, xf, k_serve=None, denom='renorm', router_fp32=None, replay=No
 def patched(model, **kw):
     """Attach serve_route (with kwargs) to every MoE in the model; restore on exit.  ``replay`` is shared."""
     moes = model.moes()
+    if any(m.c.router == 'relu' for m in moes):
+        raise ValueError("serving_study.patched does not support router='relu': it replaces the top-k route")
     kw = dict(kw)
     for l, m in enumerate(moes):
         m.route = (lambda xf, m=m, l=l: serve_route(m, xf, layer=l, **kw))

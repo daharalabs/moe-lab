@@ -50,6 +50,17 @@ Every design choice is a field of ``MoECfg``:
                    Scope: the whole flattened micro-batch (no padding mask, no packing awareness).
     ec_capacity    router='expert_choice' only: capacity factor, c = ceil(N*top_k/E*ec_capacity) tokens per expert, i.e. ec_capacity
                    * top_k experts per token on average (2.0 doubles the expert compute of top_k)
+    router         'relu' (ReMoE, 2412.14711): no softmax and no top-k.  Gates are g = ReLU(router logits), an expert is active
+                   when its gate is positive, and y = route_scale * sum_e g_e E_e(x), so the number of active experts varies
+                   per token.  It is CAUSAL (per-token) and differentiable.  Sparsity is steered towards 1 - top_k/n_experts
+                   (top_k is only the target, not a hard limit) by lambda * L_reg added to the loss: L_reg is the mean over
+                   tokens of sum_e f_e g_e with f_e = E/(k N) * #tokens with g_e > 0 (no gradient; the load-balancing
+                   refinement, Eq. 10-11; ``relu_lb=False`` gives the plain L1 norm, Eq. 9), divided by the number of ReLU
+                   layers.  lambda starts at ``relu_lambda0`` and is multiplied/divided by ``relu_alpha`` after every step by
+                   ``GPT.update_bias`` (Eq. 7), using the sparsity averaged over all ReLU layers; it never synchronises with
+                   the host.  Needs balance='none', seq_aux=0, z_loss=0, no capacity, no groups, router_init > 0 (zero logits
+                   give zero gates and zero gradients), fp32 router, none of the router-numerics options; no capture / keep /
+                   prob_tau, and not for expert parallelism, serving_study or monitoring (all raise).
     router_init    std of the router's initial weights; 0 = zeros (needed for exact upcycling, see upcycle.py)
 
 Dispatch is **dropless and grouped**: the N*k (token, expert) assignments are sorted by expert so every expert
@@ -108,6 +119,9 @@ class MoECfg:
     sinkhorn_log: bool = False      # router='sinkhorn' only: balance in the log domain (robust to underflowed scores)
     hash_vocab: int = 50304
     ec_capacity: float = 1.0        # router='expert_choice' only: tokens per expert c = ceil(N * top_k / E * ec_capacity)
+    relu_lambda0: float = 1e-8      # router='relu' only: initial L1 coefficient (ReMoE: 1e-8)
+    relu_alpha: float = 1.2         # router='relu' only: multiplicative step of the coefficient controller (ReMoE: 1.2)
+    relu_lb: bool = True            # router='relu' only: load-balancing refined L1 (Eq. 10) instead of the plain L1 (Eq. 9)
     recompute: bool = False         # rebuild the gathered tokens and expert activations in backward (Megatron recipe)
 
     def asdict(self):
@@ -212,6 +226,28 @@ def assignments_to_padded(tok, e, w, N, E, sentinel=SENTINEL):
     return idx, wp
 
 
+RELU_LAMBDA_BOUNDS = (1e-30, 1e6)       # numerical guards on the multiplicative controller; never reached in a healthy run
+
+
+def relu_reg(gates, k, lb=True):
+    """ReMoE regulariser of one layer for gates [N, E] (the ReLU outputs): the mean over tokens of sum_e f_e g_e, with
+    f_e = E / (k N) * #{tokens with g_e > 0}, which carries no gradient (Eq. 10-11).  lb=False is the plain L1 norm
+    mean_t sum_e g_te (Eq. 9).  The gradient on every active output is f_e / N (lb) or 1 / N (plain); inactive ones get 0."""
+    N, E = gates.shape
+    if not lb:
+        return gates.sum() / N
+    f = (gates.detach() > 0).sum(0).to(gates.dtype) * (E / (k * N))
+    return (gates * f).sum() / N
+
+
+def relu_lambda_update(lam, sparsity, n_tok, target, alpha):
+    """ReMoE Eq. 7:  lambda <- lambda * alpha ** sign(target - sparsity), all on the device (no host sync).  A step with no
+    training tokens (n_tok == 0) leaves lambda unchanged; the result is clamped to ``RELU_LAMBDA_BOUNDS``."""
+    factor = torch.exp(torch.sign(target - sparsity) * math.log(alpha))
+    new = torch.where(n_tok > 0, lam * factor, lam)
+    return new.clamp(*RELU_LAMBDA_BOUNDS)
+
+
 def grouped_mm_ok(device) -> bool:
     if device.type != 'cuda' or not hasattr(torch, '_grouped_mm'):
         return False
@@ -231,8 +267,16 @@ class MoE(nn.Module):
         super().__init__()
         s.c, s.C = c, C
         E, h = c.n_experts, c.d_expert
-        if c.router not in ('learned', 'hash', 'sinkhorn', 'expert_choice'):
+        if c.router not in ('learned', 'hash', 'sinkhorn', 'expert_choice', 'relu'):
             raise ValueError(f'unknown router {c.router!r}')
+        if c.router == 'relu':
+            bad = [n for n, v in (("balance != 'none'", c.balance != 'none'), ('seq_aux > 0', c.seq_aux > 0), ('z_loss > 0', c.z_loss > 0),
+                                  ('capacity_factor > 0', c.capacity_factor > 0), ('force_even', c.force_even), ('n_group > 0', c.n_group > 0),
+                                  ('router_init <= 0', c.router_init <= 0), ('router_fp32=False', not c.router_fp32),
+                                  ('router_in_norm / logit_norm / router_softcap', c.router_in_norm or c.logit_norm > 0 or c.router_softcap > 0),
+                                  ('relu_alpha <= 1', c.relu_alpha <= 1), ('relu_lambda0 <= 0', c.relu_lambda0 <= 0)) if v]
+            if bad:
+                raise ValueError("router='relu' does not combine with: " + ', '.join(bad))
         if c.router == 'expert_choice':
             if c.force_even or c.balance != 'none' or c.seq_aux > 0 or c.capacity_factor > 0 or c.n_group:
                 raise ValueError("router='expert_choice' needs balance='none', seq_aux=0 and no force_even, "
@@ -286,6 +330,11 @@ class MoE(nn.Module):
             s.register_buffer(name, torch.zeros(E), persistent=False)
         for name in ('log_dropped', 'log_entropy', 'log_z', 'log_n', 'log_assign', 'log_zero'):
             s.register_buffer(name, torch.zeros(()), persistent=False)
+        if c.router == 'relu':
+            s.register_buffer('relu_lambda', torch.tensor(float(c.relu_lambda0)))             # persistent: a resumed run keeps it
+            for name in ('relu_act', 'relu_tok', 'log_tok'):                                 # active gates / tokens since the last update (train only)
+                s.register_buffer(name, torch.zeros(()), persistent=False)
+            s.layer_scale = 1.0                                                              # 1 / number of ReLU layers, set by GPT
         s.aux = torch.zeros(())
         s._q_seeded = False       # quantile EMA is seeded with the first solve (not persisted: a resumed run reseeds)
         if c.aux_window > 1:      # per-forward expert counts of the previous W-1 passes, newest last; never saved
@@ -318,6 +367,17 @@ class MoE(nn.Module):
                 sb = lb.softmax(-1) if c.score == 'softmax' else torch.sigmoid(lb)
             logits, scores = lb.float(), sb.float()
         return logits, scores
+
+    def route_relu(s, xf):
+        """ReMoE router: logits [N, E] and gates = ReLU(logits), computed in fp32 (float64 for float64 inputs)."""
+        if s.prob_tau > 0 or s.keep is not None:
+            raise ValueError("router='relu' does not support prob_tau or keep")
+        if s.capture is not None:
+            raise ValueError("router='relu' does not support capture: the number of experts per token varies")
+        with torch.autocast(xf.device.type, enabled=False):
+            dt = torch.float64 if xf.dtype == torch.float64 else torch.float32
+            logits = F.linear(xf.to(dt), s.router.to(dt))
+        return logits, torch.relu(logits)
 
     def _ec_active(s):
         """Expert choice picks the experts only in training (or in a deliberately leaky eval); otherwise token choice."""
@@ -501,25 +561,37 @@ class MoE(nn.Module):
         N, E, k = B * T, c.n_experts, c.top_k
         xf = x.reshape(N, C)
         ec = s._ec_active()
+        relu = c.router == 'relu'
         if ec:      # expert choice (training): ragged (token, expert, weight) assignments, exactly cap tokens per expert
             logits, scores = s._router_scores(xf)
             tok_a, flat_e, flat_w = s.ec_assign(scores)
             ec_cap = tok_a.numel() // E
             counts = torch.full((E,), ec_cap, device=x.device, dtype=s.step_counts.dtype)      # known: no device read-back
+        elif relu:  # ReMoE: gates = ReLU(logits); the active (token, expert) pairs are the positive gates
+            logits, gates = s.route_relu(xf)
+            active = gates > 0
         else:
             logits, scores, idx, w = s.route(xf, tokens) if c.router == 'hash' else s.route(xf)
 
         with torch.no_grad():
-            if not ec:
+            if relu:
+                counts = active.sum(0).to(s.step_counts.dtype)
+            elif not ec:
                 counts = torch.bincount(idx.reshape(-1), minlength=E).to(s.step_counts.dtype)
             s.step_counts += counts
             s.log_counts += counts
-            if c.router != 'hash':
+            if c.router not in ('hash', 'relu'):
                 Pn = scores if c.score == 'softmax' else scores / scores.sum(-1, keepdim=True).clamp_min(1e-20)
                 s.log_entropy += -(Pn * Pn.clamp_min(1e-20).log()).sum(-1).mean().to(s.log_entropy.dtype)
                 s.log_z += torch.logsumexp(logits.float(), -1).pow(2).mean().to(s.log_z.dtype)
             s.log_n += 1
-            s.log_assign += tok_a.numel() if ec else N * k
+            s.log_assign += tok_a.numel() if ec else (counts.sum().to(s.log_assign.dtype) if relu else N * k)   # relu: the number of active gates
+            if relu:
+                s.log_tok += N
+                s.log_zero += (~active.any(-1)).sum().to(s.log_zero.dtype) / N          # share of tokens with no active expert
+                if s.training:
+                    s.relu_act += counts.sum().to(s.relu_act.dtype)
+                    s.relu_tok += N
             if ec:
                 hit = torch.zeros(N, device=tok_a.device, dtype=s.log_zero.dtype).index_add_(0, tok_a, torch.ones_like(tok_a, dtype=s.log_zero.dtype))
                 s.log_zero += (hit == 0).sum().to(s.log_zero.dtype) / N      # index_add_, not bincount: bincount reads its size back from the device
@@ -530,19 +602,32 @@ class MoE(nn.Module):
             else:
                 s.capture.append((idx.detach().to(torch.int16).cpu(), w.detach().float().cpu()))
 
-        if ec:
+        if relu:
+            s.aux = (s.relu_lambda * s.layer_scale * relu_reg(gates, k, c.relu_lb)) if s.training else logits.new_zeros(())
+        elif ec:
             s.aux = c.z_loss * torch.logsumexp(logits, -1).pow(2).mean() if s.training and c.z_loss > 0 else logits.new_zeros(())
         else:
             s.aux = s.balance_loss(logits, scores, idx, B, T) if s.training and c.router != 'hash' else logits.new_zeros(())
         mon = s.mon is not None and s.training
 
         # dispatch: k-major flattening, so within an expert all first choices come before second choices
-        if not ec:
+        cl = None
+        if relu:
+            # e-major flattening [E * N]: a stable sort that puts the active entries first keeps them sorted by expert,
+            # then by token.  The number of active entries comes from the host copy of the per-expert counts that every
+            # backend needs anyway, so this adds no synchronisation.
+            kept_counts = counts.long()
+            cl = kept_counts.tolist()
+            g_flat = gates.t().reshape(-1)
+            flat_w = g_flat * c.route_scale
+            order = torch.argsort((g_flat == 0).to(torch.uint8), stable=True)[:sum(cl)]
+        elif not ec:
             flat_e = idx.t().reshape(-1)
             flat_w = w.t().reshape(-1)
-        order = torch.argsort(flat_e, stable=True)
-        kept_counts = counts.long()
-        if c.capacity_factor > 0:
+        if not relu:
+            order = torch.argsort(flat_e, stable=True)
+            kept_counts = counts.long()
+        if c.capacity_factor > 0 and not relu:
             cap = math.ceil(N * k / E * c.capacity_factor)
             e_sorted = flat_e[order]
             starts = torch.cumsum(kept_counts, 0) - kept_counts
@@ -560,7 +645,8 @@ class MoE(nn.Module):
         wsel = flat_w[order]
         if s.track is not None:
             s.track['_w'] = wsel.detach()
-        cl = [ec_cap] * E if ec else kept_counts.tolist()
+        if cl is None:
+            cl = [ec_cap] * E if ec else kept_counts.tolist()
         s._mon_pending = mon
         if c.recompute and torch.is_grad_enabled():
             from torch.utils.checkpoint import checkpoint
@@ -572,9 +658,9 @@ class MoE(nn.Module):
         y = y.view(B, T, C)
         sh = s.shared(x) if s.shared is not None else None
         if mon:                   # monitoring only reads tensors that exist anyway; see moelab/monitoring.py
-            Pn = None if c.router == 'hash' else (scores if c.score == 'softmax' else scores / scores.sum(-1, keepdim=True).clamp_min(1e-20))
+            Pn = None if c.router in ('hash', 'relu') else (scores if c.score == 'softmax' else scores / scores.sum(-1, keepdim=True).clamp_min(1e-20))
             cap = math.ceil(N * k / E * c.capacity_factor) if c.capacity_factor > 0 and not ec else None
-            if ec:      # expert choice: no per-token top-k (idx, w are None), so the token-choice-only metrics are skipped
+            if ec or relu:      # no per-token top-k (idx, w are None), so the token-choice-only metrics are skipped
                 s.mon.observe(None, None, None, counts, B, T, s.aux, y, sh, None)
             else:
                 s.mon.observe(idx, w, Pn, counts, B, T, s.aux, y, sh, cap)
@@ -602,6 +688,9 @@ class MoE(nn.Module):
             err = cnt.mean() - cnt
             s.bias += c.bias_gamma * (torch.sign(err) if c.bias_update == 'sign' else err / cnt.mean())
         s.step_counts.zero_()
+        if c.router == 'relu':       # GPT.update_bias has already read the controller's sparsity from these
+            s.relu_act.zero_()
+            s.relu_tok.zero_()
 
     @torch.no_grad()
     def read_stats(s, reset=True):
@@ -612,15 +701,22 @@ class MoE(nn.Module):
             'counts': cnt.long().tolist(),
             'maxvio': float((cnt.max() - mean) / mean),
             'dead': int((cnt == 0).sum()),
-            'entropy': None if s.c.router == 'hash' else float(s.log_entropy) / n,   # no router distribution to measure
-            'z': None if s.c.router == 'hash' else float(s.log_z) / n,
+            'entropy': None if s.c.router in ('hash', 'relu') else float(s.log_entropy) / n,   # no router distribution to measure
+            'z': None if s.c.router in ('hash', 'relu') else float(s.log_z) / n,
             'dropped': float(s.log_dropped) / max(1.0, float(s.log_assign)),
             'zero_tok': float(s.log_zero) / n,                  # share of tokens with no expert (expert choice only)
             'bias_absmax': float(s.bias.abs().max()),
         }
+        if s.c.router == 'relu':
+            tok = max(1.0, float(s.log_tok))
+            out['active_mean'] = float(s.log_assign) / tok                  # experts per token, averaged over the window
+            out['sparsity'] = 1.0 - out['active_mean'] / s.c.n_experts      # the quantity the controller steers to 1 - k/E
+            out['relu_lambda'] = float(s.relu_lambda)
         if reset:
             for b in (s.log_counts, s.log_dropped, s.log_entropy, s.log_z, s.log_n, s.log_assign, s.log_zero):
                 b.zero_()
+            if s.c.router == 'relu':
+                s.log_tok.zero_()
         return out
 
     def n_params(s):

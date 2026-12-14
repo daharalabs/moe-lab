@@ -32,6 +32,9 @@ def enable_monitor(model, ranks=8, nodes=0):
     evenly over nodes).  ``ranks=0`` turns the rank metrics off; a rank count that does not divide the expert count, or a node
     count that does not divide the rank count, raises ValueError (it would otherwise silently drop the metrics)."""
     for m in model.moes():
+        if m.c.router == 'relu':
+            raise ValueError("monitoring does not support router='relu': the metrics and eval probes assume a fixed top-k "
+                             "per token (use the sparsity / active_mean / maxvio curve keys of the ReLU arms)")
         E = m.c.n_experts
         if ranks and E % ranks:
             raise ValueError(f'monitor_ranks={ranks} does not divide n_experts={E}; use a divisor or monitor_ranks=0')

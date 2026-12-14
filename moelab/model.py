@@ -18,7 +18,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 
-from .moe import MoE, MoECfg, SwiGLU
+from .moe import MoE, MoECfg, SwiGLU, relu_lambda_update
 
 
 @dataclass
@@ -102,6 +102,9 @@ class GPT(nn.Module):
         for m in s.modules():
             if isinstance(m, (nn.Linear, nn.Embedding)):
                 nn.init.normal_(m.weight, std=0.02)
+        if c.moe.router == 'relu' and s.moes():
+            for m in s.moes():
+                m.layer_scale = 1.0 / len(s.moes())            # ReMoE's 1/L in L_reg
         for b in s.blocks:
             nn.init.normal_(b.proj.weight, std=0.02 / math.sqrt(2 * c.n_layer))
             if isinstance(b.ffn, SwiGLU):
@@ -118,8 +121,22 @@ class GPT(nn.Module):
         return sum(m.aux for m in ms) if ms else torch.zeros(())
 
     def update_bias(s):
-        for m in s.moes():
+        ms = s.moes()
+        if ms and s.cfg.moe.router == 'relu':
+            s._relu_controller(ms)
+        for m in ms:
             m.update_bias()
+
+    @torch.no_grad()
+    def _relu_controller(s, ms):
+        """ReMoE Eq. 7-8: one lambda for the whole network, steered by the sparsity averaged over all ReLU layers and tokens
+        since the last update.  Must run before ``MoE.update_bias`` clears the accumulators.  No host sync."""
+        c = s.cfg.moe
+        act, tok = sum(m.relu_act for m in ms), sum(m.relu_tok for m in ms)
+        sparsity = 1.0 - act / (tok * c.n_experts).clamp_min(1.0)
+        new = relu_lambda_update(ms[0].relu_lambda, sparsity, tok, 1.0 - c.top_k / c.n_experts, c.relu_alpha)
+        for m in ms:
+            m.relu_lambda.copy_(new)
 
     def set_prob_tau(s, tau):
         for m in s.moes():

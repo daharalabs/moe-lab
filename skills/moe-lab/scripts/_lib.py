@@ -30,6 +30,8 @@ INFO = {
                         'router-numerics.md'),
     'shootout': ('Which balancer wins: quantile, linear-step bias, sigmoid+aux, softmax+z-loss, forced-even?', '20',
                  'balancer-shootout.md'),
+    'relu': ('Does ReLU routing with an adaptive L1 sparsity controller match top-k at the same average active experts?', '15',
+             'soft-moe-and-remoe.md'),
     'gran': ('Expert granularity at fixed active parameters.', '', 'expert-granularity.md'),
     'shared': ('How many shared experts?', '', 'shared-experts.md'),
     'densefirst': ('How many leading layers should stay dense?', '', 'dense-first-layers.md'),
