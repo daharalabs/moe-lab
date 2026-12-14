@@ -87,7 +87,7 @@ def test_study_values_equal_the_study_files(P):
 def test_cost_counts_only_runs_outside_the_original_study(P):
     orig = {Path(x).stem for x in (ROOT / 'results' / 'ORIGINAL_STUDY.txt').read_text().split()}
     new = [p for p in (ROOT / 'results' / 'full').glob('run_*.json') if p.stem not in orig and not p.stem.startswith('run_rt-sinkhorn') and not export_phase2.is_seedwave(p.stem[4:])
-           and p.stem[4:] != export_phase2.MONITOR_RUN]
+           and p.stem[4:] != export_phase2.MONITOR_RUN and not export_phase2.is_wave(p.stem[4:])]
     assert P['cost']['runs'] == len(new)
     assert P['cost']['cost_usd'] == pytest.approx(sum(json.loads(p.read_text())['cost_usd'] for p in new), abs=1e-5)
 
@@ -153,7 +153,8 @@ def test_each_phase2_claim_text_sits_in_its_own_section():
            ('ep.', ['Real expert parallelism: measured vs simulated', 'What it cost']), ('studies.', ['Placement and serving studies (#26, #27)']),
            ('cost.', ['What it cost']), ('shootout.', ['Balancer shootout (#20)']), ('muon.', ['Muon against AdamW (#22)']),
            ('dispatch.', ['Dispatch backends and capacity factor (#28)']), ('public.', ['Public models (#30)']),
-           ('sinkhorn.', ['Sinkhorn routing (#12)']), ('deletion.', ['Deletion tuning on an MoE (#13)']), ('noise.', ['Why so many results are inconclusive']),
+           ('sinkhorn.', ['Sinkhorn routing (#12)']), ('deletion.', ['Deletion tuning on an MoE (#13)']), ('noise.', ['Why so many results are inconclusive', 'What it cost']),
+           ('expert_choice.', ['Expert-choice routing (#11)']), ('remoe.', ['ReMoE: ReLU routing (#15)']),
            ('seedwave.', ['Seed wave: five seeds for the pre-registered comparisons', 'What it cost']),
            ('monitoring.', ['Monitoring metrics (#23): the first monitored run']),
            ('checks.', None),   # checks.: README wording that names a window or a definition; the sentence sits in any section
@@ -328,8 +329,8 @@ def test_deletion_equals_the_result_files_and_every_arm_is_one_seed(P):
 def test_seed_noise_pairs_and_pooled_sd(P):
     sys.path.insert(0, str(ROOT / 'tools'))
     import seed_noise
-    ps = seed_noise.pairs()
-    assert len(ps) == P['noise']['summary']['all']['n'] == len(P['noise']['pairs'])
+    ps = [p for p in seed_noise.pairs() if not export_phase2.is_wave(p['name'])]          # the published estimate: the five pairs of the expert-choice and ReMoE wave are listed apart
+    assert len(ps) == P['noise']['summary']['all']['n'] == len(P['noise']['pairs']) == 32
     assert all(p['name'] + '-s1' for p in ps) and {'bal-bias', 'bal-bias-seq', 'bal-aux-1e-3', 'dense', 'rt-hash', 'rt-sinkhorn'} <= {p['name'] for p in ps}
     d30 = [p['d'] for p in ps if p['tokens_m'] < 40]
     assert P['noise']['sigma'] == pytest.approx(np.sqrt(np.mean(np.square(d30) / 2)), abs=1e-6)

@@ -113,8 +113,9 @@ window.MOELAB_LEARN = {
    "issues": [
     11
    ],
-   "status": "implemented",
-   "pr": "PR #79",
+   "status": "results",
+   "pr": "Part II",
+   "verdict": "Selection effect is inconclusive at both capacity factors (-0.032 / -0.076 against the matched raw-gate control at capacity factor 1, -0.067 / -0.018 at capacity factor 2: lower on both seeds, all under 0.09). The raw-gate convention alone loses against renormalised gates (+0.230 / +0.093). Load is exactly even on the training path by construction; the train-evaluation measurements were not run.",
    "one": "Invert the choice: each expert picks its top-c tokens, so load is perfectly even by construction.",
    "idea": "Normal (token-choice) routing lets each token pick its experts, and load can end up uneven. Expert-choice flips it: each expert looks at all tokens in the batch and takes its best few. Every expert gets exactly the same number of tokens, so no balancing loss is needed. The catch is that some tokens may be picked by no expert, some by many, and in a language model an expert choosing among tokens of the same sequence peeks at the future.",
    "formula": "expert e takes the c = N·k/E highest-scoring tokens",
@@ -142,8 +143,9 @@ window.MOELAB_LEARN = {
    "issues": [
     15
    ],
-   "status": "implemented",
-   "pr": "PR #80",
+   "status": "results",
+   "pr": "Part II",
+   "verdict": "Inconclusive on loss (+0.085 / +0.063 against sign bias) because the sparsity target was missed on seed 0 (0.929 against 0.875); the controller's coefficient reached its floor on both seeds and the load is far less even than with sign bias (MaxVio 26.0 / 17.2 against 1.2 / 1.7). Soft MoE was not trained.",
    "one": "Make routing differentiable: Soft MoE mixes all tokens into slots (and leaks the future); ReMoE uses ReLU gates and stays causal.",
    "idea": "Top-k selection is a hard, non-differentiable choice. Two ways around it. Soft MoE never selects: each expert slot receives a weighted average of all tokens, which is fully smooth but mixes tokens together and so cannot be used for causal language modelling. ReMoE replaces the softmax-then-top-k with a ReLU: an expert is active when its logit is positive and silent otherwise, so the choice is smooth, per-token and causal.",
    "formula": "ReMoE: gᵢ = ReLU(ℓᵢ); sparsity pushed to a target by an adaptive L1 term",

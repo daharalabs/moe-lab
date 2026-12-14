@@ -39,15 +39,13 @@ def table_cost_pairs():
 
 def test_cost_guard_figures_quoted_in_the_readme_equal_the_registry():
     assert f'cost guard\'s \\${guard("router-numerics"):.2f}' in SEC
-    assert f'cost-guard ceiling \\${guard("ec", "ec-ctl"):.2f}' in SEC
     assert f'cost guard says \\${guard("mod", "mod-refs"):.2f}' in SEC
 
 
 def test_every_estimate_range_covers_the_cost_guard_and_the_mean_run_cost():
     ranges = table_cost_pairs()
-    assert len(ranges) == 7
-    guards = {'Router numerics': guard('router-numerics'), 'Expert-choice': guard('ec', 'ec-ctl'), 'ReMoE': guard('relu'),
-              'Mixture-of-Depths': guard('mod', 'mod-refs')}
+    assert len(ranges) == 5                                                   # expert choice and ReMoE left the table when their runs finished
+    guards = {'Router numerics': guard('router-numerics'), 'Mixture-of-Depths': guard('mod', 'mod-refs')}
     for name, g in guards.items():
         lo, hi = next(v for k, v in ranges.items() if k.startswith(name))
         assert g <= 1.3 * hi, (name, lo, hi, g)                       # the guard carries a 1.3 margin: it may sit above the range, never far above
@@ -90,7 +88,7 @@ def test_capacity_window_and_sentence_match_the_results_file():
 def test_pull_request_numbers_cited_by_the_page_data_are_cited_in_the_readme():
     js = (ROOT / 'docs' / 'learn.js').read_text(encoding='utf-8')
     cited = {int(n) for pr in re.findall(r'"pr": "([^"]*)"', js) for n in re.findall(r'PR #(\d+)', pr)}
-    assert {77, 79, 80, 81, 82, 83} <= cited
+    assert {77, 81, 82, 83} <= cited                                           # 79 and 80 (expert choice, ReMoE) now have results: cited as 'Part II'
     for n in cited:
         assert f'/pull/{n})' in README, f'PR #{n} is cited in docs/learn.js but has no link in the README'
     for item in re.findall(r'\{\s*"id": "([\w\-]+)".*?"status": "(\w+)",\s*"pr": "([^"]*)"', js, re.S):

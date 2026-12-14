@@ -47,7 +47,8 @@ def run_view(r):
         'tok_per_s': r['tok_per_s'], 'peak_gib': r['peak_mem_bytes'] / 2 ** 30, 'wall_s': r['wall_s'],
         'cost_usd': r['cost_usd'], 'gpu': r['gpu'], 't0': r['t0'], 't_end': r['t_end'],
         'curve': {k: [r4(cur[k][i]) if k != 'tokens' else cur[k][i] for i in idx] for k in
-                  ('tokens', 'loss', 'aux', 'gnorm', 'rgnorm', 'maxvio', 'maxvio_max', 'dead', 'entropy', 'z', 'dropped')},
+                  ('tokens', 'loss', 'aux', 'gnorm', 'rgnorm', 'maxvio', 'maxvio_max', 'dead', 'entropy', 'z', 'dropped')
+                  + tuple(k for k in ('sparsity',) if k in cur)},   # ReMoE's achieved sparsity: present only in the ReLU runs, so every other run exports as before
         'evals': {'tokens': r['evals']['tokens'], 'val': r['evals']['val'], 'family_sim': fam},
         'seam': r['seam'], 'samples': r.get('samples', []),
     }

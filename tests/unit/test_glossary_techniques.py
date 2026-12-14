@@ -29,7 +29,8 @@ README = (ROOT / 'README.md').read_text(encoding='utf-8')
 D = torch.float64
 GROUPS = {'g10': 'Newer techniques', 'g11': 'Monitoring metrics'}
 NEW = [e for e in DATA['entries'] if e['group'] in GROUPS]
-MEASURED = {'mon-ref'}      # the monitored reference run has a result file (results/full/ana_mon_ref.json); its entries say 'measured once'
+MEASURED = {'mon-ref', 'ec-cf1', 'ec-cf2', 'ec-ctl-k8', 'ec-ctl-k16', 'rt-relu-s1'}   # arms that have result files: the monitored reference run (its entries say 'measured once') and the expert-choice and ReMoE wave
+MEASURED_ENTRIES = {'remoe-relu-routing'}      # a newer-technique entry that now reports a result (README, ReMoE: ReLU routing (#15))
 
 
 def field(slug, name='Worked example'):
@@ -52,7 +53,7 @@ def f4(x):
 
 # ------------------------------------------------------------------ structure and honesty of the status
 def test_two_new_groups_and_their_entry_count():
-    assert [g['title'] for g in DATA['groups'][-2:]] == ['Newer techniques (implemented, not run yet)',
+    assert [g['title'] for g in DATA['groups'][-2:]] == ['Newer techniques (implemented; ReMoE run, the rest not run yet)',
                                                          'Monitoring metrics (issue #23, partly run)']
     assert len(NEW) == 23 and len(E) == 141
     assert '141 entries' in (ROOT / 'docs' / 'GLOSSARY.md').read_text(encoding='utf-8')
@@ -61,6 +62,9 @@ def test_two_new_groups_and_their_entry_count():
 def test_new_entries_say_not_run_yet_or_not_implemented():
     for e in NEW:
         where = ' '.join(e['f'][4:5] + e['f'][1:2] + e['f'][3:4]).lower()
+        if e['id'] in MEASURED_ENTRIES:
+            assert 'inconclusive' in where and 'sparsity target' in where, e['term']
+            continue
         if e['id'] == 'max-attention-logit-and-routing-trace-not-implemented':
             assert e['f'][6].lower().startswith('none') and 'not implemented' in e['f'][1].lower()
             continue
@@ -238,7 +242,7 @@ def test_readme_table_matches_the_arm_registry():
     runs = set(experiments.all_runs())
     results = {Path(f).stem[4:] for f in glob.glob(str(ROOT / 'results' / 'full' / 'run_*.json'))}
     rows = table_rows()
-    assert len(rows) == 7
+    assert len(rows) == 5
     total = 0
     for r in rows:
         tech, issue, arm_cell, n_runs, cost, cmd = r
@@ -255,11 +259,11 @@ def test_readme_table_matches_the_arm_registry():
             if tok in runs:
                 assert tok in names or tok + '-s1' in names, (tech, tok)
         total += int(n_runs) if 'minimal slice' not in tech else 0
-    assert total == 48 and 'is 48 runs' in readme_section()                # 49 before mon-ref ran
-    lows = [5.4, 3.0, 0.7, 2.3, 8.4, 0.34]
-    highs = [5.55, 4.5, 1.8, 2.8, 9.9, 0.34]
-    assert 20 <= sum(lows) < 21 and 24 <= sum(highs) < 25                # "about $20 to $25" (24.89 at the top)
-    assert 'about \\$20 to \\$25' in readme_section()
+    assert total == 38 and 'is 38 runs' in readme_section()                # 48 before the expert-choice and ReMoE runs (8 + 2) left the table
+    lows = [5.4, 2.3, 8.4, 0.34]
+    highs = [5.55, 2.8, 9.9, 0.34]
+    assert 16 <= sum(lows) < 17 and 18 <= sum(highs) < 19                # "about $16 to $19" (16.44 and 18.59)
+    assert 'about \\$16 to \\$19' in readme_section()
 
 
 def test_readme_arm_names_all_exist():
@@ -271,7 +275,7 @@ def test_readme_arm_names_all_exist():
 
 def test_readme_costs_match_the_pull_request_figures():
     sec = readme_section()
-    for s in ('about \\$5.4 to \\$5.5', 'cost guard\'s \\$5.55', 'about \\$3 to \\$4.5', '\\$4.87', 'about \\$0.7 to \\$1.8', 'about \\$2.3 to \\$2.8', '\\$1.74',
+    for s in ('about \\$5.4 to \\$5.5', 'cost guard\'s \\$5.55', 'about \\$2.3 to \\$2.8', '\\$1.74',
               'about \\$2.6 to \\$3.1', 'about \\$8.4 to \\$9.9', 'about \\$0.34'):
         assert s in sec, s
     assert round(16 * 0.34, 1) == 5.4 and round(3.53 + 1.34, 2) == 4.87 and round(0.94 + 0.80, 2) == 1.74

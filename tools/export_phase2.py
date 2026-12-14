@@ -440,6 +440,14 @@ def is_seedwave(name):
 
 
 MONITOR_RUN = 'mon-ref'   # the monitored reference run (issue #23): its own cost block, not part of the phase-2a total
+# The expert-choice (#11) and ReMoE (#15) wave: 10 runs, seeds 0 and 1 of these five arms.  They have their own cost blocks, are left out of the
+# phase-2a total, the pooled seed-noise estimate and the logged mean per run (all published before the wave), and are reported in the blocks below.
+WAVE_ARMS = ('ec-cf1', 'ec-cf2', 'ec-ctl-k8', 'ec-ctl-k16', 'rt-relu')
+EC_ARMS = WAVE_ARMS[:4]
+
+
+def is_wave(name):
+    return re.sub(r'-s1$', '', name) in WAVE_ARMS
 
 
 def _cost_of(rs):
@@ -460,7 +468,7 @@ def build_cost():
     orig = {Path(x).stem[len('run_'):] for x in (ROOT / 'results' / 'ORIGINAL_STUDY.txt').read_text().split() if x}
     new = [run(Path(p).stem[len('run_'):]) for p in sorted(glob.glob(str(R / 'run_*.json')))
            if Path(p).stem[len('run_'):] not in orig and not Path(p).stem.startswith('run_rt-sinkhorn') and not is_seedwave(Path(p).stem[len('run_'):])
-           and Path(p).stem[len('run_'):] != MONITOR_RUN]
+           and Path(p).stem[len('run_'):] != MONITOR_RUN and not is_wave(Path(p).stem[len('run_'):])]
     grp = lambda r: 'shootout' if r['name'].startswith('sh-') else 'muon' if r['name'].startswith('opt-muon') else 'earlier'  # noqa: E731
     hdr = [json.loads(x) for x in (ROOT / 'results' / 'dispatch' / 'run1.jsonl').read_text().splitlines() if '"header"' in x]
     pub = {n: J(ROOT / 'results' / 'public' / n / f'{n}_study.json') for n in PUBLIC}
@@ -468,7 +476,10 @@ def build_cost():
                 **{n: dict(gpu=d['gpu'], seconds=r6(d['timing_s']['total']), cost_usd=None) for n, d in pub.items()})
     sink = [run('rt-sinkhorn'), run('rt-sinkhorn-s1')]
     return dict(**_cost_of(new), by_group={k: _cost_of([r for r in new if grp(r) == k]) for k in ('earlier', 'shootout', 'muon')},
-                sinkhorn=_cost_of(sink), monitor=_cost_of([run(MONITOR_RUN)]), jobs_without_recorded_cost=jobs)
+                sinkhorn=_cost_of(sink), monitor=_cost_of([run(MONITOR_RUN)]),
+                expert_choice=dict(**_cost_of([run(a + s) for a in EC_ARMS for s in ('', '-s1')]),
+                                   by_arm={a: r6(sum(run(a + s)['cost_usd'] for s in ('', '-s1'))) for a in EC_ARMS}),
+                remoe=_cost_of([run('rt-relu'), run('rt-relu-s1')]), jobs_without_recorded_cost=jobs)
 
 
 
@@ -632,7 +643,8 @@ def build_deletion():
 # ---------------------------------------------------------------- why so many results are inconclusive: seed noise and seeds needed
 def build_noise(t, shoot, mu, sk):
     import seed_noise as N
-    ps = N.pairs()
+    allpairs = N.pairs()
+    ps = [p for p in allpairs if not is_wave(p['name'])]          # the pooled SD stays the published 29 + 3 pairs; the wave's own pairs are listed below
     summ = N.summary(ps)
     sigma = summ['horizon30m']['sd']
     comps = []
@@ -659,9 +671,15 @@ def build_noise(t, shoot, mu, sk):
     for key, label in (('aux', 'Sinkhorn vs softmax + aux (#12)'), ('bias', 'Sinkhorn vs sign bias (#12)')):
         add(f'sinkhorn-{key}', label, sk['vs'][key]['dval'], sk['vs'][key]['loss_verdict'])
     cost = [J(p)['cost_usd'] for p in sorted(glob.glob(str(R / 'run_*.json'))) if abs(J(p)['steps'] * J(p)['tokens_per_step'] - 30e6) < 2e6 and J(p)['gpu'].startswith('NVIDIA H100')
-            and not is_seedwave(Path(p).stem[len('run_'):]) and Path(p).stem[len('run_'):] != MONITOR_RUN]   # the monitored run does extra work per step
+            and not is_seedwave(Path(p).stem[len('run_'):]) and Path(p).stem[len('run_'):] != MONITOR_RUN   # the monitored run does extra work per step
+            and not is_wave(Path(p).stem[len('run_'):])]
+    wave = [p for p in allpairs if is_wave(p['name'])]
+    d30w = [p['d'] for p in allpairs if p['tokens_m'] < 40]
+    wave_cost = [J(R / f'run_{a}{s}.json')['cost_usd'] for a in WAVE_ARMS for s in ('', '-s1')]
     power = {f'{d:g}'.replace('.', 'p'): r6(N.rule_power(sigma, d)) for d in (0.03, 0.05, 0.09, 0.15, 0.3)}
-    return dict(pairs=ps, summary=summ, sigma=r6(sigma), delta_sd=r6(sigma * np.sqrt(2)), z=N.Z, usd_per_run=N.USD_PER_RUN, logged_usd_per_run_h100_30m=r6(np.mean(cost)),
+    return dict(wave_pairs=wave, sigma_with_wave=r6(N.pooled_sd(d30w)), n30_with_wave=len(d30w),
+                logged_usd_per_run_h100_30m_with_wave=r6(np.mean(cost + wave_cost)), logged_runs_h100_30m_with_wave=len(cost) + len(wave_cost),
+                pairs=ps, summary=summ, sigma=r6(sigma), delta_sd=r6(sigma * np.sqrt(2)), z=N.Z, usd_per_run=N.USD_PER_RUN, logged_usd_per_run_h100_30m=r6(np.mean(cost)),
                 logged_runs_h100_30m=len(cost), comparisons=comps, rule_power=power,
                 margins={f'{m:g}'.replace('.', 'p'): r6(N.seeds_needed(sigma, m)) for m in (0.09, 0.05, 0.03)},
                 needed_over_two=sum(c['seeds_per_arm'] > 2 for c in comps), resolved_with_two=sum(c['seeds_per_arm'] <= 2 for c in comps),
@@ -670,8 +688,127 @@ def build_noise(t, shoot, mu, sk):
                 resolved_by_rule=sum(c['resolved_by_rule'] for c in comps))
 
 
+# ---------------------------------------------------------------- #11 expert choice and #15 ReMoE (results/full run_ec-*, run_rt-relu*)
+def _rows(n):
+    return [json.loads(x) for x in (ROOT / 'logs' / 'full' / f'{n}.jsonl').read_text().splitlines() if x.strip()]
+
+
+def _ext(n):
+    """run() plus what the wave's blocks need: validation minus final training loss, the share of tokens with no expert (mean of the last 20
+    logged values of curve['zero_tok']; None where the run does not log it) and its largest per-layer value over the same 20 logs, dead experts
+    at the last log and the largest value over the last 20 logs."""
+    d = J(R / f'run_{n}.json')
+    c = d['curve']
+    r = run(n)
+    r['val_train_gap'] = r6(d['final_val'] - d['final_train'])
+    r['dead_max_last20'] = int(max(c['dead'][-20:]))
+    zt = c.get('zero_tok')
+    r['zero_tok'] = r6(np.mean(zt[-20:])) if zt else None
+    if zt:
+        per = np.array([[l['zero_tok'] for l in x['layers']] for x in _rows(n)[-20:]]).mean(0)
+        r['zero_tok_layer_max'] = r6(per.max())
+        r['zero_tok_layer_argmax'] = int(per.argmax())
+    return r
+
+
+def mech_zero(base, arm):
+    """Like mech(), for a lower-is-better metric that can be exactly 0 (expert-choice MaxVio is 0 by construction): per seed the ratio base / arm,
+    None where the arm value is 0 and the base is not (an unbounded ratio, counted as 2x lower), 1 where both are 0 (no change).  counts = the
+    change is at least 2x in the same direction on both seeds; direction 'lower' (arm better), 'higher' (arm worse) or 'none'."""
+    lo, hi, rs = [], [], []
+    for b, a in zip(base, arm):
+        if a == 0:
+            rs.append(None if b > 0 else 1.0)
+            lo.append(b > 0)
+            hi.append(False)
+        else:
+            rs.append(r6(b / a))
+            lo.append(b / a >= 2)
+            hi.append(b / a <= 0.5)
+    return dict(ratio=rs, counts=all(lo) or all(hi), direction='lower' if all(lo) else 'higher' if all(hi) else 'none', arm_zero=[a == 0 for a in arm])
+
+
+def _pair(arm, base, key):
+    """One comparison, seed-matched: arm and base are run names of seed 0 (seed 1 = name + '-s1')."""
+    a, b = [_ext(arm), _ext(arm + '-s1')], [_ext(base), _ext(base + '-s1')]
+    d = [r6(x['val'] - y['val']) for x, y in zip(a, b)]
+    return dict(id=key, arm=arm, base=base, dval=d, loss_verdict=loss_verdict(*d), dval_mean=r6(sum(d) / 2),
+                maxvio=mech_zero([x['maxvio'] for x in b], [x['maxvio'] for x in a]),
+                dead=mech_zero([x['dead'] for x in b], [x['dead'] for x in a]),
+                gap_ratio=[r6(x['val_train_gap'] / y['val_train_gap']) for x, y in zip(a, b)],
+                tok_s_ratio=[r6(x['tok_s'] / y['tok_s']) for x, y in zip(a, b)], peak_gib_ratio=[r6(x['peak_gib'] / y['peak_gib']) for x, y in zip(a, b)])
+
+
+def build_expert_choice():
+    """Expert choice (#11): the pre-declared comparisons of docs/learn/expert-choice.md under the two-seed pass rule.  selection = ec-cf1 against the
+    raw-gate token-choice control ec-ctl-k8 and ec-cf2 against the compute-matched control ec-ctl-k16; gate = the gate convention alone (control
+    against the renormalised softmax + aux baseline); context = every arm against the renormalised baselines, which also change the gate convention.
+    MaxVio is the training-path value (0 by construction for expert choice); the route-mismatch and leaky-loss measurements were not run (no GPU job)."""
+    names = [a + s for a in EC_ARMS for s in ('', '-s1')]
+    out = dict(runs={n: _ext(n) for n in names}, baselines={n: _ext(n) for n in ('bal-aux-1e-3', 'bal-aux-1e-3-s1', 'bal-bias', 'bal-bias-s1')})
+    out['pairs'] = {k: _pair(a, b, k) for k, a, b in (
+        ('cf1_vs_k8', 'ec-cf1', 'ec-ctl-k8'), ('cf2_vs_k16', 'ec-cf2', 'ec-ctl-k16'),
+        ('gate_k8_vs_aux', 'ec-ctl-k8', 'bal-aux-1e-3'), ('gate_k16_vs_aux', 'ec-ctl-k16', 'bal-aux-1e-3'),
+        ('cf1_vs_aux', 'ec-cf1', 'bal-aux-1e-3'), ('cf1_vs_bias', 'ec-cf1', 'bal-bias'),
+        ('cf2_vs_aux', 'ec-cf2', 'bal-aux-1e-3'), ('cf2_vs_bias', 'ec-cf2', 'bal-bias'))}
+    out['seed_gap'] = {a: r6(out['runs'][a + '-s1']['val'] - out['runs'][a]['val']) for a in EC_ARMS}
+    out['seed_gap'].update({a: r6(out['baselines'][a + '-s1']['val'] - out['baselines'][a]['val']) for a in ('bal-aux-1e-3', 'bal-bias')})
+    out['gpus'] = sorted({r['gpu'] for r in out['runs'].values()})
+    out['not_run'] = ['route_mismatch', 'loss_gap', 'leak_fraction (checkpoint eval)']
+    out['checkpoints_local'] = False
+    return out
+
+
+RELU_BAND = 0.05           # pre-declared tolerance (docs/learn/soft-moe-and-remoe.md): last-third sparsity within 0.05 of the target 1 - k/E
+
+
+def _relu_run(n):
+    d = J(R / f'run_{n}.json')
+    c = d['curve']
+    tok = np.array(c['tokens'], float)
+    third = tok >= tok[-1] * 2 / 3                                   # the log points of the last third of training (20M tokens to the end)
+    s = np.array(c['sparsity'], float)
+    lam = np.array(c['relu_lambda'], float)
+    floor = lam <= 1.0000001e-30                                       # the controller's clamp (moelab/moe.py): lambda cannot go lower
+    tgt = 1 - d['cfg']['top_k'] / d['cfg']['n_experts']
+    rows = _rows(n)[-20:]
+    per = lambda k: np.array([[l[k] for l in x['layers']] for x in rows]).mean(0)       # noqa: E731
+    r = _ext(n)
+    act = per('active_mean')
+    r.update(sparsity_last_third=r6(s[third].mean()), sparsity_last_third_min=r6(s[third].min()), sparsity_last_third_max=r6(s[third].max()),
+             third_points=int(third.sum()), sparsity_final=r6(s[-1]), sparsity_peak=r6(s.max()), sparsity_peak_tokens=int(tok[int(s.argmax())]),
+             target=r6(tgt), off_target=r6(s[third].mean() - tgt), hits_target=bool(abs(s[third].mean() - tgt) <= RELU_BAND),
+             active_per_token=r6(d['cfg']['n_experts'] * (1 - s[third].mean())),
+             sparsity_first=r6(s[0]), first_over_target_tokens=int(tok[int(np.argmax(s > tgt))]), lambda_max_tokens=int(tok[int(lam.argmax())]),
+             lambda_max=float(lam.max()), lambda_final=float(lam[-1]), lambda_floor_points=int(floor.sum()), log_points=len(lam),
+             lambda_floor_first_tokens=int(tok[int(np.argmax(floor))]) if floor.any() else None,
+             layer_sparsity=[r6(x) for x in per('sparsity')], layer_active=[r6(x) for x in act], layer_zero_tok=[r6(x) for x in per('zero_tok')],
+             layer_maxvio=[r6(x) for x in per('maxvio')], layer_dead=[r6(x) for x in per('dead')],
+             layers_under_half_expert=int((act < 0.5).sum()), layers_over_8_experts=int((act > 8).sum()), layers=len(act))
+    return r
+
+
+def build_remoe():
+    """ReMoE (#15): the pre-declared reading of docs/learn/soft-moe-and-remoe.md.  'hits target' = sparsity averaged over the last third of training
+    within 0.05 of 1 - k/E on EVERY seed; a miss is read as inconclusive, never as a loss for ReMoE.  Loss: the two-seed pass rule against bal-bias
+    (the baseline the page names) and, as context, bal-aux-1e-3.  The mechanism metrics are MaxVio and dead experts (last log), the controller's
+    lambda and the per-layer sparsity.  ReLU layers have no fixed k, so MaxVio is computed from active-gate counts (see moelab/moe.py)."""
+    seeds = [_relu_run('rt-relu'), _relu_run('rt-relu-s1')]
+    hits = [x['hits_target'] for x in seeds]
+    out = dict(seeds=seeds, hits_target=hits, hits_all=all(hits), target=seeds[0]['target'], band=RELU_BAND, vs={}, baselines={})
+    for key, base in (('bias', 'bal-bias'), ('aux', 'bal-aux-1e-3')):
+        p = _pair('rt-relu', base, f'relu_vs_{key}')
+        p['verdict'] = p['loss_verdict'] if all(hits) else 'inconclusive'          # a sparsity miss is read as inconclusive
+        out['vs'][key] = p
+        out['baselines'][key] = [_ext(base), _ext(base + '-s1')]
+    out['seed_gap'] = r6(seeds[1]['val'] - seeds[0]['val'])
+    out['gpus'] = sorted({x['gpu'] for x in seeds})
+    out['checkpoints_local'] = False
+    return out
+
+
 # ---------------------------------------------------------------- scoreboard
-def build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw):
+def build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw, ec, rm):
     f = lambda v, d=3: f'{v:+.{d}f}'  # noqa: E731
     A = lambda k, a: t[k]['arms'][a]  # noqa: E731
     rows = []
@@ -818,6 +955,32 @@ def build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw):
                     'shared-rs2.5': ('#18', 'Does one shared expert with routed scale 2.5 lower the loss?')}[c['arm']]
         add(f"seedwave-{c['arm']}", issue, f"Pre-registered, 5 seeds: {q}", v,
             f"Δval {f(c['mean_delta'])} [{f(c['ci_lo'])}, {f(c['ci_hi'])}] (Welch 95% interval of arm minus {c['baseline']}, 5 seeds each)", 'seedwave')
+    # ---- #11 expert choice: the pre-declared comparisons (docs/learn/expert-choice.md) against the matched raw-gate controls
+    P_ = ec['pairs']
+    rr = ec['runs']
+    for k, ctl, nm in (('cf1_vs_k8', 'ec-ctl-k8', 'at capacity factor 1 change the loss against the matched raw-gate top-8 token-choice control (ec-ctl-k8)'),
+                       ('cf2_vs_k16', 'ec-ctl-k16', 'at capacity factor 2 change the loss against the compute-matched raw-gate top-16 token-choice control (ec-ctl-k16)')):
+        x = P_[k]
+        add(f"ec-{k.split('_')[0]}", '#11', f'Does expert choice {nm}, on the causal evaluation?', x['loss_verdict'],
+            f"Δval {f(x['dval'][0])} / {f(x['dval'][1])} against {ctl} (lower on both seeds, but both under 0.09); the leaky-versus-causal measurement was not run", 'expert_choice')
+    g = P_['gate_k8_vs_aux']
+    add('ec-gate', '#11', 'Do raw gates (no renormalisation of the kept scores) change the loss of softmax + aux top-8 token choice?', g['loss_verdict'],
+        f"Δval {f(g['dval'][0])} / {f(g['dval'][1])} (ec-ctl-k8 against bal-aux-1e-3, one change: norm_topk); seed 1 clears 0.09 by {g['dval'][1] - THRESH:.3f}", 'expert_choice')
+    k8, k16 = P_['cf1_vs_k8'], P_['cf2_vs_k16']
+    add('ec-mech', '#11', 'Does the expert-choice training path even out expert load at least 2× better than token choice with an aux loss?',
+        'wins' if k8['maxvio']['direction'] == k16['maxvio']['direction'] == 'lower' else 'inconclusive',
+        f"MaxVio {rr['ec-cf1']['maxvio']:.3f} / {rr['ec-cf1-s1']['maxvio']:.3f} (cf1) against {rr['ec-ctl-k8']['maxvio']:.3f} / {rr['ec-ctl-k8-s1']['maxvio']:.3f} (ec-ctl-k8), "
+        f"{rr['ec-cf2']['maxvio']:.3f} / {rr['ec-cf2-s1']['maxvio']:.3f} (cf2) against {rr['ec-ctl-k16']['maxvio']:.3f} / {rr['ec-ctl-k16-s1']['maxvio']:.3f} (ec-ctl-k16); "
+        'zero by construction on the training path; the serving path was not measured', 'expert_choice')
+    # ---- #15 ReMoE: loss gated by the sparsity target, and the load mechanism
+    b, a = rm['vs']['bias'], rm['seeds']
+    add('relu-loss', '#15', 'Does ReMoE (ReLU routing, sparsity target 0.875) match the loss of sign bias, with the sparsity on target?', b['verdict'],
+        f"Δval {f(b['dval'][0])} / {f(b['dval'][1])} against bal-bias; achieved sparsity {a[0]['sparsity_last_third']:.3f} / {a[1]['sparsity_last_third']:.3f} over the last third "
+        f"(seed 0 outside the 0.05 band, so inconclusive by the pre-declared rule)" if not rm['hits_all'] else f"Δval {f(b['dval'][0])} / {f(b['dval'][1])} against bal-bias; sparsity on target", 'remoe')
+    add('relu-mech', '#15', 'Does ReMoE keep expert load as even as sign bias?', 'loses' if b['maxvio']['direction'] == 'higher' else 'inconclusive',
+        f"MaxVio {a[0]['maxvio']:.3f} / {a[1]['maxvio']:.3f} against {rm['baselines']['bias'][0]['maxvio']:.3f} / {rm['baselines']['bias'][1]['maxvio']:.3f}; dead experts at the last log "
+        f"{a[0]['dead']} / {a[1]['dead']} against {rm['baselines']['bias'][0]['dead']} / {rm['baselines']['bias'][1]['dead']}; lambda sat at its floor from "
+        f"{a[0]['lambda_floor_first_tokens'] / 1e6:.1f}M tokens on both seeds", 'remoe')
     assert all(x['verdict'] != 'check' for x in rows), [x for x in rows if x['verdict'] == 'check']
     rows.sort(key=lambda x: int(x['issue'][1:]))
     return rows
@@ -859,8 +1022,10 @@ def build():
     st = build_studies()
     shoot, mu, dp, pub = build_shootout(), build_muon(), build_dispatch(), build_public()
     sk, dl = build_sinkhorn(), build_deletion()
+    ec, rm = build_expert_choice(), build_remoe()
     sw = build_seedwave()
     noise = build_noise(t, shoot, mu, sk)
+    ec['seed_noise_sd'], rm['seed_noise_sd'] = noise['sigma'], noise['sigma']
     # the runs that were not run, at the logged mean of a 30M-token H100 run (an estimate, never a billed amount)
     sw['cost']['remaining_estimate_usd'] = r6(sw['runs_not_run'] * noise['logged_usd_per_run_h100_30m'])
     sw['cost']['mean_logged_usd_per_run'] = r6(sw['cost']['cost_usd'] / sw['cost']['runs'])        # this wave's own logged mean
@@ -870,8 +1035,8 @@ def build():
     return dict(
         rule=dict(threshold=THRESH, text='A loss difference counts if |dval| > 0.09 and both seeds agree in sign; a mechanism metric counts if it changes at least 2x on both seeds.',
                   maxvio='mean of the last 20 logged values of the layer-averaged MaxVio'),
-        train=t, ep=ep, studies=st, shootout=shoot, muon=mu, dispatch=dp, public=pub, sinkhorn=sk, deletion=dl, noise=noise,
-        cost=build_cost(), seedwave=sw, monitoring=build_monitoring(), checks=build_checks(), facts=build_facts(), scoreboard=build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw))
+        train=t, ep=ep, studies=st, shootout=shoot, muon=mu, dispatch=dp, public=pub, sinkhorn=sk, deletion=dl, noise=noise, expert_choice=ec, remoe=rm,
+        cost=build_cost(), seedwave=sw, monitoring=build_monitoring(), checks=build_checks(), facts=build_facts(), scoreboard=build_scoreboard(t, ep, st, shoot, mu, dp, pub, sk, dl, sw, ec, rm))
 
 
 def main():

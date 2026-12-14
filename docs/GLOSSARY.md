@@ -81,7 +81,9 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 | Deletion tuning on an MoE (#13) | [Deletion tuning](#deletion-tuning), [Wanda score](#wanda-score), [Eta (deletion fraction)](#eta-deletion-fraction), [One-shot vs trained](#one-shot-vs-trained), [Full fine-tuning](#full-fine-tuning), [Jaccard overlap](#jaccard-overlap), [Spearman correlation](#spearman-correlation) |
 | Technique guide | [Expert-choice routing](#expert-choice-routing) |
 | Monitoring metrics (#23): the first monitored run | [MaxVio scopes (micro-batch and per-sequence)](#maxvio-scopes-micro-batch-and-per-sequence), [MaxVio noise floor](#maxvio-noise-floor), [Selected-weight statistics](#selected-weight-statistics), [Top-k mass](#top-k-mass), [Parameter norm and zero-gradient fraction](#parameter-norm-and-zero-gradient-fraction), [Per-layer auxiliary loss](#per-layer-auxiliary-loss), [Expert output-norm ratios](#expert-output-norm-ratios), [Simulated per-rank load (rank MaxVio)](#simulated-per-rank-load-rank-maxvio), [Fan-out (distinct units per token)](#fan-out-distinct-units-per-token), [Uniform reference (forced-uniform comparison)](#uniform-reference-forced-uniform-comparison) |
-| Implemented, not run yet (needs GPU time) | [ReMoE (ReLU routing)](#remoe-relu-routing), [Soft MoE](#soft-moe), [Mixture-of-Depths (MoD)](#mixture-of-depths-mod), [StableMoE router freeze](#stablemoe-router-freeze), [Routing fluctuation](#routing-fluctuation), [Multi-token prediction (MTP)](#multi-token-prediction-mtp), [Router soft-cap](#router-soft-cap), [Router input and logit normalisation](#router-input-and-logit-normalisation), [Raw vs renormalised gates](#raw-vs-renormalised-gates), [Shared-to-routed norm ratio](#shared-to-routed-norm-ratio), [Non-finite gradient guard](#non-finite-gradient-guard), [Intended demand over capacity](#intended-demand-over-capacity), [Max attention logit and routing trace (not implemented)](#max-attention-logit-and-routing-trace-not-implemented) |
+| Expert-choice routing (#11) | [Expert-choice routing](#expert-choice-routing), [Raw vs renormalised gates](#raw-vs-renormalised-gates), [MaxVio](#maxvio), [Dead experts](#dead-experts) |
+| ReMoE: ReLU routing (#15) | [ReMoE (ReLU routing)](#remoe-relu-routing), [MaxVio](#maxvio), [Dead experts](#dead-experts) |
+| Implemented, not run yet (needs GPU time) | [Soft MoE](#soft-moe), [Mixture-of-Depths (MoD)](#mixture-of-depths-mod), [StableMoE router freeze](#stablemoe-router-freeze), [Routing fluctuation](#routing-fluctuation), [Multi-token prediction (MTP)](#multi-token-prediction-mtp), [Router soft-cap](#router-soft-cap), [Router input and logit normalisation](#router-input-and-logit-normalisation), [Raw vs renormalised gates](#raw-vs-renormalised-gates), [Shared-to-routed norm ratio](#shared-to-routed-norm-ratio), [Non-finite gradient guard](#non-finite-gradient-guard), [Intended demand over capacity](#intended-demand-over-capacity), [Max attention logit and routing trace (not implemented)](#max-attention-logit-and-routing-trace-not-implemented) |
 | What it cost | [Modal and cost accounting](#modal-and-cost-accounting) |
 | The MoE layer, in brief | [MoE layer](#moe-layer), [Router (gate)](#router-gate), [Top-k](#top-k), [Normalised top-k and routed scaling factor](#normalised-top-k-and-routed-scaling-factor), [Shared expert](#shared-expert), [Auxiliary loss (Switch)](#auxiliary-loss-switch), [z-loss](#z-loss), [Capacity factor and dropped tokens](#capacity-factor-and-dropped-tokens) |
 | Reproduce | [Claims checker](#claims-checker), [Results immutability](#results-immutability) |
@@ -1286,7 +1288,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 ### Expert-choice routing
 
-**In plain English.** Flip the choice: each expert picks its best tokens, so every expert gets the same number of tokens by construction. Implemented here with a causal evaluation path; the runs have not been done.
+**In plain English.** Flip the choice: each expert picks its best tokens, so every expert gets the same number of tokens by construction. Implemented here with a causal evaluation path; eight 30M-token runs are reported in the README (the selection effect is inconclusive, the raw-gate convention alone loses, the balance is perfect on the training path by construction).
 
 **How it is calculated.** Each expert takes its top-c tokens of the micro-batch with c = ceil(N · k / E · capacity factor); ties go to the lower token index (a stable sort). Gates are the raw router scores times `route_scale`, with no renormalisation, on both paths. Training looks across the whole micro-batch (non-causal); evaluation and serving use token-choice top-k of the same scores with the same raw gates, so the reported loss is causal.
 
@@ -1294,7 +1296,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** Balance is perfect and no balance loss is needed, but a token may get no expert (`zero_tok` in the log), and the training-time selection peeks at the future, so the train and eval routing differ; `moelab/ec_study.py` measures that gap (leak fraction, route mismatch, leaky versus causal loss).
 
-**Where we use it.** `router='expert_choice'` in `moelab/moe.py`; arms `ec-cf1`, `ec-cf2` (capacity factor 1 and 2) and the raw-gate controls `ec-ctl-k8`, `ec-ctl-k16`, two seeds each (waves `ec`, `ec-ctl`, USD 3 to 4.5, **not run yet**, #11); `docs/learn/expert-choice.md`. No result exists, so none is quoted.
+**Where we use it.** `router='expert_choice'` in `moelab/moe.py`; arms `ec-cf1`, `ec-cf2` (capacity factor 1 and 2) and the raw-gate controls `ec-ctl-k8`, `ec-ctl-k16`, two seeds each (waves `ec`, `ec-ctl`, #11), run once with two seeds each (logged USD 2.73 for the eight; Modal billing is the source of truth): the selection effect is **inconclusive** at both capacity factors (Δval -0.032 / -0.076 for `ec-cf1` against `ec-ctl-k8`, -0.067 / -0.018 for `ec-cf2` against `ec-ctl-k16`), the gate convention alone **loses** (+0.230 / +0.093 for `ec-ctl-k8` against `bal-aux-1e-3`), and MaxVio on the training path is 0 by construction. `route_mismatch` and `loss_gap` were **not run** (they need the checkpoints and a GPU evaluation). README section "Expert-choice routing (#11)"; `docs/learn/expert-choice.md`.
 
 **Pitfalls.** The arms are not the same recipe as the renormalised baselines (see [Raw vs renormalised gates](#raw-vs-renormalised-gates)), which is why the controls exist. Not supported: expert-parallel layers, balance losses, capacity drop and group limits; `serve_route` refuses expert-choice models.
 
@@ -1652,7 +1654,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **How it is calculated.** `gpu` (the device name) is stored in each `results/full/run_*.json`; cost uses the price table by that name.
 
-**Worked example.** Of the 129 training runs in `results/full`, 119 ran on an H100 80GB and 10 on an H200 (README "Setup", Hardware row). At USD 3.95 per hour for H100 and 4.99 for H200, 300 s costs 0.33 and 0.42 USD.
+**Worked example.** Of the 139 training runs in `results/full`, 129 ran on an H100 80GB and 10 on an H200 (README "Setup", Hardware row). At USD 3.95 per hour for H100 and 4.99 for H200, 300 s costs 0.33 and 0.42 USD.
 
 **What it tells you.** Which numbers are comparable: loss, validation loss and MaxVio are not expected to depend on the card (no same-seed pair on both cards exists, so a small card effect is not excluded); tokens/s, peak memory and cost do.
 
@@ -2230,19 +2232,19 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **Further reading.** OLMoE (2409.02060).
 
-## 10. Newer techniques (implemented, not run yet)
+## 10. Newer techniques (implemented; ReMoE run, the rest not run yet)
 
 ### ReMoE (ReLU routing)
 
-**In plain English.** Replace softmax-then-top-k by a ReLU: an expert is active for a token when its logit is positive, so the number of active experts varies per token and the choice is smooth. Implemented here; the two training arms have not been run.
+**In plain English.** Replace softmax-then-top-k by a ReLU: an expert is active for a token when its logit is positive, so the number of active experts varies per token and the choice is smooth. Implemented here; the two training runs have been done, and the sparsity target was missed on one seed (README, "ReMoE: ReLU routing (#15)").
 
 **How it is calculated.** Gate g_e = ReLU(logit_e) and layer output = route_scale · Σ_e g_e · expert_e(x). Sparsity is steered towards 1 − k/E by the loss term λ · L_reg, with L_reg = mean over tokens of Σ_e f_e g_e and f_e = E / (k · N) · (number of tokens with g_e > 0), which carries no gradient (`relu_lb`; plain L1 with `relu_lb=False`). The coefficient adapts: λ ← λ · α^sign(target − sparsity), with λ starting at `relu_lambda0` = 1e-8 and α = `relu_alpha` = 1.2.
 
 **Worked example.** Logits [1.2, −0.4, 0.3, −2.0, 0.8] give gates [1.2, 0, 0.3, 0, 0.8]: 3 of 5 active. Two tokens, three experts, k = 1, gates [[1, 0, 2], [0, 0, 3]]: active counts [1, 0, 2], f = [1.5, 0, 3], L_reg = (1.5 · 1 + 3 · 2 + 3 · 3) / 2 = 8.25; the plain L1 value is 3.0.
 
-**What it tells you.** A run is on target when the achieved sparsity (`curve['sparsity']`) sits within 0.05 of 0.875 over the last third of training (a pre-declared tolerance, not a published one); the loss is then compared at roughly equal average compute. A gate that is closed for every token gets no gradient and cannot be reopened by lowering λ.
+**What it tells you.** A run is on target when the achieved sparsity (`curve['sparsity']`) sits within 0.05 of 0.875 over the last third of training (a pre-declared tolerance, not a published one); the loss is then compared at roughly equal average compute. A gate that is closed for every token gets no gradient and cannot be reopened by lowering λ. In the two runs the last-third sparsity was 0.929 and 0.916, λ sat at its floor of 1e-30 from 13.4M tokens, and 370 and 322 of 768 experts were dead at the last log.
 
-**Where we use it.** `router='relu'` in `moelab/moe.py`; arms `rt-relu` and `rt-relu-s1` (wave `relu`, USD 0.7 to 1.8 for the pair, **not run yet**, #15); `docs/learn/soft-moe-and-remoe.md`. No result exists, so no loss or sparsity figure is quoted.
+**Where we use it.** `router='relu'` in `moelab/moe.py`; arms `rt-relu` and `rt-relu-s1` (wave `relu`, #15), run once (logged USD 1.53 for the pair): Δval +0.085 / +0.063 against `bal-bias`, **inconclusive** because seed 0 missed the sparsity target (0.929 against 0.875); MaxVio 26.033 / 17.178 against 1.215 / 1.707, a mechanism change of more than 2x in the worse direction; README section "ReMoE: ReLU routing (#15)"; `docs/learn/soft-moe-and-remoe.md`.
 
 **Pitfalls.** The achieved sparsity of a 915-step run is not guaranteed: on a CPU toy with random tokens the controller overshot for several seeds. Equal average sparsity is not equal per-token compute. `router='relu'` does not support capacity, groups, force_even, z-loss, bias or aux balancing, `capture`, or `monitor=True`.
 
@@ -2386,7 +2388,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** Over 64 experts the raw top-8 softmax weights add up to much less than 1, so a raw-gate model's layer output is several times smaller than a renormalised one's. A comparison of expert choice against a renormalised token-choice baseline therefore mixes two effects, which is why the control arms `ec-ctl-k8` and `ec-ctl-k16` use raw gates.
 
-**Where we use it.** `norm_topk` in `moelab/moe.py`; arms `rn-nonorm` (#21) and `ec-ctl-k8`, `ec-ctl-k16`, `ec-cf1`, `ec-cf2` (#11), all **not run yet**. See also [Normalised top-k and routed scaling factor](#normalised-top-k-and-routed-scaling-factor).
+**Where we use it.** `norm_topk` in `moelab/moe.py`; arms `rn-nonorm` (#21, **not run yet**) and `ec-ctl-k8`, `ec-ctl-k16`, `ec-cf1`, `ec-cf2` (#11, run: the gate convention alone, `ec-ctl-k8` against `bal-aux-1e-3`, **loses** by +0.230 / +0.093). See also [Normalised top-k and routed scaling factor](#normalised-top-k-and-routed-scaling-factor).
 
 **Pitfalls.** With renormalisation and k = 1 the single weight is exactly 1 and the router gets no language-loss gradient. The monitoring statistics renormalise first, so they do not see the difference.
 
