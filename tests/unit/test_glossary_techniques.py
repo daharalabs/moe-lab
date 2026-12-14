@@ -270,7 +270,7 @@ def test_readme_arm_names_all_exist():
 
 def test_readme_costs_match_the_pull_request_figures():
     sec = readme_section()
-    for s in ('about \\$5.4', 'cost guard says \\$5.55', 'about \\$3 to \\$4.5', '\\$4.87', 'about \\$0.7 to \\$1.8', 'about \\$2.3 to \\$2.8', '\\$1.74',
+    for s in ('about \\$5.4 to \\$5.5', 'cost guard\'s \\$5.55', 'about \\$3 to \\$4.5', '\\$4.87', 'about \\$0.7 to \\$1.8', 'about \\$2.3 to \\$2.8', '\\$1.74',
               'about \\$2.6 to \\$3.1', 'about \\$8.4 to \\$9.9', 'about \\$0.7 plus'):
         assert s in sec, s
     assert round(16 * 0.34, 1) == 5.4 and round(3.53 + 1.34, 2) == 4.87 and round(0.94 + 0.80, 2) == 1.74

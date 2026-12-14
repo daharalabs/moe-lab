@@ -2329,7 +2329,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **Worked example.** Main loss 4.00 and head loss 4.60: λ = 0.3 gives 4.00 + 0.3 · 4.60 = 5.38; λ = 0.1 gives 4.46.
 
-**What it tells you.** If it works, the main loss is lower at equal tokens; the price here is about +44% training FLOPs per head in this small model (the output head is as large as the trunk's non-embedding weights), against the handbook's 7% to 37% for much larger models.
+**What it tells you.** If it works, the main loss is lower at equal tokens; the price here is about +44% training FLOPs per head in this small model (the output head is as large as the trunk's non-embedding weights), and +57% for one head and +114% for two for the arms as configured, because their chunked head loss recomputes the logits in backward (see `docs/learn/stablemoe-and-mtp.md`), against the handbook's 7% to 37% for much larger models.
 
 **Where we use it.** `moelab/mtp.py`; arms `mtp-d1`, `mtp-d2`, `mtp-d1-w01` (each with `-s1`, wave `mtp`, USD 5.4 to 6.3; with the freeze arms all 12 runs are USD 8.4 to 9.9; **not run yet**, #16).
 
@@ -2349,7 +2349,7 @@ Each row is a README heading; the terms listed are the ones that heading uses or
 
 **What it tells you.** It matters only if logits reach the cap: the arm `rn-softcap-3` (cap 3) binds once the top logits exceed about 2, whereas Grok's 30 acts far later, so it may come out as a null result.
 
-**Where we use it.** `router_softcap` in `moelab/moe.py`; arm `rn-softcap-3` (wave `router-numerics`: 16 runs, about USD 5.5 for the wave, **not run yet**, #21); `docs/learn/router-numerics.md`.
+**Where we use it.** `router_softcap` in `moelab/moe.py`; arm `rn-softcap-3` (wave `router-numerics`: 16 runs, about USD 5.4 to 5.5 for the wave, **not run yet**, #21); `docs/learn/router-numerics.md`.
 
 **Pitfalls.** Rejected for hash routing and ignored by the forced-even control; `serving_study.serve_route` refuses it.
 

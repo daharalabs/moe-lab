@@ -247,8 +247,8 @@ def maxvio_noise_floor(n_tokens, E, k):
         floor ~ sqrt(2 ln E) * sqrt((1 - k/E) / (N k / E))
 
     A rough upper estimate, for judging whether a MaxVio is above chance, not a prediction: the Gaussian extreme-value step
-    overstates the sampled maximum, by up to about 30% at a few hundred assignments per expert (N = 256, E = 16, k = 4:
-    formula 0.255, simulated 0.196) and by less at thousands.  Use n_tokens = tokens per sequence for the per-sequence scope."""
+    overstates the sampled maximum, by up to about 27% at a few hundred assignments per expert (N = 256, E = 16, k = 4:
+    formula 0.255, simulated about 0.20) and by about 20% at N = 32,768 (E = 64, k = 8: 0.042 against about 0.035).  Use n_tokens = tokens per sequence for the per-sequence scope."""
     p = k / E
     if p >= 1:
         return 0.0
