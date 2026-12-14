@@ -7,6 +7,7 @@
 3. docs/phase2.json and docs/phase2.js equal what tools/export_phase2.py builds from results/ (Part II numbers)
 4. every relative link and image in README.md points at a file in the repo
 5. docs/glossary.js equals what tools/make_glossary.py builds from docs/GLOSSARY.md
+6. docs/concept_map.js equals what tools/make_concept_map.py builds from docs/CONCEPT_MAP.md
 """
 import json
 import os
@@ -55,6 +56,9 @@ if __name__ == '__main__':
     r = subprocess.run([sys.executable, str(ROOT / 'tools' / 'make_glossary.py'), '--check'], capture_output=True, text=True, cwd=ROOT)
     if r.returncode:
         problems.append('docs/glossary.js is stale: run `python tools/make_glossary.py`')
+    r = subprocess.run([sys.executable, str(ROOT / 'tools' / 'make_concept_map.py'), '--check'], capture_output=True, text=True, cwd=ROOT)
+    if r.returncode:
+        problems.append('docs/concept_map.js is stale: run `python tools/make_concept_map.py`')
     if not data_is_fresh():
         problems.append('docs/data.js is stale: run `python tools/export_site.py`')
     print('\n'.join(problems) or 'site ok')
