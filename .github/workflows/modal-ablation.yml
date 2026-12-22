@@ -13,7 +13,7 @@ concurrency: modal-ablation
 
 jobs:
   run:
-    if: github.actor == github.repository_owner
+    if: github.actor == 'sourav-dhar'  # the repository owner is now an organization, which never runs a workflow itself
     runs-on: ubuntu-latest
     environment: modal
     timeout-minutes: 180
