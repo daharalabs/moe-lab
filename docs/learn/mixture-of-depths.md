@@ -1,6 +1,6 @@
 # Mixture-of-Depths
 
-*Study [#14](https://github.com/sourav-dhar/moe-lab/issues/14). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md).*
+*Study [#14](https://github.com/daharalabs/moe-lab/issues/14). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md).*
 
 ## Intuition
 
@@ -48,7 +48,7 @@ A block is MoD when `i % mod_every == mod_every - 1`, so with `mod_every=2` bloc
 
 **What you can take away today:** skipped tokens pass through exactly unchanged and the FLOP saving is about 27%; whether quality holds at equal FLOPs is not measured yet.
 
-**Implemented, not run yet ([open issue #14](https://github.com/sourav-dhar/moe-lab/issues/14)).** The code, unit tests (capacity counts, skipped tokens copied unchanged, gradient to the router, causality of the evaluation path, bit-identical defaults) and the arms are in. No GPU run has been made, so there is no loss or throughput result. This page is the pre-registration of what will be tested; it will be updated with the results.
+**Implemented, not run yet ([open issue #14](https://github.com/daharalabs/moe-lab/issues/14)).** The code, unit tests (capacity counts, skipped tokens copied unchanged, gradient to the router, causality of the evaluation path, bit-identical defaults) and the arms are in. No GPU run has been made, so there is no loss or throughput result. This page is the pre-registration of what will be tested; it will be updated with the results.
 
 Fields `ModelCfg.mod_capacity` (0 = off), `mod_every` and `mod_eval`; code in `moelab/mod.py`, arms in `moelab/arms/mod.py`. With the default `mod_capacity=0` every number is unchanged (checked bit for bit). Arms, 30M tokens, capacity 12.5%, every other block, two seeds each:
 
@@ -57,7 +57,7 @@ Fields `ModelCfg.mod_capacity` (0 = off), `mod_every` and `mod_eval`; code in `m
 | `mod-c125`, `mod-c125-s1` | dense SwiGLU | `bal-dense` (seed 0) and `mod-ref-dense-s1` (seed 1), same tokens |
 | `mod-moe-c125`, `mod-moe-c125-s1` | the 64-expert top-8 MoE in every block | `bal-bias-seq`, `bal-bias-seq-s1`, same tokens |
 
-Because a MoD run uses fewer FLOPs per token, equal tokens is not equal FLOPs. The FLOP-matched baselines `mod-fm-dense(-s1)` and `mod-fm-moe(-s1)` run the same recipe without MoD for $`30\text{M}\times\text{FLOPs(MoD)}/\text{FLOPs(baseline)}`$ tokens (`flop_matched_tokens` in the arms file). Every MoD run also evaluates the same validation tokens through all three paths, so the cost of making routing causal is `val(predictor) - val(topk)` from the same weights, with the fraction of tokens processed and the precision and recall of the processed set against the top-$`c`$ set. Run plan and cost: see the pull request for [#14](https://github.com/sourav-dhar/moe-lab/issues/14).
+Because a MoD run uses fewer FLOPs per token, equal tokens is not equal FLOPs. The FLOP-matched baselines `mod-fm-dense(-s1)` and `mod-fm-moe(-s1)` run the same recipe without MoD for $`30\text{M}\times\text{FLOPs(MoD)}/\text{FLOPs(baseline)}`$ tokens (`flop_matched_tokens` in the arms file). Every MoD run also evaluates the same validation tokens through all three paths, so the cost of making routing causal is `val(predictor) - val(topk)` from the same weights, with the fraction of tokens processed and the precision and recall of the processed set against the top-$`c`$ set. Run plan and cost: see the pull request for [#14](https://github.com/daharalabs/moe-lab/issues/14).
 
 **How to read the result.** The comparison that decides is at equal FLOPs: each MoD run against the FLOP-matched baseline of the same seed, validation loss measured with the causal predictor. **Win**: MoD lower by more than 0.09 on both seeds. **Loss**: higher by more than 0.09 on both seeds. **Inconclusive**: anything else, including gains that appear only with the non-causal top-$`c`$ path. At equal tokens (against `bal-dense`, `bal-bias-seq`) MoD uses about 27% fewer FLOPs per token, so the same loss there is already reportable, stated as "same loss at fewer FLOPs" while the equal-FLOPs verdict decides. Throughput is reported as a ratio to the baseline, not as a pass-rule verdict: the 2x mechanism rule cannot be reached by a 27% saving. Mismatch metrics are reported as they come: `val(predictor) - val(topk)`, the fraction of tokens the predictor processes against the 12.5% of training, and its precision and recall.
 

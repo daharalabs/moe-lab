@@ -1,6 +1,6 @@
 # Expert parallelism
 
-*Study [#24](https://github.com/sourav-dhar/moe-lab/issues/24), [#25](https://github.com/sourav-dhar/moe-lab/issues/25), [#26](https://github.com/sourav-dhar/moe-lab/issues/26). Part of the [technique guide](README.md).*
+*Study [#24](https://github.com/daharalabs/moe-lab/issues/24), [#25](https://github.com/daharalabs/moe-lab/issues/25), [#26](https://github.com/daharalabs/moe-lab/issues/26). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -20,7 +20,7 @@ Handbook 3.7: in one traced single-node step half the time was exposed all-to-al
 
 ## What moe-lab tests
 
-Three linked studies. [#24](https://github.com/sourav-dhar/moe-lab/issues/24): a real `torch.distributed` all-to-all layer, gated by equality with the single-device layer to 1e-10 (float64, CPU, gloo, including an expert with zero tokens and capacity drops). [#25](https://github.com/sourav-dhar/moe-lab/issues/25): a Modal H100 benchmark at EP = 1, 2, 4, 8, overlap on/off, balanced, collapsed and forced-even routing, with measured step time, all-to-all share and tokens/s/GPU (cap \$60). [#26](https://github.com/sourav-dhar/moe-lab/issues/26): placement on saved checkpoints: in-order, greedy, replicated hot experts, 8 and 16 virtual GPUs, fitted on one domain and tested on another.
+Three linked studies. [#24](https://github.com/daharalabs/moe-lab/issues/24): a real `torch.distributed` all-to-all layer, gated by equality with the single-device layer to 1e-10 (float64, CPU, gloo, including an expert with zero tokens and capacity drops). [#25](https://github.com/daharalabs/moe-lab/issues/25): a Modal H100 benchmark at EP = 1, 2, 4, 8, overlap on/off, balanced, collapsed and forced-even routing, with measured step time, all-to-all share and tokens/s/GPU (cap \$60). [#26](https://github.com/daharalabs/moe-lab/issues/26): placement on saved checkpoints: in-order, greedy, replicated hot experts, 8 and 16 virtual GPUs, fitted on one domain and tested on another.
 
 ## How to read the result
 
@@ -30,7 +30,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 
 ## Status
 
-**Results in [PR #43](https://github.com/sourav-dhar/moe-lab/pull/43) and [PR #47](https://github.com/sourav-dhar/moe-lab/pull/47)** (open, not merged). Greedy placement beats in-order on every checkpoint (single seed); replicas inconclusive. Measured on 8 GPUs, EP gave no speed-up on a balanced model and collapsed routing was the dominant cost; overlap did not help. Details are in the PR's results comment.
+**Results in [PR #43](https://github.com/daharalabs/moe-lab/pull/43) and [PR #47](https://github.com/daharalabs/moe-lab/pull/47)** (open, not merged). Greedy placement beats in-order on every checkpoint (single seed); replicas inconclusive. Measured on 8 GPUs, EP gave no speed-up on a balanced model and collapsed routing was the dominant cost; overlap did not help. Details are in the PR's results comment.
 
 ## Read further
 

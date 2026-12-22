@@ -1,6 +1,6 @@
 # Deletion tuning and masking on MoE
 
-*Study [#13](https://github.com/sourav-dhar/moe-lab/issues/13). Part of the [technique guide](README.md).*
+*Study [#13](https://github.com/daharalabs/moe-lab/issues/13). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -18,7 +18,7 @@ README already shows that removal is model-dependent: removing half the experts 
 
 ## What moe-lab tests
 
-Analysis `analysis.prune2` on `up-shared` and `moe-scratch`, matched removed parameters 12.5 / 25 / 50%; optional learnable soft masks on a short post-training stage. Later on public MoEs (see the public-MoE study). Study [#13](https://github.com/sourav-dhar/moe-lab/issues/13).
+Analysis `analysis.prune2` on `up-shared` and `moe-scratch`, matched removed parameters 12.5 / 25 / 50%; optional learnable soft masks on a short post-training stage. Later on public MoEs (see the public-MoE study). Study [#13](https://github.com/daharalabs/moe-lab/issues/13).
 
 ## How to read the result
 

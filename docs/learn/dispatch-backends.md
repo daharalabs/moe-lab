@@ -1,6 +1,6 @@
 # Dispatch backends and capacity
 
-*Study [#28](https://github.com/sourav-dhar/moe-lab/issues/28). Part of the [technique guide](README.md).*
+*Study [#28](https://github.com/daharalabs/moe-lab/issues/28). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -16,7 +16,7 @@ README: fixed shapes with capacity ran 1.35x faster than dropless on one GPU; co
 
 ## What moe-lab tests
 
-One benchmark wave, about USD 3: loop vs bmm vs gmm under balanced, collapsed and forced-even routing, capacity factor padding, $E\in\{16,64,256\}$; tokens/s, TFLOP/s, peak GiB; a test that the backends agree numerically. Study [#28](https://github.com/sourav-dhar/moe-lab/issues/28).
+One benchmark wave, about USD 3: loop vs bmm vs gmm under balanced, collapsed and forced-even routing, capacity factor padding, $E\in\{16,64,256\}$; tokens/s, TFLOP/s, peak GiB; a test that the backends agree numerically. Study [#28](https://github.com/daharalabs/moe-lab/issues/28).
 
 ## How to read the result
 

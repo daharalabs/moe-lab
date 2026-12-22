@@ -20,7 +20,7 @@ modal = ["modal"]
 hf = ["datasets", "huggingface_hub"]
 
 [project.urls]
-Homepage = "https://github.com/sourav-dhar/moe-lab"
+Homepage = "https://github.com/daharalabs/moe-lab"
 
 [tool.setuptools.packages.find]
 include = ["moelab*"]

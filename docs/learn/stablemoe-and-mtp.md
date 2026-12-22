@@ -1,6 +1,6 @@
 # StableMoE and multi-token prediction
 
-*Study [#16](https://github.com/sourav-dhar/moe-lab/issues/16). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md) and [load balancing](02-load-balancing.md).*
+*Study [#16](https://github.com/daharalabs/moe-lab/issues/16). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md) and [load balancing](02-load-balancing.md).*
 
 ## Intuition
 
@@ -60,7 +60,7 @@ with `mtp_weight` $`\lambda`$ (0.3 for the first 10T tokens then 0.1 in DeepSeek
 
 ## What we measured here
 
-**Not run yet ([open issue #16](https://github.com/sourav-dhar/moe-lab/issues/16)).** The code, tests and arms exist; no arm has been trained. Not implemented: StableMoE's distillation of a word-embedding router (stage 1) and its distilled-router stage 2. This page is the pre-registration of what will be tested; it is updated with the results PR.
+**Not run yet ([open issue #16](https://github.com/daharalabs/moe-lab/issues/16)).** The code, tests and arms exist; no arm has been trained. Not implemented: StableMoE's distillation of a word-embedding router (stage 1) and its distilled-router stage 2. This page is the pre-registration of what will be tested; it is updated with the results PR.
 
 Waves `stablemoe` and `mtp`, each arm the `bal-bias` recipe (30M tokens) plus one switch, two seeds (`-s1`):
 

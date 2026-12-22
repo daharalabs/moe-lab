@@ -1,6 +1,6 @@
 # Expert-choice routing
 
-*Study [#11](https://github.com/sourav-dhar/moe-lab/issues/11). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md) and [load balancing](02-load-balancing.md).*
+*Study [#11](https://github.com/daharalabs/moe-lab/issues/11). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md) and [load balancing](02-load-balancing.md).*
 
 *Status: results are in (see the end of "What we measured here"). The pass rule that decides the verdicts is stricter than the page's "Win" sentence ("within noise or better than the matching control"); the pass rule decides, and the pre-registration text below is kept as it was written.*
 
@@ -44,7 +44,7 @@ Six tokens, three experts, $`k=2`$, so $`c=\lceil6\cdot2/3\rceil=4`$ (verified b
 
 **What you can take away today:** the mechanism, its exact load balance and the tie rule are tested on small examples. On eight 30M-token runs (two seeds each) the selection effect on loss is *inconclusive* at both capacity factors (lower than the matched raw-gate control on both seeds, but every difference is under 0.09), the raw-gate convention alone *loses* against renormalised gates, and the balance is perfect on the training path by construction; the train-evaluation mismatch and the balance of the deployed router were **not measured** (no checkpoint evaluation was run).
 
-**Run: eight training runs, results at the end of this section ([issue #11](https://github.com/sourav-dhar/moe-lab/issues/11) stays open for the measurements that were not run).** The code and tests are in the repository. The rest of this section up to *How to read the result* is the pre-registration that was written before any run; it is kept as it was.
+**Run: eight training runs, results at the end of this section ([issue #11](https://github.com/daharalabs/moe-lab/issues/11) stays open for the measurements that were not run).** The code and tests are in the repository. The rest of this section up to *How to read the result* is the pre-registration that was written before any run; it is kept as it was.
 
 Arms `ec-cf1` and `ec-cf2` (capacity factor 1 and 2) with seeds 0 and 1 (`-s1`), 30M tokens: fields `router='expert_choice'` and `ec_capacity` (capacity factor 2 doubles the expert compute per token), softmax scores, no balance loss.
 

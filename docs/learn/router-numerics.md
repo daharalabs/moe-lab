@@ -1,6 +1,6 @@
 # Router numerics
 
-*Study [#21](https://github.com/sourav-dhar/moe-lab/issues/21). Part of the [technique guide](README.md). Needs [router scoring](01-router-scoring.md).*
+*Study [#21](https://github.com/daharalabs/moe-lab/issues/21). Part of the [technique guide](README.md). Needs [router scoring](01-router-scoring.md).*
 
 ## Intuition
 
@@ -47,7 +47,7 @@ The handbook quotes validation loss 2.183 with renormalised top-$`k`$ against 2.
 
 ## What we measured here
 
-**Not run yet ([open issue #21](https://github.com/sourav-dhar/moe-lab/issues/21)).** The options, arms and tests are in the repository; no result exists for the eight arms below. This page is the pre-registration of what will be tested. To be updated with the results PR. The existing runs that bear on it: bf16 router 4.6248 (`bal-bf16-router`) against 4.6569 (`bal-bias-seq`), -0.032, one seed, below 0.09: *inconclusive*; router init at 0.02 (`bal-init-big`) 4.6004, -0.056, same reading.
+**Not run yet ([open issue #21](https://github.com/daharalabs/moe-lab/issues/21)).** The options, arms and tests are in the repository; no result exists for the eight arms below. This page is the pre-registration of what will be tested. To be updated with the results PR. The existing runs that bear on it: bf16 router 4.6248 (`bal-bf16-router`) against 4.6569 (`bal-bias-seq`), -0.032, one seed, below 0.09: *inconclusive*; router init at 0.02 (`bal-init-big`) 4.6004, -0.056, same reading.
 
 Eight arms, each changing one option of the baseline recipe `bal-bias` (sigmoid scores, sign-update bias balancing, no auxiliary loss, fp32 router, renormalised top-8, `route_scale` 1), two seeds each, so 16 new runs. The baseline's two seeds (`bal-bias`, `bal-bias-s1`) already have results and are not repeated. Wave `router-numerics`, defined in `moelab/arms/router_numerics.py`.
 
@@ -60,7 +60,7 @@ Eight arms, each changing one option of the baseline recipe `bal-bias` (sigmoid 
 | `rn-lognorm` | `logit_norm=1.0` | Each token's logits are standardised over the 64 experts (Skywork-style). The factor 1.0 is our choice, not a published value. |
 | `rn-bf16` | `router_fp32=False` | The router matmul and score run in bf16. |
 
-Tests (`tests/unit/test_router_numerics.py`) cover: soft-cap bounds and gradient, renormalised weights summing to `route_scale`, input-scale invariance of the normalised router, standardised logits, composition order, and the constructed flip example. The fp32-versus-bf16 flip rate as a logged training-time probe is part of the monitoring work ([#23](https://github.com/sourav-dhar/moe-lab/issues/23)), not of this study's code.
+Tests (`tests/unit/test_router_numerics.py`) cover: soft-cap bounds and gradient, renormalised weights summing to `route_scale`, input-scale invariance of the normalised router, standardised logits, composition order, and the constructed flip example. The fp32-versus-bf16 flip rate as a logged training-time probe is part of the monitoring work ([#23](https://github.com/daharalabs/moe-lab/issues/23)), not of this study's code.
 
 Cost: 16 runs at the logged mean of about \$0.34 per 30M-token H100 run is about \$5.4; the repo's cost guard estimates \$5.55 for the wave.
 
