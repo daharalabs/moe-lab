@@ -7,7 +7,7 @@ An agent skill that lets anyone (or an agent) replicate a moe-lab study, ablatio
 The skill is the `skills/moe-lab/` directory (`SKILL.md` plus `scripts/` and `references/`). It finds the repo root relative to itself, so keep it inside a clone of moe-lab, or symlink the folder.
 
 ```bash
-git clone https://github.com/sourav-dhar/moe-lab && cd moe-lab
+git clone https://github.com/daharalabs/moe-lab && cd moe-lab
 
 # user-level skills directory (pi and other agents that read ~/.agents/skills)
 mkdir -p ~/.agents/skills

@@ -1,6 +1,6 @@
 # FP8 / FP4 expert matmuls
 
-*Study [#29](https://github.com/sourav-dhar/moe-lab/issues/29). Part of the [technique guide](README.md).*
+*Study [#29](https://github.com/daharalabs/moe-lab/issues/29). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -18,7 +18,7 @@ Handbook 3.7.Q: FP8 gives about 10 to 25% end-to-end for large MoE, with under 0
 
 ## What moe-lab tests
 
-bf16 against fp8 at 100M tokens, about USD 2: blockwise-scaled FP8 expert GEMMs, router and norms and attention in bf16. Test: the FP8 GEMM is within tolerance of bf16. Metrics: tokens/s, loss gap. Study [#29](https://github.com/sourav-dhar/moe-lab/issues/29).
+bf16 against fp8 at 100M tokens, about USD 2: blockwise-scaled FP8 expert GEMMs, router and norms and attention in bf16. Test: the FP8 GEMM is within tolerance of bf16. Metrics: tokens/s, loss gap. Study [#29](https://github.com/daharalabs/moe-lab/issues/29).
 
 ## How to read the result
 
@@ -28,7 +28,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 
 ## Status
 
-**Not run yet ([open issue #29](https://github.com/sourav-dhar/moe-lab/issues/29); help wanted).** No code or results yet; this page is the pre-registration of what will be tested. To be updated with the results PR.
+**Not run yet ([open issue #29](https://github.com/daharalabs/moe-lab/issues/29); help wanted).** No code or results yet; this page is the pre-registration of what will be tested. To be updated with the results PR.
 
 ## Read further
 

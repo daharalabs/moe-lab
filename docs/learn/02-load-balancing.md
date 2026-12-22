@@ -80,4 +80,4 @@ All from `results/full/run_*.json`, 30M tokens, one seed unless stated (README s
 ## Read further
 
 - Switch Transformers [2101.03961](https://arxiv.org/abs/2101.03961); Auxiliary-loss-free balancing, DeepSeek [2408.15664](https://arxiv.org/abs/2408.15664) (papers in [`papers/deepseek/INDEX.md`](../../papers/deepseek/INDEX.md)); DeepSeek-V3 [2412.19437](https://arxiv.org/abs/2412.19437); Demons in the Detail [2501.11873](https://arxiv.org/abs/2501.11873).
-- Handbook section 3.3 "Load balancing". Library: [`papers/moe/INDEX.md`](../../papers/moe/INDEX.md). The cost of imbalance on real GPUs is study [#25](https://github.com/sourav-dhar/moe-lab/issues/25).
+- Handbook section 3.3 "Load balancing". Library: [`papers/moe/INDEX.md`](../../papers/moe/INDEX.md). The cost of imbalance on real GPUs is study [#25](https://github.com/daharalabs/moe-lab/issues/25).

@@ -1,6 +1,6 @@
 # Dense-first layers and layer placement
 
-*Study [#19](https://github.com/sourav-dhar/moe-lab/issues/19). Part of the [technique guide](README.md).*
+*Study [#19](https://github.com/daharalabs/moe-lab/issues/19). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -18,7 +18,7 @@ Handbook 3.5: Ling's 60-layer models saw 1 to 3 dense-first layers barely change
 
 ## What moe-lab tests
 
-4 arms × 2 seeds, about USD 3.2. Fields `moe_layers`. Metrics: val, per-layer MaxVio. Study [#19](https://github.com/sourav-dhar/moe-lab/issues/19).
+4 arms × 2 seeds, about USD 3.2. Fields `moe_layers`. Metrics: val, per-layer MaxVio. Study [#19](https://github.com/daharalabs/moe-lab/issues/19).
 
 ## How to read the result
 
@@ -28,7 +28,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 
 ## Status
 
-**Results in [PR #46](https://github.com/sourav-dhar/moe-lab/pull/46)** (open, not merged). Inconclusive: lower val on both seeds but below the 0.09 threshold on at least one. Seed wave (pre-registered, 5 seeds): first layer dense is -0.088 [-0.125, -0.051] against bal-bias-seq, an effect (lower loss); first 3 dense is +0.009 [-0.087, +0.106], inconclusive; `df-alt` not run. Details are in the PR's results comment.
+**Results in [PR #46](https://github.com/daharalabs/moe-lab/pull/46)** (open, not merged). Inconclusive: lower val on both seeds but below the 0.09 threshold on at least one. Seed wave (pre-registered, 5 seeds): first layer dense is -0.088 [-0.125, -0.051] against bal-bias-seq, an effect (lower loss); first 3 dense is +0.009 [-0.087, +0.106], inconclusive; `df-alt` not run. Details are in the PR's results comment.
 
 ## Read further
 

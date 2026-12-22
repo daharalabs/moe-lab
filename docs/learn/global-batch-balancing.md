@@ -1,6 +1,6 @@
 # Global-batch load balancing
 
-*Study [#8](https://github.com/sourav-dhar/moe-lab/issues/8). Part of the [technique guide](README.md).*
+*Study [#8](https://github.com/daharalabs/moe-lab/issues/8). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -20,7 +20,7 @@ The Qwen paper reports that global-batch balance gives domain-level specialisati
 
 ## What moe-lab tests
 
-Arms `bal-gb-w8` and `bal-gb-w64` (W = 8 and 64) × seeds 0 and 1, softmax with aux α = 1e-3, 30M tokens, 4 runs, about USD 1.6. Config field `aux_window` (1 = current behaviour). Study [#8](https://github.com/sourav-dhar/moe-lab/issues/8).
+Arms `bal-gb-w8` and `bal-gb-w64` (W = 8 and 64) × seeds 0 and 1, softmax with aux α = 1e-3, 30M tokens, 4 runs, about USD 1.6. Config field `aux_window` (1 = current behaviour). Study [#8](https://github.com/daharalabs/moe-lab/issues/8).
 
 ## How to read the result
 
@@ -30,7 +30,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 
 ## Status
 
-**Results in [PR #44](https://github.com/sourav-dhar/moe-lab/pull/44)** (open, not merged). Inconclusive on loss and on both mechanism metrics (no loss gap above 0.09, seeds disagree in sign, neither metric moves 2x). Details are in the PR's results comment.
+**Results in [PR #44](https://github.com/daharalabs/moe-lab/pull/44)** (open, not merged). Inconclusive on loss and on both mechanism metrics (no loss gap above 0.09, seeds disagree in sign, neither metric moves 2x). Details are in the PR's results comment.
 
 ## Read further
 

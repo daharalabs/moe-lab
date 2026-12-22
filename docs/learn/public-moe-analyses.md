@@ -1,6 +1,6 @@
 # Public-MoE analyses
 
-*Study [#30](https://github.com/sourav-dhar/moe-lab/issues/30). Part of the [technique guide](README.md).*
+*Study [#30](https://github.com/daharalabs/moe-lab/issues/30). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -18,7 +18,7 @@ Small-scale findings may not transfer: the README already flags several as scale
 
 ## What moe-lab tests
 
-Done: OLMoE and Qwen4 (README, Part II). Registered and rehearsed on CPU, not yet run: Qwen1.5-MoE-A2.7B and DeepSeek-V2-Lite, analyses A, C and D (router statistics, simulated placement, pruning) on one A100 80GB, an estimated USD 1 to 3 each (issue #75 has the derivation and the command); weights are cached on a Modal volume. Test: the hook equals the model's top-k. Study [#30](https://github.com/sourav-dhar/moe-lab/issues/30), related: deletion tuning [#13](https://github.com/sourav-dhar/moe-lab/issues/13).
+Done: OLMoE and Qwen4 (README, Part II). Registered and rehearsed on CPU, not yet run: Qwen1.5-MoE-A2.7B and DeepSeek-V2-Lite, analyses A, C and D (router statistics, simulated placement, pruning) on one A100 80GB, an estimated USD 1 to 3 each (issue #75 has the derivation and the command); weights are cached on a Modal volume. Test: the hook equals the model's top-k. Study [#30](https://github.com/daharalabs/moe-lab/issues/30), related: deletion tuning [#13](https://github.com/daharalabs/moe-lab/issues/13).
 
 ## How to read the result
 

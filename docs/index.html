@@ -230,7 +230,7 @@ footer{padding:50px 0 70px; color:var(--muted); font-size:.85rem; border-top:1px
 <nav class="top" aria-label="Chapters"><div class="wrap">
   <span class="brand"><i id="brandmark"></i>One Becomes Many</span>
   <div class="links"><a href="#mechanisms">Mechanisms</a><a href="#seam">The seam</a><a href="#balance">Balance</a><a href="#grow">Growing</a><a href="#motion">In motion</a><a href="#inside">Inside</a><a href="#place">Placing</a><a href="#claims">Claims</a><a href="#guide">Guide</a><a href="#part2">Part II</a><a href="#glossary">Glossary</a><a href="#conceptmap">Concept map</a></div>
-  <a class="gh" href="https://github.com/sourav-dhar/moe-lab">GitHub ↗</a>
+  <a class="gh" href="https://github.com/daharalabs/moe-lab">GitHub ↗</a>
   <button class="theme" id="theme" aria-label="Toggle colour theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/></svg></button>
 </div></nav>
 </header>
@@ -460,7 +460,7 @@ footer{padding:50px 0 70px; color:var(--muted); font-size:.85rem; border-top:1px
   <div class="guide-head">
     <div class="eyebrow"><span class="ch" aria-hidden="true">07</span><span class="sr-chapter">Chapter 07 · </span>technique guide</div>
     <h2>How each technique <em>works</em></h2>
-    <p class="lede">One short explanation and one moving diagram per technique and study. The status chip says whether it is not run yet, in review or has results; the full page for each lives in <a href="https://github.com/sourav-dhar/moe-lab/tree/main/docs/learn">docs/learn</a>. A difference in loss counts only when |Δval| > 0.09 with both seeds agreeing; anything smaller is reported as inconclusive.</p>
+    <p class="lede">One short explanation and one moving diagram per technique and study. The status chip says whether it is not run yet, in review or has results; the full page for each lives in <a href="https://github.com/daharalabs/moe-lab/tree/main/docs/learn">docs/learn</a>. A difference in loss counts only when |Δval| > 0.09 with both seeds agreeing; anything smaller is reported as inconclusive.</p>
   </div>
   <div class="seg" id="guide-tabs" role="group" aria-label="Technique group"></div>
   <div id="guide-list"></div>
@@ -471,7 +471,7 @@ footer{padding:50px 0 70px; color:var(--muted); font-size:.85rem; border-top:1px
   <div class="head">
     <div class="eyebrow"><span class="ch" aria-hidden="true">08</span><span class="sr-chapter">Chapter 08 · </span>Part II · phase-2 studies</div>
     <h2>What the <em>phase-2</em> studies found</h2>
-    <p class="lede">After the original study came six training studies, a real expert-parallel benchmark on 8 GPUs, and placement and serving studies on trained checkpoints. Every verdict follows one rule: a loss difference counts if |Δval| > 0.09 and both seeds agree in sign, a mechanism metric counts if it changes at least 2× on both seeds. The numbers on this page are read from <code>phase2.js</code>, exported from the results files by <code>tools/export_phase2.py</code>. For how each technique works, see the <a href="#guide">technique guide</a> above; the written results are in <a href="https://github.com/sourav-dhar/moe-lab#part-ii--phase-2-studies">Part II of the README</a>.</p>
+    <p class="lede">After the original study came six training studies, a real expert-parallel benchmark on 8 GPUs, and placement and serving studies on trained checkpoints. Every verdict follows one rule: a loss difference counts if |Δval| > 0.09 and both seeds agree in sign, a mechanism metric counts if it changes at least 2× on both seeds. The numbers on this page are read from <code>phase2.js</code>, exported from the results files by <code>tools/export_phase2.py</code>. For how each technique works, see the <a href="#guide">technique guide</a> above; the written results are in <a href="https://github.com/daharalabs/moe-lab#part-ii--phase-2-studies">Part II of the README</a>.</p>
     <aside class="note"><b>Caveats</b>Public-model rows evaluate one checkpoint with one calibration set; Qwen4-35B-A3B is the FP8 checkpoint, and the random-pruning baseline averages 3 seeds.</aside>
   </div>
   <div class="pulls">
@@ -492,7 +492,7 @@ footer{padding:50px 0 70px; color:var(--muted); font-size:.85rem; border-top:1px
     <p class="lede">Each technical term, metric and benchmark in this repository, in plain English: what it is, how it is calculated here (with a small worked example checked against the code), how to read a healthy or unhealthy value, and where it is used. Type in the box to filter by a word, an arm name or an issue number.</p>
     <aside class="note"><b>How to read</b>Losses are in nats per token. A loss difference counts only if its absolute value exceeds 0.09 and both seeds agree in sign. Planned items, such as the Welch interval and the pre-registered equivalence margin, are labelled as planned.</aside>
   </div>
-  <div id="gl-root"><noscript><p>The glossary is a searchable list drawn by a script. Without it, read <a href="https://github.com/sourav-dhar/moe-lab/blob/main/docs/GLOSSARY.md">docs/GLOSSARY.md</a> on GitHub.</p></noscript></div>
+  <div id="gl-root"><noscript><p>The glossary is a searchable list drawn by a script. Without it, read <a href="https://github.com/daharalabs/moe-lab/blob/main/docs/GLOSSARY.md">docs/GLOSSARY.md</a> on GitHub.</p></noscript></div>
 </div></section>
 <!-- ================================================================ CONCEPT MAP -->
 <section id="conceptmap"><div class="wrap">
@@ -502,12 +502,12 @@ footer{padding:50px 0 70px; color:var(--muted); font-size:.85rem; border-top:1px
     <p class="lede">One row per technique or term: what it is, the metrics used to judge it, where it appears in this repository (README section, arm names, result files, issues and pull requests), its status, and one line on why or how. A row marked tested cites a results file, a key and a value; one marked implemented states no result, because no run has been made.</p>
     <aside class="note"><b>How to read</b>Click a term or a metric to open its glossary entry. A loss difference counts only if its absolute value exceeds 0.09 and both seeds agree in sign; verdict words are the pass rule's. A test fails if a cited arm, file, issue or value does not exist or no longer matches.</aside>
   </div>
-  <div id="cm-root"><noscript><p>The concept map is a filterable table drawn by a script. Without it, read <a href="https://github.com/sourav-dhar/moe-lab/blob/main/docs/CONCEPT_MAP.md">docs/CONCEPT_MAP.md</a> on GitHub.</p></noscript></div>
+  <div id="cm-root"><noscript><p>The concept map is a filterable table drawn by a script. Without it, read <a href="https://github.com/daharalabs/moe-lab/blob/main/docs/CONCEPT_MAP.md">docs/CONCEPT_MAP.md</a> on GitHub.</p></noscript></div>
 </div></section>
 </main>
 
 <footer><div class="wrap">
-  moe-lab · <a href="https://github.com/sourav-dhar/moe-lab">github.com/sourav-dhar/moe-lab</a> · every number on this page is read from <code>docs/data.js</code>, exported from the training logs by <code>tools/export_site.py</code>.
+  moe-lab · <a href="https://github.com/daharalabs/moe-lab">github.com/daharalabs/moe-lab</a> · every number on this page is read from <code>docs/data.js</code>, exported from the training logs by <code>tools/export_site.py</code>.
 </div></footer>
 
 <script src="app.js" defer></script>

@@ -1,6 +1,6 @@
 # Monitoring metrics
 
-*Study [#23](https://github.com/sourav-dhar/moe-lab/issues/23), code in [PR #83](https://github.com/sourav-dhar/moe-lab/pull/83), follow-up [#85](https://github.com/sourav-dhar/moe-lab/issues/85). Part of the [technique guide](README.md).*
+*Study [#23](https://github.com/daharalabs/moe-lab/issues/23), code in [PR #83](https://github.com/daharalabs/moe-lab/pull/83), follow-up [#85](https://github.com/daharalabs/moe-lab/issues/85). Part of the [technique guide](README.md).*
 
 ## Intuition
 
@@ -11,7 +11,7 @@ The twelve implemented dials (plus two planned) fall into three groups. **Balanc
 ## What this study adds
 
 
-Loss alone hides MoE failures: routing can collapse or an expert can die while the loss stays flat. The handbook lists fourteen things worth logging instead. Twelve are implemented here as opt-in logging (`monitor=True`, `nonfinite_guard`) that adds no host synchronisation to a training step (except `nonfinite_guard='skip'`, which reads one scalar per step); two (items 10 and 11) are **not implemented** and are tracked in [#85](https://github.com/sourav-dhar/moe-lab/issues/85). One monitored run has been made on a GPU (`mon-ref`, one seed, descriptive only; its numbers are in [`results/full/ana_mon_ref.json`](../../results/full/ana_mon_ref.json) and the [README section](../../README.md#monitoring-metrics-23-the-first-monitored-run)). The items it exercised say what it read under *Where used*; the others are labelled *not run yet*, and where an older, related number exists in the repo it is cited and labelled as related.
+Loss alone hides MoE failures: routing can collapse or an expert can die while the loss stays flat. The handbook lists fourteen things worth logging instead. Twelve are implemented here as opt-in logging (`monitor=True`, `nonfinite_guard`) that adds no host synchronisation to a training step (except `nonfinite_guard='skip'`, which reads one scalar per step); two (items 10 and 11) are **not implemented** and are tracked in [#85](https://github.com/daharalabs/moe-lab/issues/85). One monitored run has been made on a GPU (`mon-ref`, one seed, descriptive only; its numbers are in [`results/full/ana_mon_ref.json`](../../results/full/ana_mon_ref.json) and the [README section](../../README.md#monitoring-metrics-23-the-first-monitored-run)). The items it exercised say what it read under *Where used*; the others are labelled *not run yet*, and where an older, related number exists in the repo it is cited and labelled as related.
 
 ## The cheat-sheet
 
@@ -28,8 +28,8 @@ One row per handbook item. "Function" is the formula in [`moelab/metrics.py`](..
 | 7 | Per-expert output norm: max/median and min/median | `segment_norm_sums`, `expert_norm_ratios` | both near 1 | max/median large (rogue); min/median near 0 (dead) | measured once (`mon-ref`) |
 | 8 | Simulated per-rank load | `contiguous_placement`, `greedy_placement`, `rank_loads`, `rank_maxvio` | near 0 | large (the slowest rank sets the step time) | measured once (`mon-ref`) |
 | 9 | Non-finite gradient guard | `is_finite_scalar` (guard in `train.run`) | skipped = 0 | skipped above 0 in many windows | implemented, not run yet |
-| 10 | Max attention logit | none | | | **not implemented, follow-up [#85](https://github.com/sourav-dhar/moe-lab/issues/85)** |
-| 11 | Routing trace with token ids | none | | | **not implemented, follow-up [#85](https://github.com/sourav-dhar/moe-lab/issues/85)** |
+| 10 | Max attention logit | none | | | **not implemented, follow-up [#85](https://github.com/daharalabs/moe-lab/issues/85)** |
+| 11 | Routing trace with token ids | none | | | **not implemented, follow-up [#85](https://github.com/daharalabs/moe-lab/issues/85)** |
 | 12 | Fan-out under a simulated rank or node map | `fanout` | low (few units per token) | near k (every expert on another unit) | measured once (`mon-ref`) |
 | 13 | Forced-uniform-routing control | `uniform_reference`, `maxvio_noise_floor`; probes in `monitoring.py` | trained router far from the uniform reference | a trained router that looks uniform | measured once (`mon-ref`); `mon-forced-even` not run yet |
 | 14 | Dropped assignments and intended demand under capacity | `capacity_overflow` | dropped near 0, demand at most 1 | demand well above 1 | implemented, not run yet |
@@ -129,7 +129,7 @@ Notation, as in the docstrings. A layer routes $`N`$ tokens, each to $`k`$ of $`
 ### 10. Max attention logit
 
 - **Definition.** The largest pre-softmax attention score in a diagnostic batch, an early warning of attention blow-up.
-- **Formula as implemented.** **Not implemented, follow-up ([#85](https://github.com/sourav-dhar/moe-lab/issues/85)).** PyTorch's fused attention does not return the scores, so this needs either a non-fused attention pass on a diagnostic batch or a hook that recomputes the scaled query-key products for a few layers.
+- **Formula as implemented.** **Not implemented, follow-up ([#85](https://github.com/daharalabs/moe-lab/issues/85)).** PyTorch's fused attention does not return the scores, so this needs either a non-fused attention pass on a diagnostic batch or a hook that recomputes the scaled query-key products for a few layers.
 - **Worked example.** None (no code).
 - **Healthy or unhealthy.** Not applicable until implemented.
 - **Where used.** Nowhere yet (not implemented).
@@ -138,7 +138,7 @@ Notation, as in the docstrings. A layer routes $`N`$ tokens, each to $`k`$ of $`
 ### 11. Routing trace with token ids
 
 - **Definition.** A sparse stream of (token id, chosen experts) pairs, to see which tokens go to which experts as training goes on.
-- **Formula as implemented.** **Not implemented, follow-up ([#85](https://github.com/sourav-dhar/moe-lab/issues/85)).** The repo already records the experts chosen for a fixed probe batch at every evaluation (`trace=True`, used by the routing-settling analysis in README section 5), but without token ids, and not as a sparse stream during training.
+- **Formula as implemented.** **Not implemented, follow-up ([#85](https://github.com/daharalabs/moe-lab/issues/85)).** The repo already records the experts chosen for a fixed probe batch at every evaluation (`trace=True`, used by the routing-settling analysis in README section 5), but without token ids, and not as a sparse stream during training.
 - **Worked example.** None (no code).
 - **Healthy or unhealthy.** Not applicable until implemented.
 - **Where used.** Related only: the probe-batch trace of the settling analysis and the StableMoE routing-fluctuation metric (`routing_fluctuation`, #16, not run yet).
@@ -203,7 +203,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 
 ## Status
 
-**Implemented, partly run.** Code and tests for items 1 to 9 and 12 to 14 are on `main` ([PR #83](https://github.com/sourav-dhar/moe-lab/pull/83)); `mon-ref` has one result (items 1 to 4, 6 to 8, 12 and 13 logged on a GPU, no verdict), `mon-forced-even` has none. **Items 10 (max attention logit) and 11 (routing trace with token ids) are not implemented**; they are tracked in [#85](https://github.com/sourav-dhar/moe-lab/issues/85) (help wanted, good first issue). Not covered: ReLU-routed and Mixture-of-Depths models (`enable_monitor` refuses them), the MTP heads (not observed), and a GPU run of the `gmm` backend (`mon-ref` used `bmm`).
+**Implemented, partly run.** Code and tests for items 1 to 9 and 12 to 14 are on `main` ([PR #83](https://github.com/daharalabs/moe-lab/pull/83)); `mon-ref` has one result (items 1 to 4, 6 to 8, 12 and 13 logged on a GPU, no verdict), `mon-forced-even` has none. **Items 10 (max attention logit) and 11 (routing trace with token ids) are not implemented**; they are tracked in [#85](https://github.com/daharalabs/moe-lab/issues/85) (help wanted, good first issue). Not covered: ReLU-routed and Mixture-of-Depths models (`enable_monitor` refuses them), the MTP heads (not observed), and a GPU run of the `gmm` backend (`mon-ref` used `bmm`).
 
 ## Read further
 

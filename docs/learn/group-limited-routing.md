@@ -1,6 +1,6 @@
 # Group / node-limited routing
 
-*Study [#9](https://github.com/sourav-dhar/moe-lab/issues/9). Part of the [technique guide](README.md).*
+*Study [#9](https://github.com/daharalabs/moe-lab/issues/9). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -18,7 +18,7 @@ It caps the devices a token reaches. The handbook (3.7.G) adds a crucial caveat:
 
 ## What moe-lab tests
 
-Arms `rt-group-g8-m1`, `-m2`, `-m4` (8 groups, keep 1, 2, 4) × seeds 0 and 1, sigmoid + bias, 6 runs, about USD 2.5. Fields `n_group`, `topk_group`. Mechanism metric: GPUs per token and modelled all-to-all bytes from `ep_sim`. Study [#9](https://github.com/sourav-dhar/moe-lab/issues/9); reused by the real-EP benchmark [#25](https://github.com/sourav-dhar/moe-lab/issues/25).
+Arms `rt-group-g8-m1`, `-m2`, `-m4` (8 groups, keep 1, 2, 4) × seeds 0 and 1, sigmoid + bias, 6 runs, about USD 2.5. Fields `n_group`, `topk_group`. Mechanism metric: GPUs per token and modelled all-to-all bytes from `ep_sim`. Study [#9](https://github.com/daharalabs/moe-lab/issues/9); reused by the real-EP benchmark [#25](https://github.com/daharalabs/moe-lab/issues/25).
 
 ## How to read the result
 
@@ -28,7 +28,7 @@ Pass rule (all studies): a loss difference counts only if |Δval| > 0.09 and bot
 
 ## Status
 
-**Results in [PR #37](https://github.com/sourav-dhar/moe-lab/pull/37)** (open, not merged). m=1 and m=2 cost clearly more loss (+0.42/+0.38 and +0.24/+0.22) for 5.4x and 2.7x fewer GPUs per token; m=4 is inconclusive. Seed wave (pre-registered, 5 seeds): m=4 is +0.036 [-0.005, +0.076] against bal-bias, still inconclusive. Details are in the PR's results comment.
+**Results in [PR #37](https://github.com/daharalabs/moe-lab/pull/37)** (open, not merged). m=1 and m=2 cost clearly more loss (+0.42/+0.38 and +0.24/+0.22) for 5.4x and 2.7x fewer GPUs per token; m=4 is inconclusive. Seed wave (pre-registered, 5 seeds): m=4 is +0.036 [-0.005, +0.076] against bal-bias, still inconclusive. Details are in the PR's results comment.
 
 ## Read further
 

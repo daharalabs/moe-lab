@@ -5,6 +5,6 @@ type: software
 authors:
   - family-names: Dhar
     given-names: Sourav
-repository-code: "https://github.com/sourav-dhar/moe-lab"
+repository-code: "https://github.com/daharalabs/moe-lab"
 license: MIT
 version: 0.1.0

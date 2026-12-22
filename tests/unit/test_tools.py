@@ -71,6 +71,13 @@ def test_no_removal_detects_lost_headings_images_and_findings():
     assert gone == {'headings': ['## A'], 'images': ['figures/a.png'], 'findings': ['grow']}
 
 
+def test_no_removal_treats_a_moved_repository_badge_as_the_same_image():
+    badge = '<img src="https://github.com/{}/moe-lab/actions/workflows/ci.yml/badge.svg">'
+    old, new = badge.format('sourav-dhar'), badge.format('daharalabs')
+    assert check_no_removal.removed((old, ''), (new, '')) == {}
+    assert check_no_removal.removed((old, ''), ('', '')) == {'images': [new.split('"')[1]]}
+
+
 def test_attribution_guard_flags_ai_authorship():
     assert check_attribution.offending('feat(moe): add thing\n\nbody') == []
     assert check_attribution.offending('# Co-authored-by in a git comment line') == []

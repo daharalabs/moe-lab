@@ -3,7 +3,7 @@
 (() => {
 const G = window.MOELAB_GLOSSARY, host = document.getElementById('gl-root');
 if (!host) return;
-const REPO = 'https://github.com/sourav-dhar/moe-lab/blob/main/docs/GLOSSARY.md';
+const REPO = 'https://github.com/daharalabs/moe-lab/blob/main/docs/GLOSSARY.md';
 if (!G || !G.entries) { host.innerHTML = `<p class="gl-empty">The glossary data did not load. The same text is in <a href="${REPO}">docs/GLOSSARY.md</a>.</p>`; return; }
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

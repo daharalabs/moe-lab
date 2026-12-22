@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# The repository moved in December 2026: a badge at the new address is the same image, not a removed one.
+OLD_REPO, NEW_REPO = 'https://github.com/sourav-dhar/moe-lab/', 'https://github.com/daharalabs/moe-lab/'
 
 
 def headings(md):
@@ -18,6 +20,7 @@ def headings(md):
 
 
 def images(md):
+    md = md.replace(OLD_REPO, NEW_REPO)
     return set(re.findall(r'<img[^>]*src="([^"]+)"', md)) | set(re.findall(r'!\[[^\]]*\]\(([^)\s]+)', md))
 
 

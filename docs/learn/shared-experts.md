@@ -1,6 +1,6 @@
 # Shared experts
 
-*Study [#18](https://github.com/sourav-dhar/moe-lab/issues/18). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md) and [router scoring](01-router-scoring.md).*
+*Study [#18](https://github.com/daharalabs/moe-lab/issues/18). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md) and [router scoring](01-router-scoring.md).*
 
 ## Intuition
 
@@ -45,7 +45,7 @@ All from `results/full/run_shared-rs*.json` and README Part II ("Shared experts 
 | `shared-rs1` (scale 1) | 4.6334 / 4.5964 | -0.024 / -0.089 | *inconclusive* |
 | `shared-rs2.5` (scale 2.5) | 4.6021 / 4.5803 | -0.055 / -0.105 | *inconclusive* |
 
-Both shared variants are lower on both seeds, but not by more than 0.09 on both, so under the pass rule they are inconclusive; a real effect of a few hundredths is possible and cannot be separated from seed noise here. With scale 2.5 the shared expert dominates and MaxVio rises to 1.08 / 0.81 from 0.53 / 0.49: about twice on seed 0 but not on seed 1, so it is not a counted mechanism change. The **pre-registered seed wave** (5 seeds, against `bal-bias-seq`) gives `shared-rs1` -0.033 [-0.072, +0.005] and `shared-rs2.5` -0.034 [-0.074, +0.006]: both *inconclusive* (each interval includes 0 and neither lies inside [-0.05, +0.05]). Seeds 2 to 4 of `shared-rs1` ran on an H200 and the rest on an H100, with no same-seed run on both cards, so a small card effect on loss is not excluded (an H200 offset of about +0.01 would move the `shared-rs1` interval to [-0.079, -0.000]). The shared-to-routed norm ratio has not been measured on a shared-expert run (the one monitored run, `mon-ref`, has none). Results are from [PR #46](https://github.com/sourav-dhar/moe-lab/pull/46); details are in the README.
+Both shared variants are lower on both seeds, but not by more than 0.09 on both, so under the pass rule they are inconclusive; a real effect of a few hundredths is possible and cannot be separated from seed noise here. With scale 2.5 the shared expert dominates and MaxVio rises to 1.08 / 0.81 from 0.53 / 0.49: about twice on seed 0 but not on seed 1, so it is not a counted mechanism change. The **pre-registered seed wave** (5 seeds, against `bal-bias-seq`) gives `shared-rs1` -0.033 [-0.072, +0.005] and `shared-rs2.5` -0.034 [-0.074, +0.006]: both *inconclusive* (each interval includes 0 and neither lies inside [-0.05, +0.05]). Seeds 2 to 4 of `shared-rs1` ran on an H200 and the rest on an H100, with no same-seed run on both cards, so a small card effect on loss is not excluded (an H200 offset of about +0.01 would move the `shared-rs1` interval to [-0.079, -0.000]). The shared-to-routed norm ratio has not been measured on a shared-expert run (the one monitored run, `mon-ref`, has none). Results are from [PR #46](https://github.com/daharalabs/moe-lab/pull/46); details are in the README.
 
 **How to read the result.** With an expected effect of 0 to 0.02 and a pass rule of 0.09, the likely verdict on loss is *inconclusive*, and it was. The mechanism metric that can pass is the shared share of output (does it match 29% and 50%?) and the shared-to-routed norm ratio changing at least 2x. The pass rule as everywhere: |Δval| above 0.09 on both seeds, otherwise inconclusive.
 

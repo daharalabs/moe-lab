@@ -113,4 +113,4 @@ The pass rule used on every page: a loss difference counts only if $`|\Delta\tex
 
 - Shazeer et al., *Outrageously Large Neural Networks* ([1701.06538](https://arxiv.org/abs/1701.06538)); GShard ([2006.16668](https://arxiv.org/abs/2006.16668)); Switch Transformers ([2101.03961](https://arxiv.org/abs/2101.03961)). All in [`papers/moe/INDEX.md`](../../papers/moe/INDEX.md) under *01_foundations*.
 - DeepSeekMoE ([2401.06066](https://arxiv.org/abs/2401.06066)); the DeepSeek papers are indexed in [`papers/deepseek/INDEX.md`](../../papers/deepseek/INDEX.md).
-- Hugging Face MoE handbook, [section 3 "Training an MoE"](https://huggingface.co/spaces/huggingface/moe-blogpost); digests in [`references/hf-moe-blogpost-digest/`](../../references/hf-moe-blogpost-digest/). Issue [#4](https://github.com/sourav-dhar/moe-lab/issues/4) tracks this guide.
+- Hugging Face MoE handbook, [section 3 "Training an MoE"](https://huggingface.co/spaces/huggingface/moe-blogpost); digests in [`references/hf-moe-blogpost-digest/`](../../references/hf-moe-blogpost-digest/). Issue [#4](https://github.com/daharalabs/moe-lab/issues/4) tracks this guide.

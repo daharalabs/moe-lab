@@ -4,7 +4,7 @@
 (() => {
 const C = window.MOELAB_CONCEPTS, host = document.getElementById('cm-root');
 if (!host) return;
-const REPO = 'https://github.com/sourav-dhar/moe-lab/blob/main/docs/CONCEPT_MAP.md';
+const REPO = 'https://github.com/daharalabs/moe-lab/blob/main/docs/CONCEPT_MAP.md';
 if (!C || !C.rows) { host.innerHTML = `<p class="cm-empty">The concept map data did not load. The same table is in <a href="${REPO}">docs/CONCEPT_MAP.md</a>.</p>`; return; }
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

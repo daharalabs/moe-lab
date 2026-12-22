@@ -1,6 +1,6 @@
 # Muon optimizer
 
-*Study [#22](https://github.com/sourav-dhar/moe-lab/issues/22). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md) for the expert matrices.*
+*Study [#22](https://github.com/daharalabs/moe-lab/issues/22). Part of the [technique guide](README.md). Needs [what an MoE layer is](00-what-is-an-moe-layer.md) for the expert matrices.*
 
 ## Intuition
 

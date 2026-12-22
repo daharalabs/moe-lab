@@ -1,6 +1,6 @@
 # Sinkhorn / BASE balanced assignment
 
-*Study [#12](https://github.com/sourav-dhar/moe-lab/issues/12). Part of the [technique guide](README.md).*
+*Study [#12](https://github.com/daharalabs/moe-lab/issues/12). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -18,7 +18,7 @@ Balance without a loss term and without a tuning knob like $\gamma$. Failure mod
 
 ## What moe-lab tests
 
-Arms `rt-sinkhorn`, `rt-sinkhorn-s1`, about USD 0.8. Fields `router='sinkhorn'`, `sinkhorn_iters=8`. Metrics: MaxVio, loss, step-time overhead. Study [#12](https://github.com/sourav-dhar/moe-lab/issues/12).
+Arms `rt-sinkhorn`, `rt-sinkhorn-s1`, about USD 0.8. Fields `router='sinkhorn'`, `sinkhorn_iters=8`. Metrics: MaxVio, loss, step-time overhead. Study [#12](https://github.com/daharalabs/moe-lab/issues/12).
 
 ## How to read the result
 

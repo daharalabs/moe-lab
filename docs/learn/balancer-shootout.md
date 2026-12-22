@@ -1,6 +1,6 @@
 # Balancer shootout
 
-*Study [#20](https://github.com/sourav-dhar/moe-lab/issues/20). Part of the [technique guide](README.md).*
+*Study [#20](https://github.com/daharalabs/moe-lab/issues/20). Part of the [technique guide](README.md).*
 
 ## The idea in one paragraph
 
@@ -20,7 +20,7 @@ Jin et al. (19B, 768 experts) report quantile balancing balances sooner than sig
 
 ## What moe-lab tests
 
-About 10 arms × 2 seeds (about USD 8): `balance='quantile'` (lagged single Eq. 2 update, applied at the next step; causal) and `balance='quantile_oracle'` (same-batch solve, non-causal ceiling), each with optional EMA, `bias_update='linear'` (at gamma 3e-3 and at the baseline's 1e-3), a forced-even control (random logits), sigmoid+aux and softmax+z-loss (the repo's z-loss result is only on sigmoid+bias). Metrics: MaxVio, dead experts, tokens/s against the forced-even ceiling, val. Study [#20](https://github.com/sourav-dhar/moe-lab/issues/20).
+About 10 arms × 2 seeds (about USD 8): `balance='quantile'` (lagged single Eq. 2 update, applied at the next step; causal) and `balance='quantile_oracle'` (same-batch solve, non-causal ceiling), each with optional EMA, `bias_update='linear'` (at gamma 3e-3 and at the baseline's 1e-3), a forced-even control (random logits), sigmoid+aux and softmax+z-loss (the repo's z-loss result is only on sigmoid+bias). Metrics: MaxVio, dead experts, tokens/s against the forced-even ceiling, val. Study [#20](https://github.com/daharalabs/moe-lab/issues/20).
 
 ## How to read the result
 
